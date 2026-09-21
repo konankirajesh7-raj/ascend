@@ -27,13 +27,22 @@ export async function GET(request: Request) {
     return NextResponse.redirect(errorUrl);
   }
 
-  const supabase = await createClient();
-  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-  if (exchangeError) {
-    errorUrl.searchParams.set('error', 'auth_callback_error');
-    errorUrl.searchParams.set('error_description', exchangeError.message);
+  try {
+    const supabase = await createClient();
+    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+    if (exchangeError) {
+      errorUrl.searchParams.set('error', 'auth_callback_error');
+      errorUrl.searchParams.set('error_description', exchangeError.message);
+      return NextResponse.redirect(errorUrl);
+    }
+
+    return NextResponse.redirect(new URL(next, origin));
+  } catch (err) {
+    errorUrl.searchParams.set('error', 'auth_callback_exception');
+    errorUrl.searchParams.set(
+      'error_description',
+      err instanceof Error ? err.message : 'Unexpected authentication error'
+    );
     return NextResponse.redirect(errorUrl);
   }
-
-  return NextResponse.redirect(new URL(next, origin));
 }

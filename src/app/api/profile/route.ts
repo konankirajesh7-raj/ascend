@@ -12,20 +12,36 @@ const profileSchema = z.object({
 }).strict();
 
 export async function PATCH(request: Request) {
-  const auth = await authenticatedRequest();
-  if ('response' in auth) return auth.response;
-  const rateError = limited(auth.user.id, 'profile', RATE_LIMITS.profileUpdate);
-  if (rateError) return rateError;
-  const parsed = profileSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success || Object.keys(parsed.data).length === 0) {
-    return NextResponse.json({ error: 'Invalid profile details' }, { status: 400 });
+  try {
+    const auth = await authenticatedRequest();
+    if ('response' in auth) return auth.response;
+
+    const rateError = limited(auth.user.id, 'profile', RATE_LIMITS.profileUpdate);
+    if (rateError) return rateError;
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
+    }
+
+    const parsed = profileSchema.safeParse(body);
+    if (!parsed.success || Object.keys(parsed.data).length === 0) {
+      return NextResponse.json({ error: 'Invalid profile details' }, { status: 400 });
+    }
+
+    const { data, error } = await auth.supabase
+      .from('profiles')
+      .update(parsed.data)
+      .eq('id', auth.user.id)
+      .select()
+      .single();
+
+    if (error) return NextResponse.json({ error: 'Unable to save your preferences.' }, { status: 500 });
+
+    return NextResponse.json({ data });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Internal server error' }, { status: 500 });
   }
-  const { data, error } = await auth.supabase
-    .from('profiles')
-    .update(parsed.data)
-    .eq('id', auth.user.id)
-    .select()
-    .single();
-  if (error) return NextResponse.json({ error: 'Unable to save your preferences.' }, { status: 500 });
-  return NextResponse.json({ data });
 }

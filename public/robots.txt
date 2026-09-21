@@ -1,0 +1,13 @@
+# ASCEND Robots.txt
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /goals
+Disallow: /coach
+Disallow: /settings
+Disallow: /progress
+Disallow: /badges
+Disallow: /onboarding
+
+Sitemap: https://ascend.app/sitemap.xml

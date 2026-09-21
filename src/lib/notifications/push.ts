@@ -18,6 +18,8 @@ const configured = Boolean(
   !privateKey.startsWith('your_')
 );
 
+let vapidConfigured = false;
+
 if (configured) {
   try {
     webpush.setVapidDetails(
@@ -25,13 +27,14 @@ if (configured) {
       publicKey!,
       privateKey!,
     );
+    vapidConfigured = true;
   } catch (err) {
     console.error('Failed to configure VAPID details:', err);
   }
 }
 
 export function isPushConfigured() {
-  return configured;
+  return vapidConfigured;
 }
 
 export async function sendPush(
@@ -39,7 +42,7 @@ export async function sendPush(
   userId: string,
   payload: { title: string; body: string; url?: string },
 ) {
-  if (!configured) return { sent: 0, skipped: true };
+  if (!vapidConfigured) return { sent: 0, skipped: true };
   const { data: subscriptions, error } = await supabase
     .from('push_subscriptions')
     .select('id, subscription')
