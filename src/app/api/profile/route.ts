@@ -1,0 +1,31 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { authenticatedRequest, limited } from '../ai/_utils';
+import { RATE_LIMITS } from '@/lib/utils/rate-limit';
+
+const profileSchema = z.object({
+  full_name: z.string().trim().min(1).max(120).optional(),
+  timezone: z.string().trim().min(1).max(100).optional(),
+  coaching_tone: z.enum(['blunt', 'balanced', 'gentle']).optional(),
+  notification_preferences: z.record(z.string(), z.boolean()).optional(),
+  onboarding_completed: z.boolean().optional(),
+}).strict();
+
+export async function PATCH(request: Request) {
+  const auth = await authenticatedRequest();
+  if ('response' in auth) return auth.response;
+  const rateError = limited(auth.user.id, 'profile', RATE_LIMITS.profileUpdate);
+  if (rateError) return rateError;
+  const parsed = profileSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success || Object.keys(parsed.data).length === 0) {
+    return NextResponse.json({ error: 'Invalid profile details' }, { status: 400 });
+  }
+  const { data, error } = await auth.supabase
+    .from('profiles')
+    .update(parsed.data)
+    .eq('id', auth.user.id)
+    .select()
+    .single();
+  if (error) return NextResponse.json({ error: 'Unable to save your preferences.' }, { status: 500 });
+  return NextResponse.json({ data });
+}

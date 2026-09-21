@@ -1,0 +1,8 @@
+{
+  "crons": [
+    { "path": "/api/cron/task-reminder", "schedule": "*/15 * * * *" },
+    { "path": "/api/cron/daily-summary", "schedule": "0 21 * * *" },
+    { "path": "/api/cron/weekly-summary", "schedule": "0 21 * * 0" },
+    { "path": "/api/cron/streak-check", "schedule": "0 0 * * *" }
+  ]
+}
