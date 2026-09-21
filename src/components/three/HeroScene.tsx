@@ -185,7 +185,7 @@ export default function HeroScene({ className, particleCount = 500 }: HeroSceneP
   const count = isMobile ? Math.floor(particleCount * 0.35) : particleCount;
 
   return (
-    <div className={`absolute inset-0 ${className || ''}`} aria-hidden="true">
+    <div className={`absolute inset-0 pointer-events-none ${className || ''}`} aria-hidden="true">
       {(!mounted || reducedMotion) && (
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(108,99,255,0.24),transparent_42%),radial-gradient(circle_at_80%_20%,rgba(0,212,255,0.12),transparent_35%)]" />
       )}

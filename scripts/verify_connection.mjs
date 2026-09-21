@@ -48,7 +48,7 @@ async function verify() {
   let allSuccess = true;
 
   for (const table of requiredTables) {
-    const { data, error } = await supabaseAdmin.from(table).select('*').limit(1);
+    const { error } = await supabaseAdmin.from(table).select('*').limit(1);
     if (error) {
       console.error(`❌ Table ${table.padEnd(26)}: FAILED (${error.message})`);
       allSuccess = false;

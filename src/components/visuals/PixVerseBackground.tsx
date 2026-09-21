@@ -23,7 +23,7 @@ export default function PixVerseBackground({
   const [videoFailed, setVideoFailed] = useState(false);
 
   return (
-    <div className={cn('absolute inset-0 overflow-hidden bg-[#0A0A1A]', className)}>
+    <div className={cn('absolute inset-0 overflow-hidden bg-[#0A0A1A] pointer-events-none', className)}>
       {!videoFailed && (
         <video
           className="absolute inset-0 h-full w-full object-cover opacity-45"

@@ -91,10 +91,12 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
                 <button
                   key={prompt}
                   type="button"
-                  onClick={() => {
-                    setInput(prompt);
+                  disabled={isTyping}
+                  onClick={async () => {
+                    setInput('');
+                    await sendMessage(prompt);
                   }}
-                  className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/70 hover:border-[#64FFDA]/40 hover:bg-[#64FFDA]/10 hover:text-white transition-all"
+                  className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/70 hover:border-[#64FFDA]/40 hover:bg-[#64FFDA]/10 hover:text-white transition-all disabled:opacity-50"
                 >
                   {prompt}
                 </button>

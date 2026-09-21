@@ -5,12 +5,16 @@ import Sidebar from '@/components/layout/Sidebar';
 import Navbar from '@/components/layout/Navbar';
 import MobileNav from '@/components/layout/MobileNav';
 import DashboardAmbient from '@/components/three/DashboardAmbient';
+import { useUser } from '@/lib/hooks/useUser';
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Eagerly initialize user authentication state across all dashboard pages
+  useUser();
+
   return (
     <div className="flex h-screen overflow-hidden bg-[#0D1117] text-white">
       {/* 3D Background */}

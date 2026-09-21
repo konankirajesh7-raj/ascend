@@ -602,15 +602,34 @@ export function GoalWizard({ onSubmit }: GoalWizardProps) {
           {step < 3 ? (
             <GlowButton
               type="button"
-              disabled={step === 1 && !title.trim()}
-              onClick={() => setStep((step + 1) as 2 | 3)}
+              onClick={() => {
+                if (step === 1 && !title.trim()) {
+                  toast.error('Please enter a goal title before continuing');
+                  return;
+                }
+                if (step === 2 && tasks.length === 0) {
+                  // Ensure at least one default routine is created so the user is ready to launch
+                  setTasks([
+                    {
+                      title: `Daily focus: ${title}`,
+                      description: 'Daily consistent routine block',
+                      scheduled_date: today,
+                      scheduled_time: '09:00',
+                      duration_minutes: 30,
+                      recurrence: 'daily',
+                      recurrence_config: null,
+                    },
+                  ]);
+                }
+                setStep((step + 1) as 2 | 3);
+              }}
             >
               Continue <ArrowRight size={16} />
             </GlowButton>
           ) : (
             <GlowButton
               type="submit"
-              disabled={isSubmitting || tasks.length === 0}
+              disabled={isSubmitting}
               loading={isSubmitting}
               glowColor="rgba(168, 85, 247, 0.4)"
             >

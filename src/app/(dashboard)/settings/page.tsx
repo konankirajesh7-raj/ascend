@@ -50,11 +50,21 @@ export default function SettingsPage() {
   const { user, profile, isLoading, signOut, updateProfile } = useUser();
   const { permission, subscribed, subscribe, unsubscribe } = usePushNotifications();
 
-  const [name, setName] = useState(profile?.full_name ?? '');
-  const [timezone, setTimezone] = useState(profile?.timezone ?? 'UTC');
-  const [tone, setTone] = useState<'blunt' | 'balanced' | 'gentle'>(
-    profile?.coaching_tone ?? 'balanced'
-  );
+  const defaultName = profile?.full_name ?? user?.user_metadata?.full_name ?? '';
+  const defaultTimezone = profile?.timezone ?? 'UTC';
+  const defaultTone = profile?.coaching_tone ?? 'balanced';
+
+  const [enteredName, setEnteredName] = useState<string | null>(null);
+  const [enteredTimezone, setEnteredTimezone] = useState<string | null>(null);
+  const [enteredTone, setEnteredTone] = useState<'blunt' | 'balanced' | 'gentle' | null>(null);
+
+  const name = enteredName ?? defaultName;
+  const setName = setEnteredName;
+  const timezone = enteredTimezone ?? defaultTimezone;
+  const setTimezone = setEnteredTimezone;
+  const tone = enteredTone ?? defaultTone;
+  const setTone = setEnteredTone;
+
   const [nudgeFrequency, setNudgeFrequency] = useState('normal');
   const [quietStart, setQuietStart] = useState('22:00');
   const [quietEnd, setQuietEnd] = useState('07:00');
@@ -72,7 +82,7 @@ export default function SettingsPage() {
     );
   }
 
-  if (!user || !profile) {
+  if (!user) {
     return (
       <div className="py-12 text-center text-sm text-white/60">
         Please sign in to configure your settings.
