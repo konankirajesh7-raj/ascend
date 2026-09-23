@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, type ReactNode } from 'react';
+import { tokenizeInline, type InlineToken } from '@/lib/utils/markdownInline';
 
 /**
  * A small markdown renderer for coach replies.
@@ -11,74 +12,56 @@ import { Fragment, type ReactNode } from 'react';
  * rather than the whole CommonMark surface.
  */
 
-const INLINE_PATTERN =
-  /(`[^`\n]+`)|(\*\*[^*]+\*\*)|(__[^_]+__)|(~~[^~]+~~)|(\*[^*\n]+\*)|(_[^_\n]+_)|(\[[^\]\n]+\]\([^)\s]+\))/g;
-
-/** Only absolute web links and in-app paths are turned into anchors. */
-function safeHref(href: string) {
-  return /^https?:\/\//i.test(href) || href.startsWith('/') ? href : null;
-}
-
-function renderInline(text: string, keyPrefix: string): ReactNode[] {
-  const nodes: ReactNode[] = [];
-  let cursor = 0;
-  let index = 0;
-
-  INLINE_PATTERN.lastIndex = 0;
-  for (let match = INLINE_PATTERN.exec(text); match; match = INLINE_PATTERN.exec(text)) {
-    if (match.index > cursor) nodes.push(text.slice(cursor, match.index));
-    const token = match[0];
-    const key = `${keyPrefix}-i${index++}`;
-
-    if (token.startsWith('`')) {
-      nodes.push(
-        <code key={key} className="rounded bg-black/40 px-1 py-0.5 font-mono text-[0.85em] text-[#64FFDA]">
-          {token.slice(1, -1)}
-        </code>,
-      );
-    } else if (token.startsWith('**') || token.startsWith('__')) {
-      nodes.push(
-        <strong key={key} className="font-semibold text-white">
-          {renderInline(token.slice(2, -2), key)}
-        </strong>,
-      );
-    } else if (token.startsWith('~~')) {
-      nodes.push(
-        <span key={key} className="line-through opacity-70">
-          {renderInline(token.slice(2, -2), key)}
-        </span>,
-      );
-    } else if (token.startsWith('[')) {
-      const split = token.indexOf('](');
-      const label = token.slice(1, split);
-      const href = safeHref(token.slice(split + 2, -1));
-      nodes.push(
-        href ? (
+function renderTokens(tokens: InlineToken[], keyPrefix: string): ReactNode[] {
+  return tokens.map((token, index) => {
+    const key = `${keyPrefix}-i${index}`;
+    switch (token.kind) {
+      case 'text':
+        return <Fragment key={key}>{token.text}</Fragment>;
+      case 'code':
+        return (
+          <code key={key} className="rounded bg-black/40 px-1 py-0.5 font-mono text-[0.85em] text-[#64FFDA]">
+            {token.text}
+          </code>
+        );
+      case 'strong':
+        return (
+          <strong key={key} className="font-semibold text-white">
+            {renderTokens(token.children, key)}
+          </strong>
+        );
+      case 'strike':
+        return (
+          <span key={key} className="line-through opacity-70">
+            {renderTokens(token.children, key)}
+          </span>
+        );
+      case 'em':
+        return (
+          <em key={key} className="italic">
+            {renderTokens(token.children, key)}
+          </em>
+        );
+      case 'link':
+        return token.href ? (
           <a
             key={key}
-            href={href}
+            href={token.href}
             target="_blank"
             rel="noopener noreferrer"
             className="text-[#64FFDA] underline underline-offset-2 hover:text-white"
           >
-            {label}
+            {token.label}
           </a>
         ) : (
-          <Fragment key={key}>{token}</Fragment>
-        ),
-      );
-    } else {
-      nodes.push(
-        <em key={key} className="italic">
-          {renderInline(token.slice(1, -1), key)}
-        </em>,
-      );
+          <Fragment key={key}>{token.raw}</Fragment>
+        );
     }
-    cursor = match.index + token.length;
-  }
+  });
+}
 
-  if (cursor < text.length) nodes.push(text.slice(cursor));
-  return nodes;
+function renderInline(text: string, keyPrefix: string): ReactNode[] {
+  return renderTokens(tokenizeInline(text), keyPrefix);
 }
 
 const HEADING = /^(#{1,3})\s+(.*)$/;
