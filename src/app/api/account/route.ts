@@ -74,6 +74,43 @@ async function fetchGoalIds(admin: AdminClient, userId: string) {
   return (data ?? []).map((row) => row.id as string);
 }
 
+/** Buckets whose objects live under a `<user id>/` folder (see migration 006). */
+const USER_BUCKETS = ['avatars', 'circulars', 'documents'] as const;
+
+/**
+ * Recursively lists and removes everything under `<userId>/` in each bucket.
+ * Storage has no "delete folder", so this walks it — circulars nest a folder
+ * per upload. Returns an error message, or null when everything is gone.
+ */
+async function removeUserFiles(admin: AdminClient, userId: string): Promise<string | null> {
+  for (const bucket of USER_BUCKETS) {
+    const paths: string[] = [];
+    const pending = [userId];
+
+    while (pending.length > 0) {
+      const prefix = pending.pop()!;
+      const { data, error } = await admin.storage.from(bucket).list(prefix, { limit: 1000 });
+      if (error) {
+        // A bucket that doesn't exist yet has nothing of this user's in it.
+        if (/not found/i.test(error.message)) break;
+        return error.message;
+      }
+      for (const entry of data ?? []) {
+        const path = `${prefix}/${entry.name}`;
+        // Folders come back without an id; files have one.
+        if (entry.id) paths.push(path);
+        else pending.push(path);
+      }
+    }
+
+    for (let index = 0; index < paths.length; index += 100) {
+      const { error } = await admin.storage.from(bucket).remove(paths.slice(index, index + 100));
+      if (error) return error.message;
+    }
+  }
+  return null;
+}
+
 export async function GET() {
   try {
     const supabase = await createClient();
@@ -147,6 +184,13 @@ export async function DELETE(request: Request) {
     if (!rate.allowed) return NextResponse.json({ error: 'Too many deletion attempts.' }, { status: 429, headers: { 'Retry-After': String(Math.ceil(rate.resetIn / 1000)) } });
 
     const admin = createAdminClient();
+
+    // Files first: once the rows are gone nothing records which objects were
+    // this user's, and uploaded circulars and documents are personal data.
+    const storageError = await removeUserFiles(admin, user.id);
+    if (storageError) {
+      return NextResponse.json({ error: 'Account deletion failed. Please try again.' }, { status: 500 });
+    }
 
     // Milestones are reachable only through goals, so they have to go before the
     // goals rows that identify them.
