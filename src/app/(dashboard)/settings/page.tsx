@@ -330,8 +330,13 @@ export default function SettingsPage() {
       const link = document.createElement('a');
       link.href = url;
       link.download = `ascend-data-${new Date().toISOString().slice(0, 10)}.json`;
+      // Attached, and revoked a tick later: Firefox ignores click() on a
+      // detached anchor, and revoking in the same task can cancel the
+      // download before the browser has started reading the blob.
+      document.body.appendChild(link);
       link.click();
-      URL.revokeObjectURL(url);
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       toastSuccess('Your data is downloading.');
     } catch {
       toastError('Could not export your data. Try again in a moment.');

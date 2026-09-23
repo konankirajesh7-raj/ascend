@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -79,19 +79,16 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
   const completedCount = goalTasks.filter((t) => t.status === 'completed').length;
   const skippedCount = goalTasks.filter((t) => t.status === 'skipped' || t.status === 'missed').length;
 
+  // Display only. progress_pct is owned by the update_goal_progress trigger,
+  // which counts completed tasks over non-skipped ones; this mirrors that
+  // formula for instant feedback. The page used to write its own value back on
+  // every render — completed over *all* tasks, from a possibly partial task
+  // list — overwriting the trigger's figure with a wrong one.
   const currentProgress = useMemo(() => {
-    if (goalTasks.length > 0) {
-      return Math.round((completedCount / goalTasks.length) * 100);
-    }
+    const counted = goalTasks.filter((t) => t.status !== 'skipped').length;
+    if (counted > 0) return Math.round((completedCount / counted) * 100);
     return goal?.progress_pct ?? 0;
-  }, [goalTasks.length, completedCount, goal?.progress_pct]);
-
-  // Keep goal progress_pct in sync with tasks completion if changed
-  useEffect(() => {
-    if (goal && goalTasks.length > 0 && currentProgress !== goal.progress_pct) {
-      void updateGoal(goal.id, { progress_pct: currentProgress });
-    }
-  }, [goal, goalTasks.length, currentProgress, updateGoal]);
+  }, [goalTasks, completedCount, goal?.progress_pct]);
 
   const handleStatusChange = async (newStatus: GoalStatus) => {
     if (!goal) return;

@@ -10,6 +10,7 @@ import SummaryCard from '@/components/coach/SummaryCard';
 import AdjustmentProposal from '@/components/coach/AdjustmentProposal';
 import EmptyState from '@/components/ui/EmptyState';
 import { useSummaries } from '@/lib/hooks/useSummaries';
+import { toastError, toastSuccess } from '@/components/ui/toast';
 
 type Tab = 'chat' | 'summaries';
 
@@ -81,7 +82,19 @@ export default function CoachPage() {
             {proposal ? (
               <AdjustmentProposal
                 proposal={proposal}
-                onAccept={applyProposal}
+                onAccept={async (accepted) => {
+                  try {
+                    await applyProposal(accepted);
+                    toastSuccess('Your timetable is updated.');
+                  } catch (err) {
+                    toastError(
+                      err instanceof Error && err.message
+                        ? `Nothing was changed: ${err.message}`
+                        : 'Nothing was changed. Try again in a moment.',
+                    );
+                    throw err;
+                  }
+                }}
                 onReject={dismissProposal}
               />
             ) : (

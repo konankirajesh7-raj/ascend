@@ -61,6 +61,9 @@ export function AdjustmentProposal({ proposal, onAccept, onReject }: AdjustmentP
     try {
       await onAccept({ ...proposal, changes });
       setApplied(true);
+    } catch {
+      // The caller reports what went wrong; staying un-applied lets the user
+      // retry instead of showing a success state for changes that didn't land.
     } finally {
       setIsApplying(false);
     }

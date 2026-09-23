@@ -109,35 +109,29 @@ export function useSummaries(limit = 14): UseSummariesResult {
   const dismissProposal = useCallback(() => setProposal(null), []);
 
   /**
-   * Accepting rewrites the scheduled_time of every pending instance of each
-   * task, so the change takes effect from now on rather than only once.
+   * One atomic RPC: every change lands or none do. Each change moves its task
+   * and that routine's later pending instances in the same goal. The previous
+   * client loop matched by title across all goals and could stop half-way.
    */
   const applyProposal = useCallback(
     async (accepted: AdjustmentProposalData) => {
-      const currentUser = await getEffectiveUser();
-      if (!currentUser) throw new Error('You must be signed in to change your schedule.');
-
-      for (const change of accepted.changes) {
-        if (!change.to_time) continue;
-
-        let query = supabase
-          .from('tasks')
-          .update({ scheduled_time: change.to_time })
-          .eq('user_id', currentUser.id)
-          .eq('status', 'pending');
-
-        query = change.task_id
-          ? query.eq('id', change.task_id)
-          : query.eq('title', change.task_title);
-
-        const { error: updateError } = await query;
-        if (updateError) throw updateError;
+      const changes = accepted.changes
+        .filter((change) => change.task_id && change.to_time)
+        .map((change) => ({ task_id: change.task_id, to_time: change.to_time }));
+      if (changes.length === 0) {
+        setProposal(null);
+        return;
       }
+
+      const { error: rpcError } = await supabase.rpc('apply_schedule_changes', {
+        p_changes: changes,
+      });
+      if (rpcError) throw new Error(rpcError.message);
 
       setProposal(null);
       await refresh();
     },
-    [getEffectiveUser, refresh, supabase],
+    [refresh, supabase],
   );
 
   const latestWeekly = summaries.find((row) => row.type === 'weekly') ?? null;
