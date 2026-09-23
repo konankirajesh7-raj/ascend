@@ -50,7 +50,11 @@ export async function dispatchNotification(
 ): Promise<DispatchResult> {
   const now = input.now ?? new Date();
   const { recipient } = input;
-  const quiet = isQuietHours(recipient.preferences, now, recipient.timezone);
+  // Push-off is checked before quiet hours. Checking it after meant a
+  // notification created during quiet hours was queued, and the flush later
+  // pushed it to a user who had turned push off.
+  const wantsPush = recipient.preferences.push !== false;
+  const quiet = wantsPush && isQuietHours(recipient.preferences, now, recipient.timezone);
   const deliverAfter = quiet
     ? nextDeliveryTime(recipient.preferences, now, recipient.timezone)
     : null;
@@ -75,10 +79,8 @@ export async function dispatchNotification(
   if (error) throw error;
   const id = (row as { id: string } | null)?.id ?? null;
 
+  if (!wantsPush) return { id, queued: false, pushed: 0, suppressed: true };
   if (quiet) return { id, queued: true, pushed: 0, suppressed: false };
-  if (!recipient.preferences.push) {
-    return { id, queued: false, pushed: 0, suppressed: true };
-  }
 
   const pushed = await pushAndMark(db, recipient.userId, id, {
     title: input.title,
@@ -182,7 +184,10 @@ export async function flushQueuedNotifications(
   let pushed = 0;
   let expired = 0;
 
-  for (const row of (data ?? []) as QueuedRow[]) {
+  const rows = (data ?? []) as QueuedRow[];
+  const pushOff = await usersWithPushOff(db, [...new Set(rows.map((row) => row.user_id))]);
+
+  for (const row of rows) {
     const envelope = row.data ?? {};
     const expiresAt = typeof envelope.expires_at === 'string' ? Date.parse(envelope.expires_at) : NaN;
     const createdAt = row.created_at ? Date.parse(row.created_at) : NaN;
@@ -193,6 +198,14 @@ export async function flushQueuedNotifications(
     if (isExpired) {
       await releaseFromQueue(db, row.id, envelope);
       expired += 1;
+      continue;
+    }
+
+    // Re-checked at send time: push may have been turned off while this sat
+    // in the quiet-hours queue.
+    if (pushOff.has(row.user_id)) {
+      await releaseFromQueue(db, row.id, envelope);
+      flushed += 1;
       continue;
     }
 
@@ -209,6 +222,22 @@ export async function flushQueuedNotifications(
   }
 
   return { flushed, pushed, expired, skipped: false };
+}
+
+async function usersWithPushOff(db: SupabaseClient, userIds: string[]): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set();
+  const { data, error } = await db
+    .from('profiles')
+    .select('id,notification_preferences')
+    .in('id', userIds);
+  // If the lookup fails, fall back to sending — the preference was honoured
+  // when the notification was queued.
+  if (error) return new Set();
+  return new Set(
+    ((data ?? []) as { id: string; notification_preferences: Record<string, unknown> | null }[])
+      .filter((profile) => profile.notification_preferences?.push === false)
+      .map((profile) => profile.id),
+  );
 }
 
 async function releaseFromQueue(

@@ -83,8 +83,9 @@ function readString(source: Record<string, unknown>, key: string, fallback: stri
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { user, profile, isLoading, signOut, updateProfile } = useUser();
-  const { permission, subscribed, subscribe, unsubscribe } = usePushNotifications();
+  const { user, profile, profileLoaded, isLoading, signOut, updateProfile } = useUser();
+  const { permission, subscribed, isPending: isPushPending, subscribe, unsubscribe } =
+    usePushNotifications();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const timezones = useMemo(() => {
@@ -190,23 +191,41 @@ export default function SettingsPage() {
     }
   };
 
+  const handleTogglePush = async () => {
+    const result = subscribed ? await unsubscribe() : await subscribe();
+    if (result.ok) {
+      toastSuccess(subscribed ? 'Notifications turned off on this device.' : 'Notifications are on.');
+    } else {
+      toastError(result.reason);
+    }
+  };
+
   const handleSavePreferences = async () => {
     if (!timezones.includes(timezone)) {
       toastError(`"${timezone}" isn't a timezone we recognise. Pick one from the list.`);
       return;
     }
 
+    // Until the real row has loaded, every field above is a default; saving
+    // then would overwrite the user's actual preferences with those defaults.
+    if (!profileLoaded || !profile) {
+      toastError('Still loading your settings — try again in a moment.');
+      return;
+    }
+
     setIsSaving(true);
     try {
-      await updateProfile({
+      const { error } = await updateProfile({
         full_name: name.trim() || null,
         timezone,
         coaching_tone: tone,
-        // The column is JSONB and gets replaced wholesale, so every key the
-        // card owns has to be written every time or the unsaved ones vanish.
+        // Merged over what is stored, so keys this card doesn't own survive.
+        // `push` is deliberately left alone: whether *this* browser holds a
+        // subscription says nothing about the account-wide preference, and
+        // writing it here turned push off everywhere from any unsubscribed
+        // device. The push toggle owns that key.
         notification_preferences: {
-          push: subscribed,
-          email: savedPrefs.email === true,
+          ...savedPrefs,
           nudge_frequency: nudgeFrequency,
           quiet_hours_start: quietStart,
           quiet_hours_end: quietEnd,
@@ -214,7 +233,11 @@ export default function SettingsPage() {
           week_start_day: weekStartDay,
         },
       });
-      toastInfo('Settings saved.');
+      if (error) {
+        toastError('Could not save your settings. Try again in a moment.');
+        return;
+      }
+      toastSuccess('Settings saved.');
     } catch {
       toastError('Could not save your settings. Try again in a moment.');
     } finally {
@@ -646,21 +669,25 @@ export default function SettingsPage() {
                 Receive timely 15-minute reminders and summary notifications.
               </p>
             </div>
-            {permission !== 'unsupported' ? (
-              <button
-                type="button"
-                onClick={() => void (subscribed ? unsubscribe() : subscribe())}
-                className={`min-h-11 rounded-xl px-4 text-xs font-semibold transition-colors ${
-                  subscribed
-                    ? 'bg-emerald-500 text-black'
-                    : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                {subscribed ? 'Subscribed' : 'Enable Push'}
-              </button>
-            ) : (
-              <span className="text-xs text-white/40">Unsupported in browser</span>
-            )}
+            <button
+              type="button"
+              disabled={isPushPending}
+              aria-busy={isPushPending}
+              onClick={handleTogglePush}
+              className={`min-h-11 rounded-xl px-4 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                subscribed
+                  ? 'bg-emerald-500 text-black'
+                  : 'bg-white/10 text-white hover:bg-white/20'
+              }`}
+            >
+              {isPushPending
+                ? 'Working…'
+                : subscribed
+                  ? 'On for this device'
+                  : permission === 'unsupported'
+                    ? 'How to enable'
+                    : 'Enable Push'}
+            </button>
           </div>
 
           {/* Nudge Frequency */}

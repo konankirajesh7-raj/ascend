@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, Bell, Check, Loader2, RefreshCw } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { resolveUserFast } from '@/lib/supabase/currentUser';
 import { useGoals } from '@/lib/hooks/useGoals';
 import { usePushNotifications } from '@/lib/hooks/usePushNotifications';
 import GlassCard from '@/components/ui/GlassCard';
@@ -121,7 +122,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const supabase = createClient();
   const { createGoal } = useGoals();
-  const { permission, subscribed, subscribe } = usePushNotifications();
+  const { permission, subscribed, isPending: isPushPending, subscribe } = usePushNotifications();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState('');
@@ -202,68 +203,80 @@ export default function OnboardingPage() {
   };
 
   const enableReminders = async () => {
-    const ok = await subscribe();
-    if (ok) toast.success('Reminders on.');
-    else if (permission === 'unsupported') toast.error('This browser cannot deliver push reminders.');
-    else toast.error('Reminders stayed off. You can turn them on in Settings later.');
+    const result = await subscribe();
+    if (result.ok) toast.success('Reminders on.');
+    else toast.error(result.reason);
   };
 
   const finish = async (skip = false) => {
     setBusy(true);
     setError('');
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      router.replace('/login');
-      return;
-    }
-
-    const response = await fetch('/api/profile', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        full_name: name.trim() || undefined,
-        timezone,
-        coaching_tone: tone,
-        onboarding_completed: true,
-      }),
-    });
-
-    if (!response.ok) {
-      setError('We could not save your setup. Please try again.');
-      setBusy(false);
-      return;
-    }
-
-    // Mirror the flag into the JWT so the proxy can answer "has this user
-    // finished onboarding?" without a database round trip on every request.
+    // Every button on the page is disabled while busy, so every exit path
+    // must clear it — the old version left it set on any thrown error and
+    // trapped the user on this screen.
+    let navigated = false;
     try {
-      await supabase.auth.updateUser({ data: { onboarding_completed: true } });
-    } catch {
-      // The profiles row is the source of truth; the proxy falls back to it.
-    }
-
-    if (!skip && goal.trim()) {
-      try {
-        await createGoal({
-          title: goal.trim(),
-          description: null,
-          category: 'custom',
-          color: '#6C63FF',
-          icon: 'target',
-          target_date: null,
-          ai_generated_plan: plan
-            ? { generated_at: new Date().toISOString(), source: planSource, tasks_count: plan.length }
-            : null,
-          tasks: plan ?? [],
-        });
-      } catch {
-        // The account is set up either way; say what did not happen.
-        toast.error('Your settings were saved, but the first goal did not save. Add it from Goals.');
+      // Bounded: an unguarded getUser() can hang on supabase-js's Web Lock.
+      const user = await resolveUserFast(supabase);
+      if (!user) {
+        navigated = true;
+        router.replace('/login');
+        return;
       }
-    }
 
-    router.replace('/dashboard');
+      const response = await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: name.trim() || undefined,
+          timezone,
+          coaching_tone: tone,
+          onboarding_completed: true,
+        }),
+      });
+
+      if (!response.ok) {
+        setError('We could not save your setup. Please try again.');
+        return;
+      }
+
+      // Mirror the flag into the JWT so the proxy can answer "has this user
+      // finished onboarding?" without a database round trip on every request.
+      try {
+        await supabase.auth.updateUser({ data: { onboarding_completed: true } });
+      } catch {
+        // The profiles row is the source of truth; the proxy falls back to it.
+      }
+
+      if (!skip && goal.trim()) {
+        try {
+          await createGoal({
+            title: goal.trim(),
+            description: null,
+            category: 'custom',
+            color: '#6C63FF',
+            icon: 'target',
+            target_date: null,
+            ai_generated_plan: plan
+              ? { generated_at: new Date().toISOString(), source: planSource, tasks_count: plan.length }
+              : null,
+            tasks: plan ?? [],
+          });
+        } catch {
+          // The account is set up either way; say what did not happen.
+          toast.error('Your settings were saved, but the first goal did not save. Add it from Goals.');
+        }
+      }
+
+      navigated = true;
+      router.replace('/dashboard');
+    } catch {
+      setError('Something went wrong saving your setup. Check your connection and try again.');
+    } finally {
+      // Stay disabled only while a navigation is actually under way.
+      if (!navigated) setBusy(false);
+    }
   };
 
   const canContinue = step !== 2 || !planning;
@@ -463,15 +476,19 @@ export default function OnboardingPage() {
                   <button
                     type="button"
                     onClick={() => void enableReminders()}
-                    disabled={subscribed || permission === 'unsupported'}
+                    // Left enabled when unsupported so an iPhone user can tap it
+                    // and get the Add-to-Home-Screen instructions.
+                    disabled={subscribed || isPushPending}
                     className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm text-white hover:bg-white/10 disabled:opacity-50"
                   >
                     <Bell size={16} />
                     {subscribed
                       ? 'Reminders are on'
-                      : permission === 'unsupported'
-                        ? 'Not supported in this browser'
-                        : 'Enable reminders'}
+                      : isPushPending
+                        ? 'Turning on…'
+                        : permission === 'unsupported'
+                          ? 'How to get reminders here'
+                          : 'Enable reminders'}
                   </button>
                 </div>
               </motion.section>

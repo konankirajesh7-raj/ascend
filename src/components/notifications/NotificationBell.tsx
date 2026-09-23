@@ -7,6 +7,7 @@ import { Bell, CheckCheck, Trash2 } from 'lucide-react';
 import { useNotifications } from '@/lib/hooks/useNotifications';
 import { usePushNotifications } from '@/lib/hooks/usePushNotifications';
 import { groupNotifications, notificationHref } from '@/components/notifications/notificationHref';
+import { toastError, toastSuccess } from '@/components/ui/toast';
 
 export default function NotificationBell() {
   const router = useRouter();
@@ -14,20 +15,23 @@ export default function NotificationBell() {
   const containerRef = useRef<HTMLDivElement>(null);
   const { notifications, unreadCount, isLoading, markAsRead, markAllAsRead, clearAll } =
     useNotifications();
-  const { permission, subscribed, subscribe, unsubscribe } = usePushNotifications();
+  const { permission, subscribed, isPending, subscribe, unsubscribe } = usePushNotifications();
 
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (event: MouseEvent) => {
+    const onPointerDown = (event: PointerEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
-    document.addEventListener('mousedown', onPointerDown);
+    // pointerdown, not mousedown: iOS only synthesises mouse events for
+    // elements it considers clickable, so taps on plain page areas never
+    // closed the panel.
+    document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [open]);
@@ -51,7 +55,10 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-11 z-30 w-80 rounded-xl border border-white/10 bg-[#151b27] p-3 shadow-2xl">
+        // A fixed 320px panel anchored to the bell ran off the left edge of
+        // phones (the account menu sits to its right). On small screens it
+        // spans the viewport with margins instead.
+        <div className="fixed inset-x-3 top-16 z-30 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-xl border border-white/10 bg-[#151b27] p-3 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-80">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-semibold">Notifications</h2>
             <div className="flex gap-1">
@@ -76,14 +83,26 @@ export default function NotificationBell() {
             </div>
           </div>
 
-          {permission !== 'unsupported' && (
-            <button
-              className="mb-2 w-full rounded-lg bg-white/5 p-2 text-left text-xs text-white/60 hover:bg-white/10"
-              onClick={() => void (subscribed ? unsubscribe() : subscribe())}
-            >
-              {subscribed ? 'Disable push notifications' : 'Enable push notifications'}
-            </button>
-          )}
+          <button
+            className="mb-2 min-h-11 w-full rounded-lg bg-white/5 p-2 text-left text-xs text-white/60 hover:bg-white/10 disabled:opacity-60"
+            disabled={isPending}
+            onClick={async () => {
+              const result = subscribed ? await unsubscribe() : await subscribe();
+              if (result.ok) {
+                toastSuccess(subscribed ? 'Notifications turned off on this device.' : 'Notifications are on.');
+              } else {
+                toastError(result.reason);
+              }
+            }}
+          >
+            {isPending
+              ? 'Working…'
+              : subscribed
+                ? 'Turn off notifications on this device'
+                : permission === 'unsupported'
+                  ? 'How to get notifications here'
+                  : 'Turn on push notifications'}
+          </button>
 
           {isLoading ? (
             <p className="py-5 text-center text-sm text-white/50">Loading…</p>
