@@ -37,6 +37,7 @@ import { createClient } from '@/lib/supabase/client';
 import { resolveUser } from '@/lib/supabase/currentUser';
 import { useUser } from '@/lib/hooks/useUser';
 import { usePushNotifications } from '@/lib/hooks/usePushNotifications';
+import { localDateString } from '@/lib/utils/dates';
 
 const TONE_PREVIEWS = {
   blunt:
@@ -329,7 +330,7 @@ export default function SettingsPage() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `ascend-data-${new Date().toISOString().slice(0, 10)}.json`;
+      link.download = `ascend-data-${localDateString()}.json`;
       // Attached, and revoked a tick later: Firefox ignores click() on a
       // detached anchor, and revoking in the same task can cancel the
       // download before the browser has started reading the blob.

@@ -13,6 +13,7 @@ import { usePushNotifications } from '@/lib/hooks/usePushNotifications';
 import GlassCard from '@/components/ui/GlassCard';
 import GlowButton from '@/components/ui/GlowButton';
 import GradientText from '@/components/ui/GradientText';
+import { localDateString } from '@/lib/utils/dates';
 
 // The 3D layer is decorative; keep it out of the first paint and off the server.
 const AuthBackground = dynamic(() => import('@/components/three/AuthBackground'), {
@@ -61,7 +62,7 @@ interface PlannedTask {
 const RECURRENCES = ['daily', 'weekdays', 'weekly', 'once'] as const;
 
 function today() {
-  return new Date().toISOString().slice(0, 10);
+  return localDateString();
 }
 
 /** Turn whatever the model returned into tasks we are willing to insert. */

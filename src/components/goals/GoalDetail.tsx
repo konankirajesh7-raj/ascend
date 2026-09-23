@@ -25,6 +25,7 @@ import GlowButton from '@/components/ui/GlowButton';
 import { useGoals } from '@/lib/hooks/useGoals';
 import { useTasks } from '@/lib/hooks/useTasks';
 import type { GoalCategory, GoalStatus } from '@/types/goals';
+import { localDateString } from '@/lib/utils/dates';
 
 interface GoalDetailProps {
   goalId: string;
@@ -162,7 +163,7 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
 
   const handleQuickAdd = async (title: string, duration: number) => {
     if (!goal) return;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDateString();
     await createTask({
       goal_id: goal.id,
       title,

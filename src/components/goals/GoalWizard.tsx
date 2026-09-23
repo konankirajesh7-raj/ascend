@@ -26,6 +26,7 @@ import GlassCard from '@/components/ui/GlassCard';
 import ParticleAscend from '@/components/three/ParticleAscend';
 import type { GoalCategory } from '@/types/goals';
 import type { TaskRecurrence } from '@/types/tasks';
+import { localDateString } from '@/lib/utils/dates';
 
 export interface GoalTaskDraft {
   title: string;
@@ -87,7 +88,7 @@ export function GoalWizard({ onSubmit }: GoalWizardProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateString();
 
   // AI Plan Generation
   const handleGenerateAiPlan = async () => {
