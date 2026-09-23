@@ -11,14 +11,16 @@ import { GET as dailySummary } from '../daily-summary/route';
 import { GET as weeklySummary } from '../weekly-summary/route';
 
 /**
- * Runs every background job in one pass.
+ * Runs background jobs in one pass, grouped into tiers.
  *
- * Vercel's Hobby plan allows only a small number of once-per-day cron jobs, so
- * the plan's eight separate schedules cannot be registered there. This route
- * lets a single daily trigger drive all of them. The individual routes stay
- * callable and keep their own schedules in `vercel.pro.json` — on Pro, use
- * those instead, because per-user timezone selection only works properly when
- * the hourly jobs actually run hourly.
+ * Vercel's Hobby plan allows only one daily cron, so the real schedule comes
+ * from Supabase pg_cron (migration 007), which calls this route with
+ * `?tier=frequent` every 10 minutes and `?tier=hourly` every hour. The Vercel
+ * daily cron calls it with no tier and runs everything as a backup — every
+ * job is idempotent, so an overlapping run changes nothing.
+ *
+ * - frequent: time-critical — a reminder is only useful in its 15-minute window.
+ * - hourly: jobs that select the users whose *local* hour has just arrived.
  *
  * Order matters: reminders and misses are settled before the summaries that
  * report on them, and the queue is flushed last so anything queued by this run
@@ -28,16 +30,28 @@ import { GET as weeklySummary } from '../weekly-summary/route';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
+type Tier = 'frequent' | 'hourly';
+
 const JOBS = [
-  ['task-reminder', taskReminder],
-  ['missed-tasks', missedTasks],
-  ['streak-check', streakCheck],
-  ['nudge', nudge],
-  ['coach-checkin', coachCheckin],
-  ['daily-summary', dailySummary],
-  ['weekly-summary', weeklySummary],
-  ['flush-queue', flushQueue],
-] as const satisfies ReadonlyArray<readonly [string, (request: Request) => Promise<Response>]>;
+  ['task-reminder', taskReminder, 'frequent'],
+  ['missed-tasks', missedTasks, 'hourly'],
+  ['streak-check', streakCheck, 'hourly'],
+  ['nudge', nudge, 'hourly'],
+  ['coach-checkin', coachCheckin, 'hourly'],
+  ['daily-summary', dailySummary, 'hourly'],
+  ['weekly-summary', weeklySummary, 'hourly'],
+  ['flush-queue', flushQueue, 'frequent'],
+] as const satisfies ReadonlyArray<
+  readonly [string, (request: Request) => Promise<Response>, Tier]
+>;
+
+function selectJobs(request: Request) {
+  const tier = new URL(request.url).searchParams.get('tier');
+  if (tier === 'frequent' || tier === 'hourly') {
+    return JOBS.filter(([, , jobTier]) => jobTier === tier);
+  }
+  return JOBS;
+}
 
 export async function GET(request: Request) {
   const denied = authorizeCron(request);
@@ -46,7 +60,9 @@ export async function GET(request: Request) {
   const started = Date.now();
   const results: Record<string, unknown> = {};
 
-  for (const [name, handler] of JOBS) {
+  const jobs = selectJobs(request);
+
+  for (const [name, handler] of jobs) {
     const jobStarted = Date.now();
     try {
       const response = await handler(request);
@@ -74,7 +90,7 @@ export async function GET(request: Request) {
   ).length;
 
   return NextResponse.json(
-    { ran: JOBS.length, failed, ms: Date.now() - started, results },
-    { status: failed === JOBS.length ? 500 : 200 },
+    { ran: jobs.length, failed, ms: Date.now() - started, results },
+    { status: failed > 0 && failed === jobs.length ? 500 : 200 },
   );
 }
