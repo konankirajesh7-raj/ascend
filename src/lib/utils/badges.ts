@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { resolveUserFast } from '@/lib/supabase/currentUser';
 import type { BadgeRarity } from '@/lib/utils/celebrate';
 import { channelNonce } from '@/lib/utils/channelNonce';
 
@@ -114,33 +115,39 @@ export function useEarnedBadges(): UseEarnedBadgesResult {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      setEarned([]);
-      setIsLoading(false);
-      return;
-    }
-    setError(null);
-    const { data, error: queryError } = await supabase
-      .from('user_badges')
-      .select('id, earned_at, badges!inner(slug)')
-      .eq('user_id', user.id)
-      .order('earned_at', { ascending: false });
+    // try/finally: a thrown query used to leave the Badges page and the
+    // dashboard's Recent Activity on their loading state for good.
+    try {
+      const user = await resolveUserFast(supabase);
+      if (!user) {
+        setEarned([]);
+        return;
+      }
+      setError(null);
+      const { data, error: queryError } = await supabase
+        .from('user_badges')
+        .select('id, earned_at, badges!inner(slug)')
+        .eq('user_id', user.id)
+        .order('earned_at', { ascending: false });
 
-    if (queryError) {
-      setError(queryError.message);
-    } else {
-      setEarned(
-        ((data ?? []) as unknown as UserBadgeRow[])
-          .map(flattenBadgeRow)
-          .filter((row): row is EarnedBadge => row !== null)
-      );
+      if (queryError) {
+        setError(queryError.message);
+      } else {
+        setEarned(
+          ((data ?? []) as unknown as UserBadgeRow[])
+            .map(flattenBadgeRow)
+            .filter((row): row is EarnedBadge => row !== null)
+        );
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load your badges.');
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   }, [supabase]);
 
   const evaluate = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await resolveUserFast(supabase);
     if (!user) return [];
     const { data, error: rpcError } = await supabase.rpc('check_badges', { p_user_id: user.id });
     if (rpcError) {
@@ -169,7 +176,7 @@ export function useEarnedBadges(): UseEarnedBadgesResult {
     void (async () => {
       await load();
       if (cancelled) return;
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await resolveUserFast(supabase);
       if (!user || cancelled) return;
 
       // Unique topic per run: supabase-js caches channels by topic, and calling

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { resolveUserFast } from '@/lib/supabase/currentUser';
 
 interface CoachTeaserProps {
   /** Today's numbers, used for the honest fallback line before any AI history exists. */
@@ -30,7 +31,7 @@ export function CoachTeaser({ completed, total }: CoachTeaserProps) {
     let cancelled = false;
 
     void (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await resolveUserFast(supabase);
       if (!user || cancelled) return;
 
       const { data: message } = await supabase

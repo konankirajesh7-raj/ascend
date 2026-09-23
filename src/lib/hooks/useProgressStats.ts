@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { format } from 'date-fns';
 import { createClient } from '@/lib/supabase/client';
 import { resolveUserFast } from '@/lib/supabase/currentUser';
+import { useAuthStore } from '@/stores/authStore';
 import { getProgressToNextLevel } from '@/lib/utils/levels';
 import type { TaskCompletionResult } from '@/lib/hooks/useTasks';
 import type { Task } from '@/types/tasks';
@@ -61,17 +62,20 @@ const useProgressStore = create<ProgressState>(() => ({
 }));
 
 let inFlight: Promise<void> | null = null;
+let rerunRequested = false;
 
 async function loadProgress(): Promise<void> {
   const supabase = createClient();
-  // Bounded: an unguarded auth.getUser() here could hang on supabase-js's Web
-  // Lock, which left isLoading true AND inFlight non-null forever, so the
-  // progress data never loaded again for the rest of the session.
-  const user = await resolveUserFast(supabase);
+  // Prefer the user the auth store already holds. The bounded lookup returns
+  // null on timeout, which is indistinguishable from "signed out" — trusting
+  // it alone left the dashboard showing zeros for the rest of the session.
+  const user = useAuthStore.getState().user ?? (await resolveUserFast(supabase));
 
   if (!user) {
+    // Not marked as loaded: when the session does arrive, useProgressStats
+    // refetches on the user id changing.
     useProgressStore.setState({
-      stats: emptyStats, tasks: [], isLoading: false, hasLoaded: true, error: null,
+      stats: emptyStats, tasks: [], isLoading: false, hasLoaded: false, error: null,
     });
     return;
   }
@@ -117,13 +121,23 @@ async function loadProgress(): Promise<void> {
   }
 }
 
-/** Deduplicates concurrent mounts onto a single round of queries. */
+/**
+ * Deduplicates concurrent mounts onto a single round of queries. A request
+ * that arrives mid-flight (typically the session resolving while a timed-out
+ * load is still running) schedules one more pass instead of being dropped.
+ */
 function fetchProgress(): Promise<void> {
-  if (!inFlight) {
-    inFlight = loadProgress().finally(() => {
-      inFlight = null;
-    });
+  if (inFlight) {
+    rerunRequested = true;
+    return inFlight;
   }
+  inFlight = loadProgress().finally(() => {
+    inFlight = null;
+    if (rerunRequested) {
+      rerunRequested = false;
+      void fetchProgress();
+    }
+  });
   return inFlight;
 }
 
@@ -133,9 +147,12 @@ export function useProgressStats() {
   const isLoading = useProgressStore((state) => state.isLoading);
   const error = useProgressStore((state) => state.error);
 
+  // Refetch when the signed-in user changes — including the moment a
+  // session that timed out at first load finally resolves.
+  const userId = useAuthStore((state) => state.user?.id ?? null);
   useEffect(() => {
     void fetchProgress();
-  }, []);
+  }, [userId]);
 
   const refresh = useCallback(() => fetchProgress(), []);
 

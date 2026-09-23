@@ -7,6 +7,7 @@ import { CalendarDays, GripVertical } from 'lucide-react';
 import GlassCard from '@/components/ui/GlassCard';
 import { TaskCard } from '@/components/goals/TaskCard';
 import { createClient } from '@/lib/supabase/client';
+import { resolveUserFast } from '@/lib/supabase/currentUser';
 import { useGoals } from '@/lib/hooks/useGoals';
 import { useVisualPreferences } from '@/lib/hooks/useVisualPreferences';
 import { useTaskStore } from '@/stores/taskStore';
@@ -75,7 +76,7 @@ export function WeekView({ tasks, onCompleteTask, onSkipTask, onChanged }: WeekV
 
     setIsRescheduling(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await resolveUserFast(supabase);
       if (!user) throw new Error('You must be signed in to reschedule a task');
 
       const { error } = await supabase

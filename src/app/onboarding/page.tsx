@@ -155,7 +155,7 @@ export default function OnboardingPage() {
   // Pre-fill from the browser and from whatever the account already knows.
   useEffect(() => {
     void (async () => {
-      const { data } = await supabase.auth.getUser();
+      const data = { user: await resolveUserFast(supabase) };
       const fullName = data.user?.user_metadata?.full_name;
       if (typeof fullName === 'string' && fullName.trim()) setName(fullName.trim());
     })();

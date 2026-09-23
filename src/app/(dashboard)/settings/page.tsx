@@ -34,6 +34,7 @@ import Skeleton from '@/components/ui/Skeleton';
 import EmptyState from '@/components/ui/EmptyState';
 import { toastSuccess, toastError, toastInfo } from '@/components/ui/toast';
 import { createClient } from '@/lib/supabase/client';
+import { resolveUser } from '@/lib/supabase/currentUser';
 import { useUser } from '@/lib/hooks/useUser';
 import { usePushNotifications } from '@/lib/hooks/usePushNotifications';
 
@@ -184,7 +185,9 @@ export default function SettingsPage() {
   const refreshIdentities = async () => {
     try {
       const supabase = createClient();
-      const { data } = await supabase.auth.getUser();
+      // Bounded, but a real server round-trip: identities must be fresh
+      // right after linking or unlinking a provider.
+      const data = { user: await resolveUser(supabase) };
       setRefreshedIdentities(data.user?.identities ?? []);
     } catch {
       // Leaving the previous list in place is better than blanking the card.
