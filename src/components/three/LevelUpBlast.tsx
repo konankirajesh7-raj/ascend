@@ -200,24 +200,30 @@ export default function LevelUpBlast({
   const [key, setKey] = useState(0);
   const { mounted, isMobile, reducedMotion } = useVisualPreferences();
 
+  // Held in a ref: callers pass an inline arrow, and depending on it directly
+  // restarted the animation — and its 3s timer — on every parent re-render.
+  const onCompleteRef = useRef(onComplete);
   useEffect(() => {
-    if (trigger) {
-      const timer = setTimeout(() => {
-        setActive(true);
-        setKey((prev) => prev + 1);
-      }, 0);
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
-      const completionTimer = setTimeout(() => {
-        setActive(false);
-        onComplete?.();
-      }, 3000);
+  useEffect(() => {
+    if (!trigger) return;
+    const timer = setTimeout(() => {
+      setActive(true);
+      setKey((prev) => prev + 1);
+    }, 0);
 
-      return () => {
-        clearTimeout(timer);
-        clearTimeout(completionTimer);
-      };
-    }
-  }, [trigger, onComplete]);
+    const completionTimer = setTimeout(() => {
+      setActive(false);
+      onCompleteRef.current?.();
+    }, 3000);
+
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(completionTimer);
+    };
+  }, [trigger]);
 
   if (!active || !mounted) return null;
 
@@ -245,7 +251,9 @@ export default function LevelUpBlast({
         camera={{ position: [0, 0, 8], fov: 50 }}
         dpr={[1, 1.5]}
         gl={{ antialias: false, alpha: true }}
-        style={{ background: 'transparent' }}
+        // R3F writes pointer-events:auto inline; without this the full-screen
+        // overlay blocks every tap for its three seconds.
+        style={{ background: 'transparent', pointerEvents: 'none' }}
       >
         <ExpandingRing />
         <ShowerParticles count={isMobile ? 80 : 200} />

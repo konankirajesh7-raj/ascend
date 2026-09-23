@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useMemo, useEffect, useState } from 'react';
+import { useRef, useMemo, useEffect, useState, useCallback } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useVisualPreferences } from '@/lib/hooks/useVisualPreferences';
@@ -125,19 +125,35 @@ export default function ParticleAscend({
   const [key, setKey] = useState(0);
   const { mounted, isMobile, reducedMotion } = useVisualPreferences();
 
+  const onCompleteRef = useRef(onComplete);
   useEffect(() => {
-    if (trigger) {
-      setTimeout(() => {
-        setActive(true);
-        setKey((prev) => prev + 1);
-      }, 0);
-    }
-  }, [trigger]);
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
-  const handleComplete = () => {
+  const finishedRef = useRef(false);
+  const handleComplete = useCallback(() => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
     setActive(false);
-    onComplete?.();
-  };
+    onCompleteRef.current?.();
+  }, []);
+
+  useEffect(() => {
+    if (!trigger) return;
+    finishedRef.current = false;
+    const start = setTimeout(() => {
+      setActive(true);
+      setKey((prev) => prev + 1);
+    }, 0);
+  // Completion normally fires from inside useFrame. If the WebGL context is
+  // lost — common on phones under memory pressure — the render loop stops and
+  // that never happens, so a timer tears the overlay down regardless.
+    const safety = setTimeout(handleComplete, duration + 1000);
+    return () => {
+      clearTimeout(start);
+      clearTimeout(safety);
+    };
+  }, [trigger, handleComplete, duration]);
 
   if (!active) return null;
 
@@ -153,7 +169,10 @@ export default function ParticleAscend({
         camera={{ position: [0, 0, 5], fov: 50 }}
         dpr={isMobile ? [1, 1] : [1, 1.25]}
         gl={{ antialias: false, alpha: true }}
-        style={{ background: 'transparent' }}
+        // R3F writes pointer-events:auto inline on the canvas, overriding the
+        // wrapper's pointer-events-none — this full-screen overlay would
+        // otherwise swallow every tap until it finished.
+        style={{ background: 'transparent', pointerEvents: 'none' }}
       >
         <AscendingParticles
           color={color}
