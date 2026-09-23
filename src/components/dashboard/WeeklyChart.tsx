@@ -96,6 +96,11 @@ export function WeeklyChart({ className, tasks: tasksProp }: WeeklyChartProps) {
                 />
 
                 <span className="mt-2 text-[10px] font-medium text-white/60">{item.dayName}</span>
+                {/* Touch screens can't hover, so the tooltip above never shows
+                    there; print the count under the bar instead. */}
+                <span className="text-[9px] tabular-nums text-white/45 [@media(hover:hover)]:hidden">
+                  {item.total > 0 ? `${item.completed}/${item.total}` : '–'}
+                </span>
               </div>
             );
           })}

@@ -19,9 +19,15 @@ import {
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const TURNSTILE_TIMEOUT_MS = 5000;
 
-/** Turnstile only runs when both halves of the key pair are present. */
+/**
+ * Turnstile only runs when both halves of the key pair are present. Checking
+ * the secret alone locked users out: after three failed logins the server
+ * demanded a token that a page without the site key could never produce.
+ */
 export function isTurnstileConfigured(): boolean {
-  return Boolean(process.env.TURNSTILE_SECRET_KEY?.trim());
+  return Boolean(
+    process.env.TURNSTILE_SECRET_KEY?.trim() && process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim(),
+  );
 }
 
 export type TurnstileOutcome =

@@ -20,7 +20,7 @@ export default function Navbar() {
   useEffect(() => {
     if (!menuOpen) return;
 
-    const onPointerDown = (event: MouseEvent) => {
+    const onPointerDown = (event: PointerEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setMenuOpen(false);
       }
@@ -29,10 +29,11 @@ export default function Navbar() {
       if (event.key === 'Escape') setMenuOpen(false);
     };
 
-    document.addEventListener('mousedown', onPointerDown);
+    // pointerdown: iOS never fires mousedown for taps on plain page areas.
+    document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [menuOpen]);

@@ -63,7 +63,7 @@ export function MessageBubble({ message, streaming = false }: MessageBubbleProps
 
         {/* Copy action on hover / touch */}
         {!streaming && (
-          <div className="mt-2 flex items-center justify-end gap-2 text-[10px] opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="mt-2 flex items-center justify-end gap-2 text-[10px] transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-within:opacity-100">
             <button
               type="button"
               onClick={handleCopy}

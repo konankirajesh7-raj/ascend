@@ -23,7 +23,7 @@ export default function DashboardLayout({
   useUser();
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#0D1117] text-white">
+    <div className="flex h-dvh overflow-hidden bg-[#0D1117] text-white">
       {/* 3D Background */}
       <div className="fixed inset-0 z-0 pointer-events-none opacity-40">
         <Suspense fallback={null}>
@@ -37,7 +37,7 @@ export default function DashboardLayout({
       <CelebrationLayer />
 
       <main 
-        className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto relative z-10"
+        className="flex-1 flex flex-col min-w-0 h-dvh overflow-y-auto relative z-10"
       >
         <Navbar />
         <div className="p-4 pb-24 lg:p-8 lg:pb-8 w-full max-w-7xl mx-auto">

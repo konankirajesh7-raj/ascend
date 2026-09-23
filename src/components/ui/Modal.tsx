@@ -49,16 +49,21 @@ export default function Modal({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        // The overlay scrolls, not the page behind it. It used to be a
+        // flex-centred fixed box with no overflow, so a panel taller than the
+        // viewport — any form once a phone keyboard opens — was clipped at
+        // both ends and its Save/Confirm button became unreachable.
+        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain">
           {/* Backdrop */}
           <motion.div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
           />
 
+          <div className="relative flex min-h-full items-center justify-center p-4">
           {/* Modal content */}
           <motion.div
             role="dialog"
@@ -107,6 +112,7 @@ export default function Modal({
 
             {children}
           </motion.div>
+          </div>
         </div>
       )}
     </AnimatePresence>

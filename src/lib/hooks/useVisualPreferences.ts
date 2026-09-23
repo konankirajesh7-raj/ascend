@@ -8,6 +8,9 @@ interface VisualPreferences {
   reducedMotion: boolean;
 }
 
+const MOBILE_QUERY = '(max-width: 767px)';
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
 export function useVisualPreferences(): VisualPreferences {
   const [preferences, setPreferences] = useState<VisualPreferences>({
     mounted: false,
@@ -16,21 +19,34 @@ export function useVisualPreferences(): VisualPreferences {
   });
 
   useEffect(() => {
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mobileQuery = window.matchMedia(MOBILE_QUERY);
+    const motionQuery = window.matchMedia(REDUCED_MOTION_QUERY);
+
+    // Listens to media-query changes, not `resize`. A phone fires resize
+    // continuously while scrolling (the address bar shows and hides), and each
+    // one used to allocate a fresh object — a new state value every time —
+    // re-rendering every 3D canvas and video layer that reads this hook.
     const update = () => {
-      setPreferences({
+      const next = {
         mounted: true,
-        isMobile: window.matchMedia('(max-width: 767px)').matches,
+        isMobile: mobileQuery.matches,
         reducedMotion: motionQuery.matches,
-      });
+      };
+      setPreferences((previous) =>
+        previous.mounted === next.mounted &&
+        previous.isMobile === next.isMobile &&
+        previous.reducedMotion === next.reducedMotion
+          ? previous
+          : next,
+      );
     };
 
     update();
+    mobileQuery.addEventListener('change', update);
     motionQuery.addEventListener('change', update);
-    window.addEventListener('resize', update);
     return () => {
+      mobileQuery.removeEventListener('change', update);
       motionQuery.removeEventListener('change', update);
-      window.removeEventListener('resize', update);
     };
   }, []);
 
