@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Toaster } from 'sonner';
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import './globals.css';
-import KeyboardShortcuts from '@/components/layout/KeyboardShortcuts';
 
 export const viewport: Viewport = {
   themeColor: '#0A0A1A',
@@ -30,22 +31,15 @@ export const metadata: Metadata = {
     url: '/',
     siteName: 'ASCEND',
     locale: 'en_US',
-    images: [
-      {
-        url: '/icon-512.png',
-        width: 512,
-        height: 512,
-        alt: 'ASCEND Logo',
-      },
-    ],
+    // Image comes from src/app/opengraph-image.tsx — a 1200x630 card. The old
+    // 512x512 icon rendered as a small square in every social preview.
   },
   twitter: {
     card: 'summary_large_image',
     title: 'ASCEND — Turn Goals into Action',
     description: 'AI-powered goal tracking with gamification and honest coaching.',
-    images: ['/icon-512.png'],
   },
-  manifest: '/manifest.json',
+  manifest: '/manifest.webmanifest',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -89,7 +83,6 @@ export default function RootLayout({
           }) }}
         />
         {children}
-        <KeyboardShortcuts />
         <Toaster
           position="bottom-right"
           toastOptions={{
@@ -101,6 +94,10 @@ export default function RootLayout({
             },
           }}
         />
+        {/* Page views and Core Web Vitals (plan P8-10). Both no-op outside
+            Vercel, so local development is unaffected. */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

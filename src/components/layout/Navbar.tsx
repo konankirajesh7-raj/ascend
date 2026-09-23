@@ -1,13 +1,41 @@
 'use client';
 
 import Link from 'next/link';
-import { User, Plus } from 'lucide-react';
+import Image from 'next/image';
+import { useEffect, useRef, useState } from 'react';
+import { User, Plus, LogOut, Settings as SettingsIcon, ChevronDown } from 'lucide-react';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import { useUser } from '@/lib/hooks/useUser';
 
 export default function Navbar() {
-  const { user, profile } = useUser();
-  const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Account';
+  const { user, profile, signOut } = useUser();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const displayName =
+    profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Account';
+  const avatarUrl =
+    profile?.avatar_url ?? (user?.user_metadata?.avatar_url as string | undefined) ?? null;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const onPointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
 
   return (
     <header className="flex h-16 items-center justify-between border-b border-white/10 px-4 lg:px-8 bg-black/10 backdrop-blur-md">
@@ -20,7 +48,7 @@ export default function Navbar() {
       <div className="flex items-center gap-3">
         <Link
           href="/goals/new"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-primary/20 border border-primary/40 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/30 transition-all"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary/20 border border-primary/40 px-3 text-xs font-semibold text-primary hover:bg-primary/30 transition-all"
         >
           <Plus size={14} />
           <span className="hidden sm:inline">New Goal</span>
@@ -28,13 +56,74 @@ export default function Navbar() {
 
         <NotificationBell />
 
-        <Link
-          href="/settings"
-          className="flex items-center gap-2 rounded-xl bg-white/5 border border-white/10 px-3 py-1.5 text-xs font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all"
-        >
-          <User size={14} className="text-purple-400" />
-          <span className="max-w-[120px] truncate">{displayName}</span>
-        </Link>
+        {/* Account menu — the only sign-out reachable below 768px, since the
+            sidebar that holds the other one is hidden there. */}
+        <div className="relative" ref={menuRef}>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label="Account menu"
+            className="flex min-h-11 items-center gap-2 rounded-xl bg-white/5 border border-white/10 px-2.5 text-xs font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all"
+          >
+            {avatarUrl ? (
+              <Image
+                // next.config has no images.remotePatterns yet, and Google
+                // avatars are already sized for this slot, so the optimizer is
+                // skipped rather than made a deploy blocker.
+                unoptimized
+                src={avatarUrl}
+                alt=""
+                width={24}
+                height={24}
+                className="h-6 w-6 rounded-full object-cover"
+              />
+            ) : (
+              <User size={14} className="text-purple-400" />
+            )}
+            <span className="max-w-[120px] truncate">{displayName}</span>
+            <ChevronDown size={13} className={menuOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
+          </button>
+
+          {menuOpen && (
+            <div
+              role="menu"
+              aria-label="Account"
+              className="absolute right-0 top-[calc(100%+0.5rem)] z-30 w-56 overflow-hidden rounded-xl border border-white/10 bg-[#151b27] shadow-2xl"
+            >
+              <div className="border-b border-white/10 px-3 py-2.5">
+                <p className="truncate text-sm font-medium text-white">{displayName}</p>
+                {user?.email && (
+                  <p className="truncate text-[11px] text-white/45">{user.email}</p>
+                )}
+              </div>
+
+              <Link
+                href="/settings"
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-11 items-center gap-2 px-3 text-sm text-white/75 hover:bg-white/10 hover:text-white transition-colors"
+              >
+                <SettingsIcon size={15} />
+                Settings
+              </Link>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  void signOut();
+                }}
+                className="flex w-full min-h-11 items-center gap-2 px-3 text-sm text-white/75 hover:bg-red-500/10 hover:text-red-300 transition-colors"
+              >
+                <LogOut size={15} />
+                Sign out
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

@@ -1,0 +1,69 @@
+/**
+ * P2-06 — loading strategy for the four PixVerse clips.
+ *
+ * File names here are the contract with `scripts/pixverse/postprocess.mjs`:
+ * that script writes `<name>.webm`, `<name>.mp4`, `<name>-mobile.webm` and
+ * `<name>-poster.jpg` into `public/videos/` for every entry in
+ * `scripts/pixverse/prompts.json`.
+ *
+ * Every asset is optional. `fallbackGradient` is what the zone looks like when
+ * the file has not been generated yet, when it fails to load, or when the
+ * visitor has asked for reduced motion — so the app never depends on them.
+ */
+
+export type VideoAssetKey = 'hero' | 'dashboardAmbient' | 'celebration' | 'coachAmbient';
+
+export interface VideoAsset {
+  /** Primary VP9 source. */
+  webm: string;
+  /** H.264 fallback for browsers without VP9. */
+  mp4: string;
+  /** 640px-wide variant served to phones. */
+  mobileWebm: string;
+  /** Poster frame, shown before playback and whenever the video does not load. */
+  poster: string;
+  /** `eager` starts loading immediately; `lazy` waits until the layer scrolls near the viewport. */
+  priority: 'eager' | 'lazy';
+  /** Painted under the video, and used alone when there is no video. */
+  fallbackGradient: string;
+}
+
+function variants(name: string) {
+  return {
+    webm: `/videos/${name}.webm`,
+    mp4: `/videos/${name}.mp4`,
+    mobileWebm: `/videos/${name}-mobile.webm`,
+    poster: `/videos/${name}-poster.jpg`,
+  };
+}
+
+export const VIDEO_ASSETS: Record<VideoAssetKey, VideoAsset> = {
+  // P2-01 — landing hero, the one asset worth loading up front.
+  hero: {
+    ...variants('hero'),
+    priority: 'eager',
+    fallbackGradient:
+      'radial-gradient(circle at 50% 35%, rgba(108,99,255,0.28), transparent 42%), linear-gradient(145deg, #0a0a1a 0%, #151033 48%, #071d2a 100%)',
+  },
+  // P2-02 — dashboard shell, behind the dot grid.
+  dashboardAmbient: {
+    ...variants('dashboard-ambient'),
+    priority: 'lazy',
+    fallbackGradient:
+      'radial-gradient(circle at 20% 15%, rgba(255,107,107,0.14), transparent 45%), radial-gradient(circle at 85% 80%, rgba(255,217,61,0.10), transparent 40%), linear-gradient(160deg, #0d1117 0%, #11151f 100%)',
+  },
+  // P2-03 — square celebration burst, only ever mounted for a few seconds.
+  celebration: {
+    ...variants('celebration'),
+    priority: 'lazy',
+    fallbackGradient:
+      'radial-gradient(circle at 50% 50%, rgba(255,215,0,0.28), rgba(255,107,107,0.12) 38%, transparent 60%)',
+  },
+  // P2-04 — AI coach ambient layer, mint and pink rather than landing violet.
+  coachAmbient: {
+    ...variants('coach-ambient'),
+    priority: 'lazy',
+    fallbackGradient:
+      'radial-gradient(circle at 25% 20%, rgba(100,255,218,0.16), transparent 45%), radial-gradient(circle at 80% 75%, rgba(255,121,198,0.14), transparent 42%), linear-gradient(155deg, #0a192f 0%, #0d1224 100%)',
+  },
+};

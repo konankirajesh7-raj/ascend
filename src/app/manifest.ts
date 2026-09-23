@@ -1,19 +1,24 @@
 import type { MetadataRoute } from 'next';
 
+// Single source of truth for the PWA manifest (plan P7-14). A duplicate static
+// public/manifest.json used to shadow this route and drift from it.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'ASCEND',
     short_name: 'ASCEND',
-    description: 'Turn goals into action.',
+    description: 'Turn goals into action with AI coaching and gamified progress.',
     start_url: '/dashboard',
+    scope: '/',
     display: 'standalone',
+    orientation: 'portrait',
     background_color: '#0A0A1A',
     theme_color: '#0A0A1A',
+    categories: ['productivity', 'lifestyle'],
     icons: [
-      { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
-      { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-      { src: '/favicon.ico', sizes: 'any', type: 'image/x-icon' },
+      { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/favicon.ico', sizes: '48x48 32x32 16x16', type: 'image/x-icon' },
     ],
   };
 }

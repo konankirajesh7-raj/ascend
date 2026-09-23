@@ -1,37 +1,76 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Mail, Lock, ArrowRight } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
 import GlassCard from '@/components/ui/GlassCard';
 import GlowButton from '@/components/ui/GlowButton';
 import GoogleButton from '@/components/auth/GoogleButton';
 import GradientText from '@/components/ui/GradientText';
-import { checkRateLimit, RATE_LIMITS } from '@/lib/utils/rate-limit';
+import TurnstileWidget from '@/components/auth/TurnstileWidget';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
 });
+
+interface LoginResponse {
+  ok?: boolean;
+  redirectTo?: string;
+  error?: string;
+  remaining?: number;
+  retryAfter?: number;
+  captchaRequired?: boolean;
+  field?: 'email' | 'password';
+}
+
+/** Only same-site paths survive; `?redirect=//evil.com` must not be followed. */
+function safeRedirect(value: string | null): string {
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {
+    return '/dashboard';
+  }
+  return value;
+}
 
 export default function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = safeRedirect(searchParams.get('redirect'));
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const [captchaRequired, setCaptchaRequired] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+
+  // The failure count lives on the server, so a reload cannot clear the gate.
+  useEffect(() => {
+    let cancelled = false;
+    void fetch('/api/auth/login', { method: 'GET' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { captchaRequired?: boolean } | null) => {
+        if (!cancelled && data?.captchaRequired) setCaptchaRequired(true);
+      })
+      .catch(() => {
+        // Not knowing yet is fine: the server re-checks on submit.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const invalidateCaptcha = useCallback(() => setCaptchaToken(null), []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
 
-    // Validate
     const result = loginSchema.safeParse({ email, password });
     if (!result.success) {
       const fieldErrors: { email?: string; password?: string } = {};
@@ -43,10 +82,8 @@ export default function LoginForm() {
       return;
     }
 
-    const rateLimit = checkRateLimit(`login:${email.trim().toLowerCase()}`, RATE_LIMITS.login);
-    if (!rateLimit.allowed) {
-      const seconds = Math.ceil(rateLimit.resetIn / 1000);
-      const message = `Too many attempts. Please try again in ${seconds} seconds.`;
+    if (captchaRequired && !captchaToken) {
+      const message = 'Complete the verification check below, then try again.';
       setErrors({ email: message });
       toast.error(message);
       return;
@@ -55,30 +92,38 @@ export default function LoginForm() {
     setLoading(true);
 
     try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          redirectTo,
+          ...(captchaToken ? { captchaToken } : {}),
+        }),
       });
 
-      if (error) {
-        setFailedAttempts((prev) => prev + 1);
-        if (error.message.includes('Invalid login credentials')) {
-          toast.error('Invalid email or password');
-          setErrors({ password: 'Invalid email or password' });
-        } else if (error.message.includes('Email not confirmed')) {
-          toast.error('Please check your email and confirm your account');
-        } else {
-          toast.error(error.message);
-        }
+      const data = (await response.json()) as LoginResponse;
+
+      if (!response.ok) {
+        if (typeof data.remaining === 'number') setRemaining(data.remaining);
+        if (data.captchaRequired) setCaptchaRequired(true);
+        setCaptchaToken(null);
+
+        const message = data.error ?? 'Sign-in failed. Please try again.';
+        if (data.field === 'email') setErrors({ email: message });
+        else if (data.field === 'password') setErrors({ password: message });
+        toast.error(message);
         return;
       }
 
-      toast.success('Welcome back!');
-      router.push('/dashboard');
+      setRemaining(null);
+      setCaptchaRequired(false);
+      toast.success('Welcome back.');
+      router.push(data.redirectTo ?? redirectTo);
       router.refresh();
     } catch {
-      toast.error('Something went wrong. Please try again.');
+      toast.error('Could not reach the server. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -101,7 +146,7 @@ export default function LoginForm() {
       </div>
 
       {/* Google OAuth */}
-      <GoogleButton mode="login" className="mb-6" />
+      <GoogleButton mode="login" className="mb-6" redirectTo={redirectTo} />
 
       {/* Divider */}
       <div className="relative mb-6">
@@ -178,19 +223,32 @@ export default function LoginForm() {
           )}
         </div>
 
-        {/* Rate limit warning */}
-        {failedAttempts >= 3 && (
+        {/* Remaining attempts, straight from the server's counter */}
+        {remaining !== null && remaining <= 2 && (
           <div className="p-3 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/20">
             <p className="text-xs text-[#F59E0B]">
-              Too many failed attempts. Please wait a moment before trying again.
+              {remaining > 0
+                ? `${remaining} attempt${remaining === 1 ? '' : 's'} left before this network is paused for a minute.`
+                : 'This network is paused for a minute. Wait it out, then try again.'}
             </p>
           </div>
+        )}
+
+        {/* CAPTCHA, shown once the server has seen three failures from this IP */}
+        {captchaRequired && (
+          <TurnstileWidget
+            action="login"
+            className="flex justify-center"
+            onVerify={setCaptchaToken}
+            onInvalidate={invalidateCaptcha}
+          />
         )}
 
         {/* Submit */}
         <GlowButton
           type="submit"
           loading={loading}
+          disabled={captchaRequired && !captchaToken}
           className="w-full"
           size="lg"
         >

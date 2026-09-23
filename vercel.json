@@ -1,8 +1,6 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
-    { "path": "/api/cron/task-reminder", "schedule": "0 9 * * *" },
-    { "path": "/api/cron/daily-summary", "schedule": "0 21 * * *" },
-    { "path": "/api/cron/weekly-summary", "schedule": "0 21 * * 0" },
-    { "path": "/api/cron/streak-check", "schedule": "0 0 * * *" }
+    { "path": "/api/cron/dispatch", "schedule": "0 2 * * *" }
   ]
 }

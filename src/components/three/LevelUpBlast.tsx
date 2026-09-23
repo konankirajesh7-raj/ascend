@@ -4,6 +4,7 @@ import { useRef, useMemo, useEffect, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
+import { useVisualPreferences } from '@/lib/hooks/useVisualPreferences';
 
 const randomValue = (seed: number) => {
   const value = Math.sin(seed * 12.9898) * 43758.5453;
@@ -162,7 +163,7 @@ function LevelText({ level }: { level: number }) {
         color="#FFD700"
         anchorX="center"
         anchorY="middle"
-        font="/fonts/Inter-Bold.woff"
+
         material-transparent
         material-opacity={1}
       >
@@ -174,7 +175,7 @@ function LevelText({ level }: { level: number }) {
         anchorX="center"
         anchorY="middle"
         position={[0, -1.2, 0]}
-        font="/fonts/Inter-Bold.woff"
+
         material-transparent
         material-opacity={0.8}
       >
@@ -197,6 +198,7 @@ export default function LevelUpBlast({
 }: LevelUpBlastProps) {
   const [active, setActive] = useState(false);
   const [key, setKey] = useState(0);
+  const { mounted, isMobile, reducedMotion } = useVisualPreferences();
 
   useEffect(() => {
     if (trigger) {
@@ -217,7 +219,21 @@ export default function LevelUpBlast({
     }
   }, [trigger, onComplete]);
 
-  if (!active) return null;
+  if (!active || !mounted) return null;
+
+  // Plan line 297: every 3D effect degrades gracefully. This is the plan's
+  // heaviest effect, so reduced-motion gets a static card instead of a canvas.
+  if (reducedMotion) {
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none">
+        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+        <div className="relative rounded-2xl border border-[#FFD700]/40 bg-[#FFD700]/10 px-10 py-8 text-center backdrop-blur-md">
+          <p className="text-4xl font-extrabold text-[#FFD700]">LEVEL {level}</p>
+          <p className="mt-2 text-sm font-semibold tracking-wider text-white/80">LEVEL UP!</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-[100] pointer-events-none">
@@ -232,7 +248,7 @@ export default function LevelUpBlast({
         style={{ background: 'transparent' }}
       >
         <ExpandingRing />
-        <ShowerParticles count={200} />
+        <ShowerParticles count={isMobile ? 80 : 200} />
         <LevelText level={level} />
       </Canvas>
     </div>

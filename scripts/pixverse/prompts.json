@@ -1,0 +1,49 @@
+{
+  "$comment": "Verbatim prompt manifest for ASCEND plan items P2-01..P2-04. Edit prompts here, never in the scripts. `name` is the stem every derived asset inherits: <name>.webm, <name>.mp4, <name>-mobile.webm, <name>-poster.jpg.",
+  "defaults": {
+    "model": "v6",
+    "audio": false
+  },
+  "videos": [
+    {
+      "name": "hero",
+      "planItem": "P2-01",
+      "usage": "Landing hero background, behind HeroScene.",
+      "prompt": "Cinematic 3D render of glowing luminous particles ascending through dark cosmic space, deep purple and cyan color gradients blending together, smooth slow motion camera movement, abstract geometric polyhedron shapes floating and rotating, strong depth of field, volumetric god rays of light, seamless loop",
+      "model": "v6",
+      "quality": "1080p",
+      "aspectRatio": "16:9",
+      "duration": 10
+    },
+    {
+      "name": "dashboard-ambient",
+      "planItem": "P2-02",
+      "usage": "Dashboard shell background, behind DashboardAmbient.",
+      "prompt": "Abstract 3D visualization of interconnected glowing nodes forming an organic neural network structure, very dark background with soft blue and warm gold light pulses traveling smoothly between nodes, subtle particle dust floating, seamless loop, slow gentle drift movement",
+      "model": "v6",
+      "quality": "720p",
+      "aspectRatio": "16:9",
+      "duration": 8
+    },
+    {
+      "name": "celebration",
+      "planItem": "P2-03",
+      "usage": "Square goal/badge celebration overlay, in front of the particle burst.",
+      "prompt": "Explosion of hundreds of colorful 3D particles and brilliant light rays emanating outward from a central golden glowing orb, confetti-like geometric shapes in rainbow colors, triumphant celebration energy, dark black background, slow motion capture",
+      "model": "v6",
+      "quality": "720p",
+      "aspectRatio": "1:1",
+      "duration": 5
+    },
+    {
+      "name": "coach-ambient",
+      "planItem": "P2-04",
+      "usage": "AI coach page ambient layer.",
+      "prompt": "Smooth flowing 3D liquid mercury-like surface with subtle mint green and soft pink iridescent reflections, very dark studio environment, calming and intelligent futuristic feel, slow organic morphing and rippling",
+      "model": "v6",
+      "quality": "720p",
+      "aspectRatio": "16:9",
+      "duration": 8
+    }
+  ]
+}

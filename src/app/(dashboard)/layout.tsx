@@ -1,11 +1,18 @@
 'use client';
 
 import React, { Suspense } from 'react';
+import dynamic from 'next/dynamic';
 import Sidebar from '@/components/layout/Sidebar';
 import Navbar from '@/components/layout/Navbar';
 import MobileNav from '@/components/layout/MobileNav';
-import DashboardAmbient from '@/components/three/DashboardAmbient';
+import KeyboardShortcuts from '@/components/layout/KeyboardShortcuts';
+import CelebrationLayer from '@/components/layout/CelebrationLayer';
 import { useUser } from '@/lib/hooks/useUser';
+
+// Keeps Three.js out of the shared dashboard chunk (plan P7-15/P7-18).
+const DashboardAmbient = dynamic(() => import('@/components/three/DashboardAmbient'), {
+  ssr: false,
+});
 
 export default function DashboardLayout({
   children,
@@ -26,6 +33,8 @@ export default function DashboardLayout({
 
       <Sidebar />
       <MobileNav />
+      <KeyboardShortcuts />
+      <CelebrationLayer />
 
       <main 
         className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto relative z-10"

@@ -6,12 +6,15 @@ import { toast } from 'sonner';
 import ParticleAscend from '@/components/three/ParticleAscend';
 import SkipReasonModal from '@/components/coach/SkipReasonModal';
 import type { Task } from '@/types/tasks';
+import type { TaskCompletionResult } from '@/lib/hooks/useTasks';
+import { BADGE_DEFINITIONS } from '@/lib/utils/badges';
+import { emitCelebration } from '@/lib/utils/celebrate';
 
 interface TaskCardProps {
   task: Task;
   goalColor?: string;
   goalTitle?: string;
-  onComplete: () => Promise<void>;
+  onComplete: () => Promise<TaskCompletionResult | void>;
   onSkip: (reason: string) => Promise<void>;
   skipPatternAlert?: string | null;
 }
@@ -31,11 +34,30 @@ export function TaskCard({
   const handleComplete = async () => {
     setIsProcessing(true);
     try {
-      await onComplete();
+      const result = await onComplete();
       setShowCelebration(true);
-      toast.success('Task completed! +10 XP', {
+
+      // Points come back from the server, which owns the streak multiplier and
+      // the daily consistency bonus — a hardcoded "+10" under-reported both.
+      const earned = result?.points_earned;
+      toast.success(earned ? `Task completed! +${earned} XP` : 'Task completed!', {
         description: `Great consistency on "${task.title}"`,
       });
+
+      if (result?.leveled_up) {
+        emitCelebration('ascend:level-up', { level: result.current_level });
+      }
+
+      for (const badge of result?.new_badges ?? []) {
+        const definition = BADGE_DEFINITIONS.find((item) => item.id === badge.badge_slug);
+        emitCelebration('ascend:badge-unlocked', {
+          slug: badge.badge_slug,
+          name: badge.badge_name,
+          points: badge.points_awarded,
+          rarity: definition?.rarity ?? 'common',
+        });
+      }
+
       setTimeout(() => setShowCelebration(false), 2500);
     } catch {
       toast.error('Failed to complete task');
@@ -63,7 +85,7 @@ export function TaskCard({
 
   return (
     <>
-      {showCelebration && <ParticleAscend color={goalColor} count={60} duration={2} />}
+      {showCelebration && <ParticleAscend color={goalColor} count={60} duration={2000} />}
 
       <div
         className={`relative rounded-xl border border-white/10 bg-white/5 p-4 transition-all duration-200 hover:bg-white/[0.08] ${

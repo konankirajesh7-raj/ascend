@@ -1,6 +1,8 @@
 'use client';
 
+import { Suspense } from 'react';
 import LoginForm from '@/components/auth/LoginForm';
+import GlassCard from '@/components/ui/GlassCard';
 import AuthBackground from '@/components/three/AuthBackground';
 
 export default function LoginPage() {
@@ -9,9 +11,23 @@ export default function LoginPage() {
       {/* 3D R3F Auth Background with Electric Violet palette */}
       <AuthBackground colorShift="violet" />
 
-      {/* Form */}
+      {/* Form. LoginForm reads ?redirect=, so it needs a Suspense boundary. */}
       <div className="relative z-10 my-8">
-        <LoginForm />
+        <Suspense
+          fallback={
+            <GlassCard className="w-full max-w-md p-8" hoverLift={false}>
+              <div className="animate-pulse space-y-4">
+                <div className="h-8 bg-white/10 rounded w-3/4 mx-auto" />
+                <div className="h-4 bg-white/5 rounded w-1/2 mx-auto" />
+                <div className="h-12 bg-white/5 rounded" />
+                <div className="h-12 bg-white/5 rounded" />
+                <div className="h-12 bg-white/10 rounded" />
+              </div>
+            </GlassCard>
+          }
+        >
+          <LoginForm />
+        </Suspense>
       </div>
     </div>
   );

@@ -78,8 +78,15 @@ export default function DashboardAmbient({ className }: DashboardAmbientProps) {
   return (
     <div className={`absolute inset-0 pointer-events-none ${className || ''}`} aria-hidden="true">
       <div className="absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(255,107,107,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(255,107,107,0.08)_1px,transparent_1px)] [background-size:44px_44px]" />
+      {/*
+        pointerEvents below must be set on the canvas itself: React Three Fiber
+        writes `pointer-events: auto` inline for its own event system, which
+        overrode this wrapper's `pointer-events-none`. The canvas is fixed and
+        full-screen, so it was swallowing every click on the sidebar — only
+        <main> escaped, because it carries z-10.
+      */}
       {mounted && !reducedMotion && (
-        <Canvas camera={{ position: [0, 0, 15], fov: 50 }} dpr={isMobile ? [1, 1] : [1, 1.25]} gl={{ antialias: false, alpha: true }} style={{ background: 'transparent' }}>
+        <Canvas camera={{ position: [0, 0, 15], fov: 50 }} dpr={isMobile ? [1, 1] : [1, 1.25]} gl={{ antialias: false, alpha: true }} style={{ background: 'transparent', pointerEvents: 'none' }}>
           <DotGrid count={isMobile ? 144 : 400} />
         </Canvas>
       )}

@@ -2,27 +2,33 @@
 
 import { useCallback, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { resolveUserFast } from '@/lib/supabase/currentUser';
 import { useAuthStore } from '@/stores/authStore';
 import { useTaskStore } from '@/stores/taskStore';
 import type { Task, TaskStatus } from '@/types/tasks';
+
+/** Shape returned by the `complete_task` Postgres function. */
+export interface TaskCompletionResult {
+  points_earned: number;
+  total_points: number;
+  current_streak: number;
+  current_level: number;
+  leveled_up: boolean;
+  new_badges: Array<{ badge_slug: string; badge_name: string; points_awarded: number }>;
+}
 
 export function useTasks(goalId?: string, scheduledDate?: string) {
   const supabase = createClient();
   const { user, setUser } = useAuthStore();
   const { tasks, isLoading, setTasks, setLoading, addTask, updateTask } = useTaskStore();
 
+  // Bounded: a stuck Web Lock in supabase-js used to leave this awaiting
+  // forever, stranding the caller's loading flag. See resolveUserFast.
   const getEffectiveUser = useCallback(async () => {
     if (user) return user;
-    try {
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      if (authUser) {
-        setUser(authUser);
-        return authUser;
-      }
-    } catch {
-      // Ignored
-    }
-    return null;
+    const authUser = await resolveUserFast(supabase);
+    if (authUser) setUser(authUser);
+    return authUser;
   }, [supabase, user, setUser]);
 
   const fetchTasks = useCallback(async () => {
@@ -43,12 +49,15 @@ export function useTasks(goalId?: string, scheduledDate?: string) {
     if (goalId) query = query.eq('goal_id', goalId);
     if (scheduledDate) query = query.eq('scheduled_date', scheduledDate);
 
-    const { data, error } = await query;
-    if (!error && data) {
-      setTasks(data as unknown as Task[]);
+    try {
+      const { data, error } = await query;
+      if (!error && data) {
+        setTasks(data as unknown as Task[]);
+      }
+      return { data, error };
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-    return { data, error };
   }, [getEffectiveUser, goalId, scheduledDate, setLoading, setTasks, supabase]);
 
   useEffect(() => {
@@ -91,16 +100,57 @@ export function useTasks(goalId?: string, scheduledDate?: string) {
     [addTask, getEffectiveUser, supabase]
   );
 
+  /**
+   * Completing a task is resolved entirely in Postgres by `complete_task`,
+   * which owns the points formula, the daily consistency bonus, the streak
+   * recalculation, the level check and badge evaluation as one atomic unit.
+   * Doing this client-side previously let points diverge from the spec and
+   * fail silently against RLS.
+   */
+  const completeTask = useCallback(
+    async (id: string): Promise<TaskCompletionResult> => {
+      const currentUser = await getEffectiveUser();
+      if (!currentUser) throw new Error('You must be signed in to update a task');
+
+      const { data, error } = await supabase.rpc('complete_task', { p_task_id: id });
+      if (error) throw error;
+
+      const result = (Array.isArray(data) ? data[0] : data) as TaskCompletionResult | undefined;
+
+      updateTask(id, {
+        status: 'completed',
+        skip_reason: null,
+        completed_at: new Date().toISOString(),
+        points_earned: result?.points_earned ?? 0,
+      });
+
+      return {
+        points_earned: result?.points_earned ?? 0,
+        total_points: result?.total_points ?? 0,
+        current_streak: result?.current_streak ?? 0,
+        current_level: result?.current_level ?? 1,
+        leveled_up: result?.leveled_up ?? false,
+        new_badges: result?.new_badges ?? [],
+      };
+    },
+    [getEffectiveUser, supabase, updateTask]
+  );
+
   const setTaskStatus = useCallback(
     async (id: string, status: TaskStatus, skipReason?: string) => {
       const currentUser = await getEffectiveUser();
       if (!currentUser) throw new Error('You must be signed in to update a task');
 
+      if (status === 'completed') {
+        await completeTask(id);
+        return;
+      }
+
       const updates = {
         status,
-        skip_reason: status === 'skipped' ? (skipReason ?? null) : null,
-        completed_at: status === 'completed' ? new Date().toISOString() : null,
-        points_earned: status === 'completed' ? 10 : 0,
+        skip_reason: status === 'skipped' || status === 'missed' ? (skipReason ?? null) : null,
+        completed_at: null,
+        points_earned: 0,
       };
 
       const { error } = await supabase
@@ -112,7 +162,7 @@ export function useTasks(goalId?: string, scheduledDate?: string) {
       if (error) throw error;
       updateTask(id, updates);
     },
-    [getEffectiveUser, supabase, updateTask]
+    [completeTask, getEffectiveUser, supabase, updateTask]
   );
 
   return {
@@ -120,7 +170,7 @@ export function useTasks(goalId?: string, scheduledDate?: string) {
     isLoading,
     fetchTasks,
     createTask,
-    completeTask: (id: string) => setTaskStatus(id, 'completed'),
+    completeTask,
     skipTask: (id: string, reason: string) => setTaskStatus(id, 'skipped', reason),
     setTaskStatus,
   };

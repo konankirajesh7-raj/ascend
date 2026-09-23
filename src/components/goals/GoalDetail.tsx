@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Calendar,
   Sparkles,
@@ -10,25 +11,87 @@ import {
   Pause,
   CheckCircle2,
   ArrowRight,
+  Edit3,
+  Trash2,
+  RotateCcw,
+  AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import GlassCard from '@/components/ui/GlassCard';
 import ProgressRing3D from '@/components/three/ProgressRing3D';
 import TaskList from '@/components/goals/TaskList';
+import Modal from '@/components/ui/Modal';
+import GlowButton from '@/components/ui/GlowButton';
 import { useGoals } from '@/lib/hooks/useGoals';
 import { useTasks } from '@/lib/hooks/useTasks';
-import type { GoalStatus } from '@/types/goals';
+import type { GoalCategory, GoalStatus } from '@/types/goals';
 
 interface GoalDetailProps {
   goalId: string;
 }
 
+const CATEGORIES: { value: GoalCategory; label: string }[] = [
+  { value: 'fitness', label: 'Fitness' },
+  { value: 'education', label: 'Education' },
+  { value: 'career', label: 'Career' },
+  { value: 'creative', label: 'Creative' },
+  { value: 'health', label: 'Health' },
+  { value: 'finance', label: 'Finance' },
+  { value: 'social', label: 'Social' },
+  { value: 'custom', label: 'Custom' },
+];
+
 export function GoalDetail({ goalId }: GoalDetailProps) {
-  const { goals, isLoading: goalsLoading, updateGoal, archiveGoal } = useGoals();
+  const router = useRouter();
+  const { goals, isLoading: goalsLoading, updateGoal, deleteGoal, archiveGoal } = useGoals();
   const { tasks, isLoading: tasksLoading, completeTask, skipTask, createTask } = useTasks(goalId);
+
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const goal = goals.find((item) => item.id === goalId);
+
+  // Edit form state — derived state pattern (avoids calling setState in useEffect)
+  // Track only user overrides; null = user hasn't edited this field yet
+  const [enteredTitle, setEnteredTitle] = useState<string | null>(null);
+  const [enteredDescription, setEnteredDescription] = useState<string | null>(null);
+  const [enteredCategory, setEnteredCategory] = useState<GoalCategory | null>(null);
+  const [enteredColor, setEnteredColor] = useState<string | null>(null);
+  const [enteredTargetDate, setEnteredTargetDate] = useState<string | null>(null);
+
+  // Derived values: user override ?? goal defaults
+  const editTitle = enteredTitle ?? goal?.title ?? '';
+  const setEditTitle = setEnteredTitle;
+  const editDescription = enteredDescription ?? goal?.description ?? '';
+  const setEditDescription = setEnteredDescription;
+  const editCategory = enteredCategory ?? goal?.category ?? 'custom';
+  const setEditCategory = (v: GoalCategory) => setEnteredCategory(v);
+  const editColor = enteredColor ?? goal?.color ?? '#A855F7';
+  const setEditColor = setEnteredColor;
+  const editTargetDate = enteredTargetDate ?? goal?.target_date ?? '';
+  const setEditTargetDate = setEnteredTargetDate;
+
+  // Filter tasks specific to this goal
+  const goalTasks = useMemo(() => tasks.filter((t) => !goalId || t.goal_id === goalId), [tasks, goalId]);
+  const completedCount = goalTasks.filter((t) => t.status === 'completed').length;
+  const skippedCount = goalTasks.filter((t) => t.status === 'skipped' || t.status === 'missed').length;
+
+  const currentProgress = useMemo(() => {
+    if (goalTasks.length > 0) {
+      return Math.round((completedCount / goalTasks.length) * 100);
+    }
+    return goal?.progress_pct ?? 0;
+  }, [goalTasks.length, completedCount, goal?.progress_pct]);
+
+  // Keep goal progress_pct in sync with tasks completion if changed
+  useEffect(() => {
+    if (goal && goalTasks.length > 0 && currentProgress !== goal.progress_pct) {
+      void updateGoal(goal.id, { progress_pct: currentProgress });
+    }
+  }, [goal, goalTasks.length, currentProgress, updateGoal]);
 
   const handleStatusChange = async (newStatus: GoalStatus) => {
     if (!goal) return;
@@ -40,6 +103,63 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
       toast.error('Failed to update status');
     } finally {
       setIsUpdatingStatus(false);
+    }
+  };
+
+  const handleArchive = async () => {
+    if (!goal) return;
+    setIsUpdatingStatus(true);
+    try {
+      await archiveGoal(goal.id);
+      toast.success('Goal archived');
+      router.push('/goals');
+    } catch {
+      toast.error('Failed to archive goal');
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!goal) return;
+    setIsDeleting(true);
+    try {
+      await deleteGoal(goal.id);
+      toast.success('Goal deleted');
+      setIsDeleteOpen(false);
+      router.push('/goals');
+    } catch {
+      toast.error('Failed to delete goal');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!goal || !editTitle.trim()) return;
+
+    setIsSavingEdit(true);
+    try {
+      await updateGoal(goal.id, {
+        title: editTitle.trim(),
+        description: editDescription.trim() || null,
+        category: editCategory,
+        color: editColor,
+        target_date: editTargetDate || null,
+      });
+      toast.success('Goal updated successfully');
+      setIsEditOpen(false);
+      // Reset overrides so next open picks up updated goal data
+      setEnteredTitle(null);
+      setEnteredDescription(null);
+      setEnteredCategory(null);
+      setEnteredColor(null);
+      setEnteredTargetDate(null);
+    } catch {
+      toast.error('Failed to update goal');
+    } finally {
+      setIsSavingEdit(false);
     }
   };
 
@@ -75,13 +195,10 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
   }
 
   // Determine coach commentary on this goal
-  const completedCount = tasks.filter((t) => t.status === 'completed').length;
-  const skippedCount = tasks.filter((t) => t.status === 'skipped' || t.status === 'missed').length;
-
   let coachInsight =
     "You're just getting started. Keep the daily friction low and prioritize showing up.";
-  if (tasks.length > 0) {
-    if (goal.progress_pct >= 80) {
+  if (goalTasks.length > 0) {
+    if (currentProgress >= 80) {
       coachInsight = "You're in the final stretch. Don't let up now—finish the cycle strong.";
     } else if (skippedCount > completedCount) {
       coachInsight = `You've dropped ${skippedCount} tasks compared to ${completedCount} completed. Look at your scheduled time slots—are they realistic?`;
@@ -123,9 +240,20 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
               </div>
             )}
 
-            {/* Quick Action Controls */}
+            {/* Quick Action Controls: Edit, Pause/Resume, Complete, Archive, Delete */}
             <div className="mt-6 flex flex-wrap items-center justify-center md:justify-start gap-2 pt-4 border-t border-white/10">
-              {goal.status === 'active' ? (
+              {/* Edit Button */}
+              <button
+                type="button"
+                disabled={isUpdatingStatus}
+                onClick={() => setIsEditOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10 hover:text-white transition-colors"
+              >
+                <Edit3 size={13} /> Edit Goal
+              </button>
+
+              {/* Status Toggle: Pause / Resume */}
+              {goal.status === 'active' && (
                 <button
                   type="button"
                   disabled={isUpdatingStatus}
@@ -134,7 +262,9 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
                 >
                   <Pause size={13} /> Pause Goal
                 </button>
-              ) : (
+              )}
+
+              {goal.status === 'paused' && (
                 <button
                   type="button"
                   disabled={isUpdatingStatus}
@@ -145,7 +275,8 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
                 </button>
               )}
 
-              {goal.status !== 'completed' && (
+              {/* Mark Completed Button */}
+              {goal.status !== 'completed' && goal.status !== 'archived' && (
                 <button
                   type="button"
                   disabled={isUpdatingStatus}
@@ -156,13 +287,35 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
                 </button>
               )}
 
+              {/* Archive / Restore Button */}
+              {goal.status !== 'archived' ? (
+                <button
+                  type="button"
+                  disabled={isUpdatingStatus}
+                  onClick={handleArchive}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/50 hover:text-amber-300 hover:border-amber-500/30 transition-colors"
+                >
+                  <Archive size={13} /> Archive
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isUpdatingStatus}
+                  onClick={() => handleStatusChange('active')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/20 px-3 py-1.5 text-xs text-primary hover:bg-primary/30 transition-colors"
+                >
+                  <RotateCcw size={13} /> Restore Goal
+                </button>
+              )}
+
+              {/* Delete Button */}
               <button
                 type="button"
                 disabled={isUpdatingStatus}
-                onClick={() => archiveGoal(goal.id)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/50 hover:text-red-300 transition-colors"
+                onClick={() => setIsDeleteOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-1.5 text-xs text-red-300/80 hover:bg-red-500/25 hover:text-red-200 transition-colors"
               >
-                <Archive size={13} /> Archive
+                <Trash2 size={13} /> Delete
               </button>
             </div>
           </div>
@@ -170,12 +323,12 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
           {/* 3D Progress Ring */}
           <div className="flex flex-col items-center justify-center p-4">
             <ProgressRing3D
-              percentage={goal.progress_pct}
+              percentage={currentProgress}
               color={goal.color}
               size={160}
             />
             <span className="mt-2 text-xs font-semibold text-white/70">
-              {goal.progress_pct}% Completed
+              {currentProgress}% Completed
             </span>
           </div>
         </div>
@@ -206,7 +359,7 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
       <div className="space-y-4">
         <h2 className="text-xl font-bold text-white">Action Schedule & Tasks</h2>
         <TaskList
-          tasks={tasks}
+          tasks={goalTasks}
           goalColor={goal.color}
           goalTitle={goal.title}
           onCompleteTask={completeTask}
@@ -215,6 +368,133 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
           isLoading={tasksLoading}
         />
       </div>
+
+      {/* Edit Goal Modal */}
+      <Modal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} title="Edit Goal">
+        <form onSubmit={handleEditSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+              Goal Title
+            </label>
+            <input
+              type="text"
+              required
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+              Description
+            </label>
+            <textarea
+              rows={3}
+              value={editDescription}
+              onChange={(e) => setEditDescription(e.target.value)}
+              placeholder="What are you trying to accomplish?"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                Category
+              </label>
+              <select
+                value={editCategory}
+                onChange={(e) => setEditCategory(e.target.value as GoalCategory)}
+                className="w-full rounded-xl border border-white/10 bg-[#151b27] px-3 py-2 text-sm text-white focus:border-primary focus:outline-none"
+              >
+                {CATEGORIES.map((cat) => (
+                  <option key={cat.value} value={cat.value}>
+                    {cat.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+                Target Date
+              </label>
+              <input
+                type="date"
+                value={editTargetDate}
+                onChange={(e) => setEditTargetDate(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-primary focus:outline-none"
+              >
+              </input>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+              Accent Color
+            </label>
+            <div className="flex items-center gap-3">
+              <input
+                type="color"
+                value={editColor}
+                onChange={(e) => setEditColor(e.target.value)}
+                className="h-9 w-14 cursor-pointer rounded-lg border border-white/10 bg-transparent"
+              />
+              <span className="text-xs text-white/50">{editColor}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
+            <button
+              type="button"
+              onClick={() => setIsEditOpen(false)}
+              disabled={isSavingEdit}
+              className="rounded-xl border border-white/10 px-4 py-2 text-xs text-white/60 hover:bg-white/5 hover:text-white"
+            >
+              Cancel
+            </button>
+            <GlowButton type="submit" size="sm" loading={isSavingEdit}>
+              Save Changes
+            </GlowButton>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <Modal isOpen={isDeleteOpen} onClose={() => setIsDeleteOpen(false)} title="Delete Goal">
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-red-200">
+            <AlertTriangle size={18} className="mt-0.5 flex-shrink-0 text-red-400" />
+            <div className="text-xs leading-relaxed">
+              <p className="font-semibold text-red-300">Are you sure you want to delete this goal?</p>
+              <p className="mt-1">
+                &ldquo;{goal.title}&rdquo; and all its scheduled tasks will be permanently removed. This action cannot be undone.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setIsDeleteOpen(false)}
+              disabled={isDeleting}
+              className="rounded-xl border border-white/10 px-4 py-2 text-xs text-white/60 hover:bg-white/5 hover:text-white"
+            >
+              Cancel
+            </button>
+            <GlowButton
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={handleDelete}
+              loading={isDeleting}
+            >
+              Delete Goal
+            </GlowButton>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

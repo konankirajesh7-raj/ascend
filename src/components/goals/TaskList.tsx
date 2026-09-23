@@ -1,5 +1,6 @@
 'use client';
 
+import type { TaskCompletionResult } from '@/lib/hooks/useTasks';
 import { useState } from 'react';
 import { CheckCircle2, Clock, Plus } from 'lucide-react';
 import TaskCard from '@/components/goals/TaskCard';
@@ -9,7 +10,7 @@ interface TaskListProps {
   tasks: Task[];
   goalColor?: string;
   goalTitle?: string;
-  onCompleteTask: (taskId: string) => Promise<void>;
+  onCompleteTask: (taskId: string) => Promise<TaskCompletionResult | void>;
   onSkipTask: (taskId: string, reason: string) => Promise<void>;
   onQuickAdd?: (title: string, duration: number) => Promise<void>;
   isLoading?: boolean;

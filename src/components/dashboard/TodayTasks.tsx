@@ -1,18 +1,33 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { format } from 'date-fns';
 import { Plus, Target, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import GlassCard from '@/components/ui/GlassCard';
 import { useGoals } from '@/lib/hooks/useGoals';
-import { useTasks } from '@/lib/hooks/useTasks';
+import { useTasks, type TaskCompletionResult } from '@/lib/hooks/useTasks';
 import { TaskCard } from '@/components/goals/TaskCard';
+import { onQuickAdd } from '@/components/dashboard/QuickAddFab';
+import { selectTasksForDate } from '@/stores/taskStore';
 
-export function TodayTasks() {
+interface TodayTasksProps {
+  /**
+   * Receives the authoritative numbers `complete_task` returned, so the owner
+   * can settle its stats without a second round-trip.
+   */
+  onTaskCompleted?: (taskId: string, result: TaskCompletionResult) => void;
+  /** Called after a create or skip, which have no result payload to fold in. */
+  onTaskChanged?: () => void;
+}
+
+export function TodayTasks({ onTaskCompleted, onTaskChanged }: TodayTasksProps) {
   const router = useRouter();
-  const today = new Date().toISOString().slice(0, 10);
+  // date-fns formats in local time; toISOString() is UTC and put the whole list
+  // on the wrong day for anyone with a negative offset late in the evening.
+  const today = format(new Date(), 'yyyy-MM-dd');
   const { goals } = useGoals();
   const { tasks, isLoading, createTask, completeTask, skipTask } = useTasks(undefined, today);
   const [title, setTitle] = useState('');
@@ -20,8 +35,21 @@ export function TodayTasks() {
   const [duration, setDuration] = useState('30');
   const [showAdd, setShowAdd] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
 
-  const activeGoals = goals.filter((g) => g.status === 'active');
+  const activeGoals = useMemo(() => goals.filter((g) => g.status === 'active'), [goals]);
+
+  // The task store is shared, so filter to this component's own scope rather
+  // than trusting that nothing else wrote to it.
+  const todayTasks = useMemo(() => selectTasksForDate(tasks, today), [tasks, today]);
+
+  useEffect(() => {
+    return onQuickAdd(() => {
+      setShowAdd(true);
+      setGoalId((current) => current || activeGoals[0]?.id || '');
+      window.setTimeout(() => titleRef.current?.focus(), 80);
+    });
+  }, [activeGoals]);
 
   const addTask = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -48,11 +76,29 @@ export function TodayTasks() {
       });
       setTitle('');
       setShowAdd(false);
+      onTaskChanged?.();
       toast.success('Task added to today\'s schedule!');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to create task');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const openAddForm = () => {
+    if (activeGoals.length === 0) {
+      toast.info('Create a goal first to attach tasks to', {
+        action: {
+          label: 'New Goal',
+          onClick: () => {
+            router.push('/goals/new');
+          },
+        },
+      });
+    }
+    setShowAdd((prev) => !prev);
+    if (!goalId && activeGoals.length > 0) {
+      setGoalId(activeGoals[0].id);
     }
   };
 
@@ -66,23 +112,8 @@ export function TodayTasks() {
 
         <button
           type="button"
-          onClick={() => {
-            if (activeGoals.length === 0) {
-              toast.info('Create a goal first to attach tasks to', {
-                action: {
-                  label: 'New Goal',
-                  onClick: () => {
-                    router.push('/goals/new');
-                  },
-                },
-              });
-            }
-            setShowAdd((prev) => !prev);
-            if (!goalId && activeGoals.length > 0) {
-              setGoalId(activeGoals[0].id);
-            }
-          }}
-          className="inline-flex items-center gap-1 rounded-xl bg-[#6C63FF]/20 border border-[#6C63FF]/40 px-3 py-1.5 text-xs font-semibold text-[#6C63FF] hover:bg-[#6C63FF]/30 transition-all"
+          onClick={openAddForm}
+          className="inline-flex items-center gap-1 rounded-xl border border-[#6C63FF]/40 bg-[#6C63FF]/20 px-3 py-1.5 text-xs font-semibold text-[#6C63FF] transition-all hover:bg-[#6C63FF]/30"
         >
           <Plus size={14} />
           <span>{showAdd ? 'Close' : 'Quick Add'}</span>
@@ -94,8 +125,9 @@ export function TodayTasks() {
           onSubmit={addTask}
           className="mb-5 flex flex-col gap-2.5 rounded-xl border border-white/10 bg-white/5 p-4"
         >
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <input
+              ref={titleRef}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="What routine are you committing to?"
@@ -125,7 +157,7 @@ export function TodayTasks() {
             <select
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
-              className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white focus:border-[#6C63FF] focus:outline-none w-24"
+              className="w-24 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white focus:border-[#6C63FF] focus:outline-none"
             >
               <option value="15">15m</option>
               <option value="30">30m</option>
@@ -140,7 +172,9 @@ export function TodayTasks() {
                 + Create a goal first to link tasks
               </Link>
             ) : (
-              <span className="text-[11px] text-white/40">Press Add to place in today&apos;s list</span>
+              <span className="text-[11px] text-white/40">
+                Press Add to place in today&apos;s list
+              </span>
             )}
 
             <div className="flex gap-2">
@@ -154,7 +188,7 @@ export function TodayTasks() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-xl bg-[#6C63FF] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#5B54E6] disabled:opacity-50 transition-all shadow-md shadow-[#6C63FF]/20"
+                className="rounded-xl bg-[#6C63FF] px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-[#6C63FF]/20 transition-all hover:bg-[#5B54E6] disabled:opacity-50"
               >
                 {isSubmitting ? 'Adding...' : 'Add Task'}
               </button>
@@ -164,24 +198,36 @@ export function TodayTasks() {
       )}
 
       {isLoading ? (
-        <div className="py-8 text-center text-sm text-white/50 animate-pulse">
+        <div className="animate-pulse py-8 text-center text-sm text-white/50">
           Loading your daily tasks...
         </div>
-      ) : tasks.length > 0 ? (
+      ) : todayTasks.length > 0 ? (
         <div className="space-y-3">
-          {tasks.map((task) => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              goalColor={goals.find((g) => g.id === task.goal_id)?.color}
-              goalTitle={goals.find((g) => g.id === task.goal_id)?.title}
-              onComplete={() => completeTask(task.id)}
-              onSkip={(reason) => skipTask(task.id, reason)}
-            />
-          ))}
+          {todayTasks.map((task) => {
+            const goal = goals.find((g) => g.id === task.goal_id);
+            return (
+              <TaskCard
+                key={task.id}
+                task={task}
+                goalColor={goal?.color}
+                goalTitle={goal?.title}
+                onComplete={async () => {
+                  // The RPC result carries the authoritative points, streak and
+                  // level, so the card can celebrate without a second round-trip.
+                  const result = await completeTask(task.id);
+                  onTaskCompleted?.(task.id, result);
+                  return result;
+                }}
+                onSkip={async (reason) => {
+                  await skipTask(task.id, reason);
+                  onTaskChanged?.();
+                }}
+              />
+            );
+          })}
         </div>
       ) : (
-        <div className="py-10 text-center space-y-3">
+        <div className="space-y-3 py-10 text-center">
           <CheckCircle2 size={36} className="mx-auto text-white/20" />
           <p className="text-sm text-white/60">No tasks scheduled for today yet.</p>
           <div className="flex justify-center gap-3">
@@ -191,13 +237,13 @@ export function TodayTasks() {
                 setShowAdd(true);
                 if (!goalId && activeGoals.length > 0) setGoalId(activeGoals[0].id);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-white/15 transition-all"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white transition-all hover:bg-white/15"
             >
               <Plus size={14} /> Quick Add Routine
             </button>
             <Link
               href="/goals/new"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#6C63FF]/20 border border-[#6C63FF]/40 px-3.5 py-1.5 text-xs font-medium text-[#6C63FF] hover:bg-[#6C63FF]/30 transition-all"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#6C63FF]/40 bg-[#6C63FF]/20 px-3.5 py-1.5 text-xs font-medium text-[#6C63FF] transition-all hover:bg-[#6C63FF]/30"
             >
               <Target size={14} /> Launch New Goal
             </Link>
@@ -207,3 +253,5 @@ export function TodayTasks() {
     </GlassCard>
   );
 }
+
+export default TodayTasks;

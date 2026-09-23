@@ -1,28 +1,44 @@
 'use client';
 
-import { FormEvent, useEffect, useRef, useState } from 'react';
-import { Bot, Send, Sparkles, AlertTriangle } from 'lucide-react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { Bot, Send, Sparkles, AlertTriangle, X } from 'lucide-react';
 import { useCoach } from '@/lib/hooks/useCoach';
 import MessageBubble from '@/components/coach/MessageBubble';
 import GlowButton from '@/components/ui/GlowButton';
+import type { CoachMessage } from '@/types/coach';
 
 interface ChatInterfaceProps {
   className?: string;
   initialPrompt?: string;
 }
 
+/** Enough to make the point without turning the banner into a wall. */
+const VISIBLE_PATTERNS = 2;
+
 export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) {
-  const { messages, isTyping, isLoading, error, sendMessage, fetchMessages } = useCoach();
+  const {
+    messages,
+    isTyping,
+    isLoading,
+    streamingText,
+    patterns,
+    error,
+    sendMessage,
+    fetchMessages,
+    fetchPatterns,
+  } = useCoach();
   const [input, setInput] = useState(initialPrompt || '');
+  const [patternsDismissed, setPatternsDismissed] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     void fetchMessages();
-  }, [fetchMessages]);
+    void fetchPatterns();
+  }, [fetchMessages, fetchPatterns]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isTyping]);
+  }, [messages, isTyping, streamingText]);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -31,6 +47,27 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
     setInput('');
     await sendMessage(content);
   };
+
+  // A placeholder row so the live reply renders through the same bubble as
+  // every stored message: same markdown, same styling, no second code path.
+  const streamingMessage = useMemo<CoachMessage | null>(
+    () =>
+      streamingText
+        ? {
+            id: 'streaming',
+            user_id: '',
+            role: 'assistant',
+            content: streamingText,
+            context: null,
+            created_at: new Date().toISOString(),
+          }
+        : null,
+    [streamingText],
+  );
+
+  const shownPatterns = patterns.slice(0, VISIBLE_PATTERNS);
+  const hiddenPatternCount = patterns.length - shownPatterns.length;
+  const showPatterns = !patternsDismissed && shownPatterns.length > 0;
 
   const quickPrompts = [
     'How did I do today?',
@@ -66,7 +103,7 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
 
       {/* Messages list */}
       <main className="flex-1 space-y-4 overflow-y-auto p-5 md:p-6">
-        {isLoading && (
+        {isLoading && messages.length === 0 && (
           <div className="flex items-center justify-center py-12 text-sm text-white/50">
             <div className="flex items-center gap-2">
               <Bot className="animate-spin text-[#64FFDA]" size={18} />
@@ -109,19 +146,52 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
           <MessageBubble key={message.id} message={message} />
         ))}
 
-        {isTyping && (
+        {streamingMessage && <MessageBubble message={streamingMessage} streaming />}
+
+        {isTyping && !streamingText && (
           <div className="flex items-center gap-2 text-xs text-[#64FFDA] bg-[#64FFDA]/10 border border-[#64FFDA]/20 rounded-2xl px-4 py-2.5 w-fit">
             <span className="flex gap-1">
               <span className="h-1.5 w-1.5 rounded-full bg-[#64FFDA] animate-bounce" />
               <span className="h-1.5 w-1.5 rounded-full bg-[#64FFDA] animate-bounce [animation-delay:0.2s]" />
               <span className="h-1.5 w-1.5 rounded-full bg-[#64FFDA] animate-bounce [animation-delay:0.4s]" />
             </span>
-            <span>Coach is analyzing your progress...</span>
+            <span>Coach is reading your week...</span>
           </div>
         )}
 
         <div ref={endRef} />
       </main>
+
+      {/* Repeated-skip banner: the patterns the coach is already tracking */}
+      {showPatterns && (
+        <div className="border-t border-amber-500/20 bg-amber-500/10 px-5 py-3 text-amber-100">
+          <div className="flex items-start gap-3">
+            <AlertTriangle size={16} className="mt-0.5 flex-shrink-0 text-amber-400" />
+            <div className="min-w-0 flex-1 text-xs leading-relaxed">
+              <p className="font-semibold text-amber-300">What keeps slipping</p>
+              <ul className="mt-1 space-y-1">
+                {shownPatterns.map((pattern) => (
+                  <li key={`${pattern.kind}:${pattern.key}`}>{pattern.message}</li>
+                ))}
+              </ul>
+              {hiddenPatternCount > 0 && (
+                <p className="mt-1 text-amber-200/70">
+                  {hiddenPatternCount} more {hiddenPatternCount === 1 ? 'pattern' : 'patterns'} in
+                  your last 7 days.
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setPatternsDismissed(true)}
+              className="rounded p-1 text-amber-300/70 hover:text-amber-100"
+              aria-label="Dismiss pattern alert"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Error banner */}
       {error && (

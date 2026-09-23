@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 import {
   User,
   Sliders,
@@ -13,10 +13,26 @@ import {
   Trash2,
   Sparkles,
   Check,
+  LogOut,
+  Link2,
+  Unlink,
+  Camera,
+  Send,
+  Clock,
+  CalendarDays,
+  Locate,
 } from 'lucide-react';
+import type { UserIdentity } from '@supabase/supabase-js';
 import GlassCard from '@/components/ui/GlassCard';
 import GlowButton from '@/components/ui/GlowButton';
 import GradientText from '@/components/ui/GradientText';
+import Modal from '@/components/ui/Modal';
+import PageTransition from '@/components/ui/PageTransition';
+import ErrorBoundary from '@/components/ui/ErrorBoundary';
+import { CardSkeleton } from '@/components/ui/Skeletons';
+import Skeleton from '@/components/ui/Skeleton';
+import EmptyState from '@/components/ui/EmptyState';
+import { toastSuccess, toastError, toastInfo } from '@/components/ui/toast';
 import { createClient } from '@/lib/supabase/client';
 import { useUser } from '@/lib/hooks/useUser';
 import { usePushNotifications } from '@/lib/hooks/usePushNotifications';
@@ -30,7 +46,15 @@ const TONE_PREVIEWS = {
     '"Great job on your morning block yesterday! Evenings seemed a bit packed—let\'s find a time that feels lighter."',
 };
 
-const COMMON_TIMEZONES = [
+// Slider positions, left (most direct) to right (softest).
+const TONE_SCALE = ['blunt', 'balanced', 'gentle'] as const;
+type Tone = (typeof TONE_SCALE)[number];
+
+const NUDGE_OPTIONS = ['minimal', 'normal', 'aggressive'] as const;
+type NudgeFrequency = (typeof NUDGE_OPTIONS)[number];
+
+// Only used when the runtime cannot enumerate zones for us.
+const FALLBACK_TIMEZONES = [
   'UTC',
   'America/New_York',
   'America/Chicago',
@@ -45,18 +69,40 @@ const COMMON_TIMEZONES = [
   'Australia/Sydney',
 ];
 
+const PROVIDER_LABELS: Record<string, string> = {
+  google: 'Google',
+  email: 'Email and password',
+  github: 'GitHub',
+  apple: 'Apple',
+};
+
+function readString(source: Record<string, unknown>, key: string, fallback: string) {
+  const value = source[key];
+  return typeof value === 'string' && value.length > 0 ? value : fallback;
+}
+
 export default function SettingsPage() {
   const router = useRouter();
   const { user, profile, isLoading, signOut, updateProfile } = useUser();
   const { permission, subscribed, subscribe, unsubscribe } = usePushNotifications();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const timezones = useMemo(() => {
+    try {
+      const values = Intl.supportedValuesOf('timeZone');
+      return values.length > 0 ? values : FALLBACK_TIMEZONES;
+    } catch {
+      return FALLBACK_TIMEZONES;
+    }
+  }, []);
 
   const defaultName = profile?.full_name ?? user?.user_metadata?.full_name ?? '';
   const defaultTimezone = profile?.timezone ?? 'UTC';
-  const defaultTone = profile?.coaching_tone ?? 'balanced';
+  const defaultTone = (profile?.coaching_tone ?? 'balanced') as Tone;
 
   const [enteredName, setEnteredName] = useState<string | null>(null);
   const [enteredTimezone, setEnteredTimezone] = useState<string | null>(null);
-  const [enteredTone, setEnteredTone] = useState<'blunt' | 'balanced' | 'gentle' | null>(null);
+  const [enteredTone, setEnteredTone] = useState<Tone | null>(null);
 
   const name = enteredName ?? defaultName;
   const setName = setEnteredName;
@@ -65,50 +111,186 @@ export default function SettingsPage() {
   const tone = enteredTone ?? defaultTone;
   const setTone = setEnteredTone;
 
-  const [nudgeFrequency, setNudgeFrequency] = useState('normal');
-  const [quietStart, setQuietStart] = useState('22:00');
-  const [quietEnd, setQuietEnd] = useState('07:00');
+  // Derived from the profile the same way name/timezone/tone are above, so the
+  // saved values show up as soon as the profile loads without an effect that
+  // sets state during render.
+  const savedPrefs = (profile?.notification_preferences ?? {}) as Record<string, unknown>;
+  const [enteredNudge, setEnteredNudge] = useState<NudgeFrequency | null>(null);
+  const [enteredQuietStart, setEnteredQuietStart] = useState<string | null>(null);
+  const [enteredQuietEnd, setEnteredQuietEnd] = useState<string | null>(null);
+  const [enteredSummaryTime, setEnteredSummaryTime] = useState<string | null>(null);
+  const [enteredWeekStart, setEnteredWeekStart] = useState<0 | 1 | null>(null);
+
+  const nudgeFrequency =
+    enteredNudge ?? (readString(savedPrefs, 'nudge_frequency', 'normal') as NudgeFrequency);
+  const setNudgeFrequency = setEnteredNudge;
+  const quietStart = enteredQuietStart ?? readString(savedPrefs, 'quiet_hours_start', '22:00');
+  const setQuietStart = setEnteredQuietStart;
+  const quietEnd = enteredQuietEnd ?? readString(savedPrefs, 'quiet_hours_end', '07:00');
+  const setQuietEnd = setEnteredQuietEnd;
+  const summaryTime = enteredSummaryTime ?? readString(savedPrefs, 'daily_summary_time', '21:00');
+  const setSummaryTime = setEnteredSummaryTime;
+  const weekStartDay = enteredWeekStart ?? (savedPrefs.week_start_day === 0 ? 0 : 1);
+  const setWeekStartDay = setEnteredWeekStart;
+
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isSendingTest, setIsSendingTest] = useState(false);
+  const [linkingProvider, setLinkingProvider] = useState<string | null>(null);
+  const [refreshedIdentities, setRefreshedIdentities] = useState<UserIdentity[] | null>(null);
 
   if (isLoading) {
     return (
       <div className="mx-auto max-w-3xl space-y-6 py-6">
-        <div className="h-8 w-48 animate-pulse rounded bg-white/10" />
-        <div className="h-64 animate-pulse rounded-2xl bg-white/10" />
+        <Skeleton variant="text" className="h-8 w-48" />
+        <CardSkeleton label="Loading your profile" lines={3} />
+        <CardSkeleton label="Loading your preferences" lines={4} />
+        <CardSkeleton label="Loading your notification settings" lines={3} />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="py-12 text-center text-sm text-white/60">
-        Please sign in to configure your settings.
-      </div>
+      <EmptyState
+        icon={User}
+        tone="muted"
+        title="You're signed out"
+        description="Sign back in to change your coaching tone, reminders, and privacy settings."
+        action={
+          <GlowButton size="sm" onClick={() => router.push('/login')}>
+            Go to sign in
+          </GlowButton>
+        }
+      />
     );
   }
 
+  const identities = refreshedIdentities ?? user.identities ?? [];
+  const hasPasswordLogin =
+    identities.some((identity) => identity.provider === 'email') ||
+    user.app_metadata?.provider === 'email';
+  const googleIdentity = identities.find((identity) => identity.provider === 'google') ?? null;
+  const avatarUrl =
+    profile?.avatar_url ?? (user.user_metadata?.avatar_url as string | undefined) ?? null;
+  const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const toneIndex = Math.max(TONE_SCALE.indexOf(tone), 0);
+
+  const refreshIdentities = async () => {
+    try {
+      const supabase = createClient();
+      const { data } = await supabase.auth.getUser();
+      setRefreshedIdentities(data.user?.identities ?? []);
+    } catch {
+      // Leaving the previous list in place is better than blanking the card.
+    }
+  };
+
   const handleSavePreferences = async () => {
+    if (!timezones.includes(timezone)) {
+      toastError(`"${timezone}" isn't a timezone we recognise. Pick one from the list.`);
+      return;
+    }
+
     setIsSaving(true);
     try {
       await updateProfile({
         full_name: name.trim() || null,
         timezone,
         coaching_tone: tone,
+        // The column is JSONB and gets replaced wholesale, so every key the
+        // card owns has to be written every time or the unsaved ones vanish.
         notification_preferences: {
           push: subscribed,
+          email: savedPrefs.email === true,
           nudge_frequency: nudgeFrequency,
           quiet_hours_start: quietStart,
           quiet_hours_end: quietEnd,
+          daily_summary_time: summaryTime,
+          week_start_day: weekStartDay,
         },
       });
-      toast.success('Preferences saved successfully!');
+      toastInfo('Settings saved.');
     } catch {
-      toast.error('Failed to save preferences');
+      toastError('Could not save your settings. Try again in a moment.');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleAvatarSelected = async (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toastError('Choose an image file.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toastError('That image is over 2 MB. Pick a smaller one.');
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    try {
+      const supabase = createClient();
+      const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const path = `${user.id}/${Date.now()}.${extension}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(path, file, { upsert: true, contentType: file.type });
+      if (uploadError) throw uploadError;
+
+      const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+      const result = await updateProfile({ avatar_url: data.publicUrl });
+      if (result?.error) throw result.error;
+
+      toastSuccess('Profile photo updated.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      toastError(
+        /bucket|not found/i.test(message)
+          ? 'Photo storage is not set up on this project yet, so the upload had nowhere to go.'
+          : 'Could not upload that photo. Try again in a moment.'
+      );
+    } finally {
+      setIsUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleSendTestNotification = async () => {
+    setIsSendingTest(true);
+    try {
+      const response = await fetch('/api/notifications/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'test',
+          title: 'Test notification',
+          body: 'If you can read this, your ASCEND reminders are wired up correctly.',
+        }),
+      });
+      const payload = (await response.json()) as {
+        error?: string;
+        push?: { sent: number; failed: number };
+      };
+      if (!response.ok) throw new Error(payload.error ?? 'Send failed');
+
+      if ((payload.push?.sent ?? 0) > 0) {
+        toastSuccess('Test notification sent — check your device.');
+      } else {
+        toastInfo(
+          'Saved to your in-app notifications. No subscribed device to push to yet — enable push above.'
+        );
+      }
+    } catch {
+      toastError('Could not send the test notification.');
+    } finally {
+      setIsSendingTest(false);
     }
   };
 
@@ -124,9 +306,9 @@ export default function SettingsPage() {
       link.download = `ascend-data-${new Date().toISOString().slice(0, 10)}.json`;
       link.click();
       URL.revokeObjectURL(url);
-      toast.success('Export completed! File downloaded.');
+      toastSuccess('Your data is downloading.');
     } catch {
-      toast.error('Failed to export your data');
+      toastError('Could not export your data. Try again in a moment.');
     } finally {
       setIsExporting(false);
     }
@@ -140,9 +322,50 @@ export default function SettingsPage() {
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) throw error;
-      toast.success('Password reset email sent!');
+      toastSuccess('Password reset email sent.');
     } catch {
-      toast.error('Failed to send reset link');
+      toastError('Could not send the reset link.');
+    }
+  };
+
+  const handleLinkGoogle = async () => {
+    setLinkingProvider('google');
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.linkIdentity({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (error) throw error;
+      // A successful call redirects to Google; nothing else to do here.
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      toastError(
+        /manual linking|not enabled/i.test(message)
+          ? 'Account linking is turned off for this project. An admin has to enable it in Supabase first.'
+          : 'Could not start linking your Google account.'
+      );
+      setLinkingProvider(null);
+    }
+  };
+
+  const handleUnlink = async (identity: UserIdentity) => {
+    if (identities.length < 2) {
+      toastError('That is your only sign-in method — link another one before removing it.');
+      return;
+    }
+
+    setLinkingProvider(identity.provider);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.unlinkIdentity(identity);
+      if (error) throw error;
+      await refreshIdentities();
+      toastInfo(`${PROVIDER_LABELS[identity.provider] ?? identity.provider} disconnected.`);
+    } catch {
+      toastError('Could not disconnect that account.');
+    } finally {
+      setLinkingProvider(null);
     }
   };
 
@@ -156,18 +379,21 @@ export default function SettingsPage() {
         body: JSON.stringify({ confirmation: deleteConfirmation }),
       });
       if (!response.ok) throw new Error('Deletion failed');
+      setShowDeleteModal(false);
       await signOut();
-      toast.success('Your account has been deleted.');
+      toastInfo('Your account and everything in it has been deleted.');
       router.replace('/');
     } catch {
-      toast.error('Could not delete account. Contact support.');
+      toastError('Could not delete your account. Contact support.');
     } finally {
       setIsDeleting(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 pb-24">
+    // Until the shared dashboard shell owns one keyed boundary (P7-24), this is
+    // what gives /settings a transition at all.
+    <PageTransition className="mx-auto max-w-3xl space-y-8 pb-24">
       <header>
         <h1 className="text-3xl font-extrabold text-white">
           <GradientText from="#6C63FF" to="#00D4FF">
@@ -180,240 +406,530 @@ export default function SettingsPage() {
       </header>
 
       {/* 1. Profile Section */}
-      <GlassCard className="p-6 space-y-4">
-        <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
-          <User size={18} className="text-[#6C63FF]" />
-          <h2>Profile Details</h2>
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5">
-            Full Name
-          </label>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-[#6C63FF] focus:outline-none"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-white/60 pt-2">
-          <div>
-            <span className="block text-white/40 mb-0.5">Email Address</span>
-            <span className="text-white font-medium">{user.email || 'N/A'}</span>
+      <ErrorBoundary section="Profile details">
+        <GlassCard className="p-6 space-y-4">
+          <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
+            <User size={18} className="text-[#6C63FF]" />
+            <h2>Profile Details</h2>
           </div>
-          <div>
-            <span className="block text-white/40 mb-0.5">Member Since</span>
-            <span className="text-white font-medium">
-              {new Date(user.created_at).toLocaleDateString(undefined, {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-              })}
-            </span>
+
+          <div className="flex items-center gap-4">
+            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-white/15 bg-white/5">
+              {avatarUrl ? (
+                <Image
+                  // Google avatars live on lh3.googleusercontent.com, which is
+                  // not in images.remotePatterns yet; serving the original
+                  // keeps this working without a config change.
+                  unoptimized
+                  src={avatarUrl}
+                  alt="Your profile photo"
+                  width={64}
+                  height={64}
+                  className="h-16 w-16 object-cover"
+                />
+              ) : (
+                <span className="flex h-full w-full items-center justify-center text-white/40">
+                  <User size={26} />
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                onChange={(e) => void handleAvatarSelected(e.target.files?.[0])}
+              />
+              <button
+                type="button"
+                disabled={isUploadingAvatar}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50"
+              >
+                <Camera size={14} />
+                {isUploadingAvatar ? 'Uploading...' : avatarUrl ? 'Change photo' : 'Upload a photo'}
+              </button>
+              <p className="text-[11px] text-white/40">PNG, JPG or WebP, up to 2 MB.</p>
+            </div>
           </div>
-        </div>
-      </GlassCard>
+
+          <div>
+            <label
+              htmlFor="settings-full-name"
+              className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5"
+            >
+              Full Name
+            </label>
+            <input
+              id="settings-full-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-[#6C63FF] focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-white/60 pt-2">
+            <div>
+              <span className="block text-white/40 mb-0.5">Email Address</span>
+              <span className="text-white font-medium">{user.email || 'N/A'}</span>
+            </div>
+            <div>
+              <span className="block text-white/40 mb-0.5">Member Since</span>
+              <span className="text-white font-medium">
+                {new Date(user.created_at).toLocaleDateString(undefined, {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                })}
+              </span>
+            </div>
+          </div>
+        </GlassCard>
+      </ErrorBoundary>
 
       {/* 2. Preferences & Coaching Tone */}
-      <GlassCard className="p-6 space-y-6">
-        <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
-          <Sliders size={18} className="text-[#64FFDA]" />
-          <h2>Coaching Personality & Preferences</h2>
-        </div>
+      <ErrorBoundary section="Coaching preferences">
+        <GlassCard className="p-6 space-y-6">
+          <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
+            <Sliders size={18} className="text-[#64FFDA]" />
+            <h2>Coaching Personality & Preferences</h2>
+          </div>
 
-        {/* Timezone */}
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5">
-            Timezone
-          </label>
-          <select
-            value={timezone}
-            onChange={(e) => setTimezone(e.target.value)}
-            className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm text-white focus:border-[#64FFDA] focus:outline-none"
-          >
-            {COMMON_TIMEZONES.map((tz) => (
-              <option key={tz} value={tz} className="bg-[#0A192F] text-white">
-                {tz}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Coaching Tone Slider */}
-        <div className="space-y-3">
-          <label className="block text-xs font-semibold uppercase tracking-wider text-white/60">
-            Coaching Tone
-          </label>
-          <div className="grid grid-cols-3 gap-2">
-            {(['gentle', 'balanced', 'blunt'] as const).map((t) => (
+          {/* Timezone — the full IANA list, filtered as you type. */}
+          <div>
+            <label
+              htmlFor="settings-timezone"
+              className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5"
+            >
+              Timezone
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="settings-timezone"
+                list="settings-timezone-options"
+                value={timezone}
+                onChange={(e) => setTimezone(e.target.value)}
+                placeholder="Start typing a city or region"
+                autoComplete="off"
+                className="min-h-11 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-[#64FFDA] focus:outline-none"
+              />
+              <datalist id="settings-timezone-options">
+                {timezones.map((tz) => (
+                  <option key={tz} value={tz} />
+                ))}
+              </datalist>
               <button
-                key={t}
                 type="button"
-                onClick={() => setTone(t)}
-                className={`rounded-xl border p-3 text-xs font-medium capitalize transition-all ${
-                  tone === t
-                    ? 'border-[#64FFDA] bg-[#64FFDA]/20 text-white shadow-[0_0_15px_rgba(100,255,218,0.2)]'
-                    : 'border-white/10 bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
-                }`}
+                onClick={() => setTimezone(detectedTimezone)}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
               >
-                {t}
+                <Locate size={14} /> Use {detectedTimezone}
               </button>
-            ))}
+            </div>
           </div>
 
-          {/* Tone Preview Message */}
-          <div className="rounded-xl border border-[#64FFDA]/30 bg-[#64FFDA]/10 p-4 text-xs">
-            <p className="flex items-center gap-1.5 font-semibold text-[#64FFDA] mb-1">
-              <Sparkles size={14} /> Tone Preview ({tone}):
-            </p>
-            <p className="text-white/80 italic leading-relaxed">{TONE_PREVIEWS[tone]}</p>
-          </div>
-        </div>
+          {/* Coaching Tone Slider */}
+          <div className="space-y-3">
+            <label
+              htmlFor="settings-tone"
+              className="block text-xs font-semibold uppercase tracking-wider text-white/60"
+            >
+              Coaching Tone
+            </label>
+            <input
+              id="settings-tone"
+              type="range"
+              min={0}
+              max={TONE_SCALE.length - 1}
+              step={1}
+              value={toneIndex}
+              onChange={(e) => setTone(TONE_SCALE[Number(e.target.value)])}
+              aria-valuetext={tone}
+              className="h-11 w-full cursor-pointer accent-[#64FFDA]"
+            />
+            <div className="flex justify-between text-[11px] text-white/45">
+              {TONE_SCALE.map((option) => (
+                <span
+                  key={option}
+                  className={`capitalize ${option === tone ? 'font-semibold text-[#64FFDA]' : ''}`}
+                >
+                  {option}
+                </span>
+              ))}
+            </div>
 
-        <GlowButton
-          size="sm"
-          onClick={handleSavePreferences}
-          loading={isSaving}
-          glowColor="rgba(100, 255, 218, 0.4)"
-        >
-          <Check size={16} /> Save Preferences
-        </GlowButton>
-      </GlassCard>
+            {/* Tone Preview Message */}
+            <div className="rounded-xl border border-[#64FFDA]/30 bg-[#64FFDA]/10 p-4 text-xs">
+              <p className="flex items-center gap-1.5 font-semibold text-[#64FFDA] mb-1">
+                <Sparkles size={14} /> Tone Preview ({tone}):
+              </p>
+              <p className="text-white/80 italic leading-relaxed">{TONE_PREVIEWS[tone]}</p>
+            </div>
+          </div>
+
+          {/* Daily summary time + week start day */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="settings-summary-time"
+                className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5"
+              >
+                Daily summary time
+              </label>
+              <input
+                id="settings-summary-time"
+                type="time"
+                value={summaryTime}
+                onChange={(e) => setSummaryTime(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-[#64FFDA] focus:outline-none"
+              />
+              <p className="mt-1 flex items-center gap-1 text-[11px] text-white/40">
+                <Clock size={11} /> When your recap of the day arrives, in your timezone.
+              </p>
+            </div>
+
+            <div>
+              <span className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5">
+                Week starts on
+              </span>
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Week start day">
+                {([
+                  { value: 0 as const, label: 'Sunday' },
+                  { value: 1 as const, label: 'Monday' },
+                ]).map(({ value, label }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={weekStartDay === value}
+                    onClick={() => setWeekStartDay(value)}
+                    className={`min-h-11 rounded-xl border px-3 text-xs font-medium transition-all ${
+                      weekStartDay === value
+                        ? 'border-[#64FFDA] bg-[#64FFDA]/20 text-white shadow-[0_0_15px_rgba(100,255,218,0.2)]'
+                        : 'border-white/10 bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1 flex items-center gap-1 text-[11px] text-white/40">
+                <CalendarDays size={11} /> Used by your week view and weekly recap.
+              </p>
+            </div>
+          </div>
+
+          <GlowButton
+            size="sm"
+            onClick={handleSavePreferences}
+            loading={isSaving}
+            glowColor="rgba(100, 255, 218, 0.6)"
+          >
+            <Check size={16} /> Save Preferences
+          </GlowButton>
+        </GlassCard>
+      </ErrorBoundary>
 
       {/* 3. Notifications & Quiet Hours */}
-      <GlassCard className="p-6 space-y-5">
-        <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
-          <Bell size={18} className="text-[#FFD93D]" />
-          <h2>Push Notifications & Quiet Hours</h2>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium text-white">Browser Push Notifications</p>
-            <p className="text-xs text-white/50">
-              Receive timely 15-minute reminders and summary notifications.
-            </p>
+      <ErrorBoundary section="Notification settings">
+        <GlassCard className="p-6 space-y-5">
+          <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
+            <Bell size={18} className="text-[#FFD93D]" />
+            <h2>Push Notifications & Quiet Hours</h2>
           </div>
-          {permission !== 'unsupported' ? (
-            <button
-              type="button"
-              onClick={() => (subscribed ? unsubscribe() : subscribe())}
-              className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-                subscribed ? 'bg-emerald-500 text-black' : 'bg-white/10 text-white hover:bg-white/20'
-              }`}
-            >
-              {subscribed ? 'Subscribed' : 'Enable Push'}
-            </button>
-          ) : (
-            <span className="text-xs text-white/40">Unsupported in browser</span>
-          )}
-        </div>
 
-        {/* Nudge Frequency */}
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5">
-            Nudge Frequency
-          </label>
-          <div className="grid grid-cols-3 gap-2">
-            {(['minimal', 'normal', 'aggressive'] as const).map((freq) => (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-white">Browser Push Notifications</p>
+              <p className="text-xs text-white/50">
+                Receive timely 15-minute reminders and summary notifications.
+              </p>
+            </div>
+            {permission !== 'unsupported' ? (
               <button
-                key={freq}
                 type="button"
-                onClick={() => setNudgeFrequency(freq)}
-                className={`rounded-xl border p-2.5 text-xs font-medium capitalize transition-all ${
-                  nudgeFrequency === freq
-                    ? 'border-[#FFD93D] bg-[#FFD93D]/20 text-white shadow-[0_0_15px_rgba(255,217,61,0.2)]'
-                    : 'border-white/10 bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
+                onClick={() => void (subscribed ? unsubscribe() : subscribe())}
+                className={`min-h-11 rounded-xl px-4 text-xs font-semibold transition-colors ${
+                  subscribed
+                    ? 'bg-emerald-500 text-black'
+                    : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
               >
-                {freq}
+                {subscribed ? 'Subscribed' : 'Enable Push'}
               </button>
-            ))}
+            ) : (
+              <span className="text-xs text-white/40">Unsupported in browser</span>
+            )}
           </div>
-        </div>
 
-        {/* Quiet Hours */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+          {/* Nudge Frequency */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">
-              Quiet Hours Start
-            </label>
-            <input
-              type="time"
-              value={quietStart}
-              onChange={(e) => setQuietStart(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white"
-            />
+            <span className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5">
+              Nudge Frequency
+            </span>
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Nudge frequency">
+              {NUDGE_OPTIONS.map((freq) => (
+                <button
+                  key={freq}
+                  type="button"
+                  aria-pressed={nudgeFrequency === freq}
+                  onClick={() => setNudgeFrequency(freq)}
+                  className={`min-h-11 rounded-xl border px-2 text-xs font-medium capitalize transition-all ${
+                    nudgeFrequency === freq
+                      ? 'border-[#FFD93D] bg-[#FFD93D]/20 text-white shadow-[0_0_15px_rgba(255,217,61,0.2)]'
+                      : 'border-white/10 bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  {freq}
+                </button>
+              ))}
+            </div>
           </div>
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">
-              Quiet Hours End
-            </label>
-            <input
-              type="time"
-              value={quietEnd}
-              onChange={(e) => setQuietEnd(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white"
-            />
+
+          {/* Quiet Hours */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div>
+              <label
+                htmlFor="settings-quiet-start"
+                className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1"
+              >
+                Quiet Hours Start
+              </label>
+              <input
+                id="settings-quiet-start"
+                type="time"
+                value={quietStart}
+                onChange={(e) => setQuietStart(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="settings-quiet-end"
+                className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1"
+              >
+                Quiet Hours End
+              </label>
+              <input
+                id="settings-quiet-end"
+                type="time"
+                value={quietEnd}
+                onChange={(e) => setQuietEnd(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white"
+              />
+            </div>
           </div>
-        </div>
-      </GlassCard>
 
-      {/* 4. Security & Data Privacy (GDPR) */}
-      <GlassCard className="p-6 space-y-5">
-        <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
-          <Shield size={18} className="text-purple-400" />
-          <h2>Data Privacy & Danger Zone</h2>
-        </div>
+          {/* Saving lives in this card too — the notification choices above are
+              part of the same profile write, and a card with no save button is
+              a quiet way to lose someone's changes. */}
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <GlowButton
+              size="sm"
+              onClick={handleSavePreferences}
+              loading={isSaving}
+              glowColor="rgba(255, 217, 61, 0.6)"
+            >
+              <Check size={16} /> Save notification settings
+            </GlowButton>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={isExporting}
-            onClick={handleExportData}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
-          >
-            <Download size={14} /> {isExporting ? 'Exporting...' : 'Export My Data (JSON)'}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleSendResetPassword}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
-          >
-            <KeyRound size={14} /> Send Password Reset Email
-          </button>
-        </div>
-
-        {/* Delete Account */}
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 mt-6 space-y-3">
-          <div className="flex items-center gap-2 text-red-400 font-semibold text-sm">
-            <Trash2 size={16} />
-            <span>Delete Account</span>
-          </div>
-          <p className="text-xs text-white/70 leading-relaxed">
-            Permanently delete your profile, goals, habits, XP history, and AI coach interactions.
-            This action cannot be undone.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
-            <input
-              value={deleteConfirmation}
-              onChange={(e) => setDeleteConfirmation(e.target.value)}
-              placeholder="Type DELETE to confirm"
-              className="w-full sm:w-64 rounded-xl border border-red-500/30 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-white/30 focus:border-red-400 focus:outline-none"
-            />
             <button
               type="button"
-              disabled={deleteConfirmation !== 'DELETE' || isDeleting}
-              onClick={handleDeleteAccount}
-              className="w-full sm:w-auto rounded-xl bg-red-500 px-5 py-2 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-40 transition-colors"
+              disabled={isSendingTest}
+              onClick={() => void handleSendTestNotification()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50"
             >
-              {isDeleting ? 'Deleting...' : 'Permanently Delete'}
+              <Send size={14} />
+              {isSendingTest ? 'Sending...' : 'Send test notification'}
             </button>
           </div>
+        </GlassCard>
+      </ErrorBoundary>
+
+      {/* 4. Connected Accounts */}
+      <ErrorBoundary section="Connected accounts">
+        <GlassCard className="p-6 space-y-4">
+          <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
+            <Link2 size={18} className="text-[#00D4FF]" />
+            <h2>Connected Accounts</h2>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 p-4">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-white">Google</p>
+                <p className="truncate text-xs text-white/50">
+                  {googleIdentity
+                    ? `Connected${
+                        googleIdentity.identity_data?.email
+                          ? ` as ${googleIdentity.identity_data.email}`
+                          : ''
+                      }`
+                    : 'Not connected — link it to sign in with one tap.'}
+                </p>
+              </div>
+
+              {googleIdentity ? (
+                <button
+                  type="button"
+                  disabled={linkingProvider === 'google' || identities.length < 2}
+                  onClick={() => void handleUnlink(googleIdentity)}
+                  title={
+                    identities.length < 2
+                      ? 'This is your only sign-in method.'
+                      : 'Disconnect Google'
+                  }
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-red-500/10 hover:text-red-300 disabled:opacity-40"
+                >
+                  <Unlink size={14} />
+                  {linkingProvider === 'google' ? 'Working...' : 'Disconnect'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={linkingProvider === 'google'}
+                  onClick={() => void handleLinkGoogle()}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#00D4FF]/40 bg-[#00D4FF]/15 px-4 text-xs font-semibold text-[#00D4FF] transition-colors hover:bg-[#00D4FF]/25 disabled:opacity-40"
+                >
+                  <Link2 size={14} />
+                  {linkingProvider === 'google' ? 'Redirecting...' : 'Connect'}
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 p-4">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-white">Email and password</p>
+                <p className="truncate text-xs text-white/50">
+                  {hasPasswordLogin
+                    ? user.email ?? 'Connected'
+                    : 'Not set — you sign in through a provider.'}
+                </p>
+              </div>
+              <span className="text-xs text-white/40">
+                {hasPasswordLogin ? 'Connected' : 'Unavailable'}
+              </span>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-white/35">
+            Keep at least one sign-in method connected, or you will be locked out.
+          </p>
+        </GlassCard>
+      </ErrorBoundary>
+
+      {/* 5. Security & Data Privacy (GDPR) */}
+      <ErrorBoundary section="Privacy and account">
+        <GlassCard className="p-6 space-y-5">
+          <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
+            <Shield size={18} className="text-purple-400" />
+            <h2>Data Privacy & Danger Zone</h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={isExporting}
+              onClick={() => void handleExportData()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white hover:bg-white/10 transition-colors disabled:opacity-50"
+            >
+              <Download size={14} /> {isExporting ? 'Exporting...' : 'Export My Data (JSON)'}
+            </button>
+
+            {hasPasswordLogin ? (
+              <button
+                type="button"
+                onClick={() => void handleSendResetPassword()}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+              >
+                <KeyRound size={14} /> Send Password Reset Email
+              </button>
+            ) : (
+              <span className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 text-xs font-medium text-white/45">
+                <KeyRound size={14} /> Sign-in managed by your provider
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+            >
+              <LogOut size={14} /> Sign Out
+            </button>
+          </div>
+
+          {/* Delete Account */}
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 mt-6 space-y-3">
+            <div className="flex items-center gap-2 text-red-400 font-semibold text-sm">
+              <Trash2 size={16} />
+              <span>Delete Account</span>
+            </div>
+            <p className="text-xs text-white/70 leading-relaxed">
+              Permanently delete your profile, goals, routines, points history, badges, and every
+              coach conversation. This cannot be undone.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteConfirmation('');
+                setShowDeleteModal(true);
+              }}
+              className="min-h-11 w-full rounded-xl bg-red-500 px-5 text-xs font-bold text-white hover:bg-red-600 transition-colors sm:w-auto"
+            >
+              Delete my account
+            </button>
+          </div>
+        </GlassCard>
+      </ErrorBoundary>
+
+      <Modal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        title="Delete your account"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm leading-relaxed text-white/70">
+            This erases everything tied to {user.email ?? 'your account'} — goals, routines,
+            points, badges, and coach history — and signs you out of every device. There is no
+            undo, so export your data first if you want a copy.
+          </p>
+
+          <div>
+            <label
+              htmlFor="delete-confirmation"
+              className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5"
+            >
+              Type DELETE to confirm
+            </label>
+            <input
+              id="delete-confirmation"
+              value={deleteConfirmation}
+              onChange={(e) => setDeleteConfirmation(e.target.value)}
+              placeholder="DELETE"
+              autoComplete="off"
+              className="min-h-11 w-full rounded-xl border border-red-500/30 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-red-400 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <GlowButton size="sm" variant="ghost" onClick={() => setShowDeleteModal(false)}>
+              Keep my account
+            </GlowButton>
+            <GlowButton
+              size="sm"
+              variant="danger"
+              loading={isDeleting}
+              disabled={deleteConfirmation !== 'DELETE'}
+              onClick={() => void handleDeleteAccount()}
+            >
+              <Trash2 size={15} /> Permanently delete
+            </GlowButton>
+          </div>
         </div>
-      </GlassCard>
-    </div>
+      </Modal>
+    </PageTransition>
   );
 }

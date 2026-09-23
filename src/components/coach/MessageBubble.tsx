@@ -3,13 +3,16 @@
 import { Copy, Check } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import Markdown from '@/components/coach/Markdown';
 import type { CoachMessage } from '@/types/coach';
 
 interface MessageBubbleProps {
   message: CoachMessage;
+  /** True while tokens are still arriving — shows a caret, hides the copy action. */
+  streaming?: boolean;
 }
 
-export function MessageBubble({ message }: MessageBubbleProps) {
+export function MessageBubble({ message, streaming = false }: MessageBubbleProps) {
   const isUser = message.role === 'user';
   const [copied, setCopied] = useState(false);
 
@@ -41,26 +44,37 @@ export function MessageBubble({ message }: MessageBubbleProps) {
         {/* Role indicator label */}
         <div className="flex items-center justify-between gap-4 mb-1 text-[11px] font-medium opacity-60">
           <span>{isUser ? 'You' : 'Ascend Coach'}</span>
-          <span>{formattedTime}</span>
+          <span>{streaming ? 'now' : formattedTime}</span>
         </div>
 
-        {/* Message content */}
-        <div className="whitespace-pre-wrap leading-relaxed break-words font-sans">
-          {message.content}
-        </div>
+        {/* Message content — user text stays literal so it can never inject markup */}
+        {isUser ? (
+          <div className="whitespace-pre-wrap leading-relaxed break-words font-sans">
+            {message.content}
+          </div>
+        ) : (
+          <div className="break-words font-sans">
+            <Markdown content={message.content} />
+            {streaming && (
+              <span className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse bg-[#64FFDA] align-middle" />
+            )}
+          </div>
+        )}
 
         {/* Copy action on hover / touch */}
-        <div className="mt-2 flex items-center justify-end gap-2 text-[10px] opacity-0 group-hover:opacity-100 transition-opacity">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex items-center gap-1 rounded bg-black/30 px-2 py-0.5 text-white/70 hover:text-white"
-            aria-label="Copy message"
-          >
-            {copied ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
-            <span>{copied ? 'Copied' : 'Copy'}</span>
-          </button>
-        </div>
+        {!streaming && (
+          <div className="mt-2 flex items-center justify-end gap-2 text-[10px] opacity-0 group-hover:opacity-100 transition-opacity">
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="inline-flex items-center gap-1 rounded bg-black/30 px-2 py-0.5 text-white/70 hover:text-white"
+              aria-label="Copy message"
+            >
+              {copied ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
+              <span>{copied ? 'Copied' : 'Copy'}</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -567,8 +567,8 @@ export default function LandingPage() {
               &copy; {new Date().getFullYear()} Ascend. All rights reserved.
             </p>
             <div className="flex gap-6 text-sm text-[#94A3B8]">
-              <span className="hover:text-white transition-colors cursor-pointer">Privacy Policy</span>
-              <span className="hover:text-white transition-colors cursor-pointer">Terms of Service</span>
+              <Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
+              <Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
             </div>
           </div>
         </div>

@@ -17,6 +17,8 @@ export interface Task {
   skip_reason: string | null;
   completed_at: string | null;
   points_earned: number;
+  /** Server-managed by complete_task(); never set by the client. */
+  consistency_bonus_awarded?: boolean;
   created_at: string;
   updated_at: string;
 }

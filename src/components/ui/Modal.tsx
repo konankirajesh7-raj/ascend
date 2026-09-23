@@ -61,6 +61,9 @@ export default function Modal({
 
           {/* Modal content */}
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
             className={cn(
               'relative w-full',
               sizeClasses[size],
@@ -80,8 +83,10 @@ export default function Modal({
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-semibold text-white">{title}</h2>
                 <button
+                  type="button"
                   onClick={onClose}
-                  className="p-1 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+                  aria-label="Close dialog"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors"
                 >
                   <X size={20} />
                 </button>
@@ -91,8 +96,10 @@ export default function Modal({
             {/* Close button without title */}
             {!title && (
               <button
+                type="button"
                 onClick={onClose}
-                className="absolute top-4 right-4 p-1 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label="Close dialog"
+                className="absolute top-2 right-2 flex h-11 w-11 items-center justify-center rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors"
               >
                 <X size={20} />
               </button>

@@ -36,7 +36,26 @@ export async function GET(request: Request) {
       return NextResponse.redirect(errorUrl);
     }
 
-    return NextResponse.redirect(new URL(next, origin));
+    // A brand-new account has nothing on the dashboard yet, so send it to the
+    // wizard instead — unless the user was deep-linking somewhere specific
+    // (P1-10, P7-02). The proxy enforces the same rule on every later request.
+    let destination = next;
+    const { data: userData } = await supabase.auth.getUser();
+    const user = userData?.user;
+
+    if (user) {
+      const completedInMetadata = user.user_metadata?.onboarding_completed === true;
+      if (!completedInMetadata) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('onboarding_completed')
+          .eq('id', user.id)
+          .maybeSingle();
+        if (!profile?.onboarding_completed) destination = '/onboarding';
+      }
+    }
+
+    return NextResponse.redirect(new URL(destination, origin));
   } catch (err) {
     errorUrl.searchParams.set('error', 'auth_callback_exception');
     errorUrl.searchParams.set(

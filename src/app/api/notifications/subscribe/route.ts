@@ -29,20 +29,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid push subscription payload' }, { status: 400 });
     }
 
-    const { data: existing, error: lookupError } = await auth.supabase
+    // Upsert on the (user_id, endpoint) unique index rather than
+    // select-then-insert: two concurrent subscribe calls both passed that
+    // check and inserted, so one browser ended up registered twice and got
+    // every notification twice.
+    const { error } = await auth.supabase
       .from('push_subscriptions')
-      .select('id')
-      .eq('user_id', auth.user.id)
-      .contains('subscription', { endpoint: parsed.data.endpoint })
-      .maybeSingle();
+      .upsert(
+        {
+          user_id: auth.user.id,
+          subscription: parsed.data,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,endpoint' },
+      );
 
-    if (lookupError) return NextResponse.json({ error: 'Database lookup error' }, { status: 500 });
-
-    const query = existing
-      ? auth.supabase.from('push_subscriptions').update({ subscription: parsed.data }).eq('id', existing.id)
-      : auth.supabase.from('push_subscriptions').insert({ user_id: auth.user.id, subscription: parsed.data });
-
-    const { error } = await query;
     if (error) return NextResponse.json({ error: 'Unable to save subscription' }, { status: 500 });
 
     return NextResponse.json({ subscribed: true });

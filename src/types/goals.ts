@@ -22,6 +22,8 @@ export interface Goal {
   status: GoalStatus;
   progress_pct: number;
   ai_generated_plan: Record<string, unknown> | null;
+  /** Server-managed by the award_goal_completion trigger; never set by the client. */
+  completion_bonus_awarded?: boolean;
   created_at: string;
   updated_at: string;
 }

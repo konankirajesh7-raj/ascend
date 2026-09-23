@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { resolveUserFast } from '@/lib/supabase/currentUser';
 import { useAuthStore } from '@/stores/authStore';
 import { useGoalStore } from '@/stores/goalStore';
 import type { Goal } from '@/types/goals';
@@ -9,20 +10,23 @@ import type { Goal } from '@/types/goals';
 export function useGoals() {
   const supabase = createClient();
   const { user, setUser } = useAuthStore();
-  const { goals, isLoading, setGoals, setLoading, addGoal, updateGoal, removeGoal } = useGoalStore();
+  const {
+    goals,
+    isLoading,
+    setGoals,
+    setLoading,
+    addGoal,
+    updateGoal: storeUpdateGoal,
+    removeGoal: storeRemoveGoal,
+  } = useGoalStore();
 
+  // Bounded: a stuck Web Lock in supabase-js used to leave this awaiting
+  // forever, stranding the caller's loading flag. See resolveUserFast.
   const getEffectiveUser = useCallback(async () => {
     if (user) return user;
-    try {
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      if (authUser) {
-        setUser(authUser);
-        return authUser;
-      }
-    } catch {
-      // Ignored
-    }
-    return null;
+    const authUser = await resolveUserFast(supabase);
+    if (authUser) setUser(authUser);
+    return authUser;
   }, [supabase, user, setUser]);
 
   const fetchGoals = useCallback(async () => {
@@ -33,17 +37,22 @@ export function useGoals() {
       return;
     }
     setLoading(true);
-    const { data, error } = await supabase
-      .from('goals')
-      .select('*')
-      .eq('user_id', currentUser.id)
-      .order('created_at', { ascending: false });
+    try {
+      const { data, error } = await supabase
+        .from('goals')
+        .select('*')
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: false });
 
-    if (!error && data) {
-      setGoals(data as unknown as Goal[]);
+      if (!error && data) {
+        setGoals(data as unknown as Goal[]);
+      }
+      return { data, error };
+    } finally {
+      // Always clears: a thrown query used to leave "Loading your goals…" up
+      // permanently with nothing explaining why.
+      setLoading(false);
     }
-    setLoading(false);
-    return { data, error };
   }, [getEffectiveUser, setGoals, setLoading, supabase]);
 
   useEffect(() => {
@@ -92,6 +101,23 @@ export function useGoals() {
     [addGoal, getEffectiveUser, supabase]
   );
 
+  const updateGoal = useCallback(
+    async (id: string, updates: Partial<Goal>) => {
+      const currentUser = await getEffectiveUser();
+      if (!currentUser) throw new Error('You must be signed in to update a goal');
+
+      const { error } = await supabase
+        .from('goals')
+        .update({ ...updates, updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .eq('user_id', currentUser.id);
+
+      if (error) throw error;
+      storeUpdateGoal(id, updates);
+    },
+    [getEffectiveUser, storeUpdateGoal, supabase]
+  );
+
   const archiveGoal = useCallback(
     async (id: string) => {
       const currentUser = await getEffectiveUser();
@@ -99,15 +125,44 @@ export function useGoals() {
 
       const { error } = await supabase
         .from('goals')
-        .update({ status: 'archived' })
+        .update({ status: 'archived', updated_at: new Date().toISOString() })
         .eq('id', id)
         .eq('user_id', currentUser.id);
 
       if (error) throw error;
-      updateGoal(id, { status: 'archived' });
+      storeUpdateGoal(id, { status: 'archived' });
     },
-    [getEffectiveUser, supabase, updateGoal]
+    [getEffectiveUser, storeUpdateGoal, supabase]
   );
 
-  return { goals, isLoading, fetchGoals, createGoal, updateGoal, removeGoal, archiveGoal };
+  const deleteGoal = useCallback(
+    async (id: string) => {
+      const currentUser = await getEffectiveUser();
+      if (!currentUser) throw new Error('You must be signed in to delete a goal');
+
+      // First delete associated tasks
+      await supabase.from('tasks').delete().eq('goal_id', id).eq('user_id', currentUser.id);
+
+      const { error } = await supabase
+        .from('goals')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', currentUser.id);
+
+      if (error) throw error;
+      storeRemoveGoal(id);
+    },
+    [getEffectiveUser, storeRemoveGoal, supabase]
+  );
+
+  return {
+    goals,
+    isLoading,
+    fetchGoals,
+    createGoal,
+    updateGoal,
+    deleteGoal,
+    removeGoal: deleteGoal,
+    archiveGoal,
+  };
 }

@@ -2,11 +2,17 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { generateGemini } from '@/lib/ai/gemini';
 import { generateGroq } from '@/lib/ai/groq';
+import { parseJsonResponse } from '@/lib/ai/adjustment';
 import { planPrompt } from '@/lib/ai/prompts';
 import { RATE_LIMITS } from '@/lib/utils/rate-limit';
-import { authenticatedRequest, limited } from '../_utils';
+import { aiErrorResponse, authenticatedRequest, rateLimit } from '../_utils';
 
-const schema = z.object({ title: z.string().trim().min(1).max(200), description: z.string().max(2000).optional(), target_date: z.string().optional() });
+const schema = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: z.string().max(2000).optional(),
+  target_date: z.string().optional(),
+});
+
 export async function POST(request: Request) {
   try {
     const auth = await authenticatedRequest();
@@ -24,31 +30,33 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid goal details. Title is required (1-200 characters).' }, { status: 400 });
     }
 
-    const rateError = limited(auth.user.id, 'plan', RATE_LIMITS.aiPlanGeneration);
-    if (rateError) return rateError;
+    const limit = rateLimit(auth.user.id, 'plan', RATE_LIMITS.aiPlanGeneration);
+    if (limit.blocked) return limit.blocked;
 
     try {
+      const prompt = planPrompt(parsed.data);
       let result;
       try {
-        result = await generateGemini(planPrompt(parsed.data), { timeoutMs: 30_000 });
+        result = await generateGemini(prompt, { timeoutMs: 30_000 });
       } catch {
-        result = await generateGroq(planPrompt(parsed.data), { timeoutMs: 10_000 });
+        result = await generateGroq(prompt, { timeoutMs: 10_000 });
       }
 
-      let plan: unknown = result.text;
-      try {
-        plan = JSON.parse(result.text.replace(/^```json\s*|\s*```$/g, ''));
-      } catch {
-        /* preserve text for clients */
-      }
+      // Keep the raw text when the model did not return usable JSON — the
+      // wizard shows it rather than silently dropping the plan.
+      const plan = parseJsonResponse(result.text) ?? result.text;
 
-      return NextResponse.json({ plan, provider: result.provider });
+      return NextResponse.json(
+        { plan, provider: result.provider, usage: result.usage },
+        { headers: limit.headers },
+      );
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Plan generation unavailable';
-      const status = message.includes('not configured') || message.includes('unavailable') ? 503 : 500;
-      return NextResponse.json({ error: message }, { status });
+      return aiErrorResponse(error, 'Plan generation unavailable');
     }
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Internal server error' },
+      { status: 500 },
+    );
   }
 }

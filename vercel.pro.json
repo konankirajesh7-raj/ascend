@@ -1,0 +1,38 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "//": "The build plan's cron cadence (P6-14). Vercel Hobby allows only daily crons, so the shipped vercel.json runs everything once a day through /api/cron/dispatch instead. On Pro, copy this file over vercel.json: per-user timezone selection only works correctly when the hourly jobs actually run hourly.",
+  "crons": [
+    {
+      "path": "/api/cron/task-reminder",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/flush-queue",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/daily-summary",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/weekly-summary",
+      "schedule": "0 * * * 0"
+    },
+    {
+      "path": "/api/cron/streak-check",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/missed-tasks",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/nudge",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/coach-checkin",
+      "schedule": "0 * * * *"
+    }
+  ]
+}

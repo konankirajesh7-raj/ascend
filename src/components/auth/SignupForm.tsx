@@ -1,17 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Mail, Lock, User, ArrowRight } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
 import GlassCard from '@/components/ui/GlassCard';
 import GlowButton from '@/components/ui/GlowButton';
 import GoogleButton from '@/components/auth/GoogleButton';
 import GradientText from '@/components/ui/GradientText';
 import PasswordStrength from '@/components/auth/PasswordStrength';
-import { checkRateLimit, RATE_LIMITS } from '@/lib/utils/rate-limit';
+import TurnstileWidget from '@/components/auth/TurnstileWidget';
 
 const signupSchema = z.object({
   fullName: z.string().min(2, 'Name must be at least 2 characters'),
@@ -29,7 +29,18 @@ type SignupErrors = {
   acceptTerms?: string;
 };
 
+interface SignupResponse {
+  ok?: boolean;
+  sessionCreated?: boolean;
+  redirectTo?: string | null;
+  error?: string;
+  field?: keyof SignupErrors;
+}
+
+const hasTurnstile = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+
 export default function SignupForm() {
+  const router = useRouter();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,6 +49,9 @@ export default function SignupForm() {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<SignupErrors>({});
   const [emailSent, setEmailSent] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+
+  const invalidateCaptcha = useCallback(() => setCaptchaToken(null), []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,44 +68,46 @@ export default function SignupForm() {
       return;
     }
 
-    const rateLimit = checkRateLimit(`signup:${email.trim().toLowerCase()}`, RATE_LIMITS.signup);
-    if (!rateLimit.allowed) {
-      const seconds = Math.ceil(rateLimit.resetIn / 1000);
-      const message = `Too many attempts. Please try again in ${seconds} seconds.`;
-      setErrors({ email: message });
-      toast.error(message);
-      return;
-    }
-
     setLoading(true);
 
     try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: fullName,
-          },
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
+      const response = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: fullName.trim(),
+          email: email.trim(),
+          password,
+          ...(captchaToken ? { captchaToken } : {}),
+        }),
       });
 
-      if (error) {
-        if (error.message.includes('already registered')) {
-          setErrors({ email: 'This email is already registered' });
-          toast.error('This email is already registered. Try logging in instead.');
-        } else {
-          toast.error(error.message);
-        }
+      const data = (await response.json()) as SignupResponse;
+
+      if (!response.ok) {
+        setCaptchaToken(null);
+        const message = data.error ?? 'We could not create that account. Please try again.';
+        if (data.field === 'email') setErrors({ email: message });
+        else if (data.field === 'password') setErrors({ password: message });
+        else if (data.field === 'fullName') setErrors({ fullName: message });
+        toast.error(message);
+        return;
+      }
+
+      // With confirmations switched off Supabase signs the user in right away.
+      // Pointing them at an inbox in that case is a dead end, so branch on what
+      // actually happened.
+      if (data.sessionCreated) {
+        toast.success('Account created. Let’s set it up.');
+        router.push(data.redirectTo ?? '/onboarding');
+        router.refresh();
         return;
       }
 
       setEmailSent(true);
-      toast.success('Check your email to confirm your account!');
+      toast.success('Check your email to confirm your account.');
     } catch {
-      toast.error('Something went wrong. Please try again.');
+      toast.error('Could not reach the server. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -246,13 +262,37 @@ export default function SignupForm() {
           />
           <span className="text-sm text-[#94A3B8]">
             I agree to the{' '}
-            <span className="text-[#00D4FF] hover:underline cursor-pointer">Terms of Service</span>
+            <Link
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#00D4FF] hover:underline"
+            >
+              Terms of Service
+            </Link>
             {' '}and{' '}
-            <span className="text-[#00D4FF] hover:underline cursor-pointer">Privacy Policy</span>
+            <Link
+              href="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#00D4FF] hover:underline"
+            >
+              Privacy Policy
+            </Link>
           </span>
         </label>
         {errors.acceptTerms && (
           <p className="text-xs text-[#F43F5E]">{errors.acceptTerms}</p>
+        )}
+
+        {/* Bot check, only when the deployment has Turnstile keys */}
+        {hasTurnstile && (
+          <TurnstileWidget
+            action="signup"
+            className="flex justify-center"
+            onVerify={setCaptchaToken}
+            onInvalidate={invalidateCaptcha}
+          />
         )}
 
         {/* Submit */}

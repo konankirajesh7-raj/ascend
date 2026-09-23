@@ -218,7 +218,6 @@ export function GoalWizard({ onSubmit }: GoalWizardProps) {
 
     setIsSubmitting(true);
     try {
-      setShowCelebration(true);
       await onSubmit({
         title,
         description,
@@ -232,6 +231,7 @@ export function GoalWizard({ onSubmit }: GoalWizardProps) {
           tasks_count: tasks.length,
         },
       });
+      setShowCelebration(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -239,7 +239,7 @@ export function GoalWizard({ onSubmit }: GoalWizardProps) {
 
   return (
     <div className="relative">
-      {showCelebration && <ParticleAscend color={color} count={80} duration={3} />}
+      {showCelebration && <ParticleAscend color={color} count={80} duration={3000} />}
 
       {/* Step Indicator */}
       <div className="mb-8">

@@ -1,5 +1,6 @@
 'use client';
 
+import type { TaskCompletionResult } from '@/lib/hooks/useTasks';
 import { useState } from 'react';
 import { format, addDays, startOfWeek, isSameDay } from 'date-fns';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react';
@@ -11,7 +12,7 @@ import type { Goal } from '@/types/goals';
 interface ScheduleBuilderProps {
   tasks: Task[];
   goals: Goal[];
-  onCompleteTask: (taskId: string) => Promise<void>;
+  onCompleteTask: (taskId: string) => Promise<TaskCompletionResult | void>;
   onSkipTask: (taskId: string, reason: string) => Promise<void>;
 }
 

@@ -1,25 +1,37 @@
 'use client';
 
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils/cn';
 
 interface GoogleButtonProps {
   mode?: 'login' | 'signup';
+  /** Same-site path to land on afterwards; forwarded to /auth/callback. */
+  redirectTo?: string;
   className?: string;
 }
 
-export default function GoogleButton({ mode = 'login', className }: GoogleButtonProps) {
+export default function GoogleButton({
+  mode = 'login',
+  redirectTo,
+  className,
+}: GoogleButtonProps) {
   const [loading, setLoading] = useState(false);
 
   const handleGoogleAuth = async () => {
     setLoading(true);
     const supabase = createClient();
 
+    const callback = new URL('/auth/callback', window.location.origin);
+    if (redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//')) {
+      callback.searchParams.set('next', redirectTo);
+    }
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: callback.toString(),
         queryParams: {
           access_type: 'offline',
           prompt: 'consent',
@@ -28,8 +40,15 @@ export default function GoogleButton({ mode = 'login', className }: GoogleButton
     });
 
     if (error) {
-      console.error('Google auth error:', error);
+      // A misconfigured provider used to fail silently here. Say it out loud:
+      // the user cannot fix it, but they should not be left clicking a dead
+      // button either.
       setLoading(false);
+      toast.error(
+        error.message.toLowerCase().includes('provider is not enabled')
+          ? 'Google sign-in is not switched on for this deployment yet. Use email and password.'
+          : `Google sign-in could not start: ${error.message}`
+      );
     }
   };
 
