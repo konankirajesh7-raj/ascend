@@ -80,8 +80,8 @@ test('levels: progress toward the next level stays within 0-100', () => {
 });
 
 // Plan section 9.3 — Badge Definitions
-test('badges: exactly the fifteen the plan defines', () => {
-  assert.equal(BADGE_DEFINITIONS.length, 15);
+test('badges: the fifteen the plan defines, plus the three for college notices', () => {
+  assert.equal(BADGE_DEFINITIONS.length, 18);
   assert.deepEqual(
     BADGE_DEFINITIONS.map((badge) => badge.name),
     [
@@ -100,6 +100,10 @@ test('badges: exactly the fifteen the plan defines', () => {
       'Early Bird',
       'Consistency King',
       'The Ascended',
+      // Phase 3 (migration 014).
+      'Deadline Slayer',
+      'Early Filer',
+      'Paperwork Pro',
     ],
   );
 });
@@ -146,6 +150,9 @@ test('badges: point values match the plan table', () => {
     'early-bird': 15,
     'consistency-king': 250,
     'the-ascended': 500,
+    'deadline-slayer': 75,
+    'early-filer': 40,
+    'paperwork-pro': 50,
   };
   for (const badge of BADGE_DEFINITIONS) {
     assert.equal(badge.points_value, expected[badge.id], `${badge.name} points_value`);
