@@ -4,7 +4,8 @@ import { aiFailure } from '@/lib/ai/run';
 import type { RateLimitConfig } from '@/lib/utils/rate-limit';
 import { authenticatedRequest, rateLimit, shouldRefund } from '../_utils';
 
-export const maxDuration = 60;
+// Reading a dense timetable can take a while when the vision models are busy.
+export const maxDuration = 120;
 
 const TIMETABLE_LIMIT: RateLimitConfig = { maxRequests: 10, windowMs: 60 * 60 * 1000 };
 
@@ -66,7 +67,11 @@ export async function POST(request: Request) {
     } catch (error) {
       if (shouldRefund(error, request.signal)) limit.refund();
       const failure = aiFailure(error);
-      return NextResponse.json({ error: failure.message }, { status: failure.status });
+      const message =
+        failure.status === 503
+          ? 'The timetable reader is overloaded right now. Please try again in a minute — or add your classes by hand below.'
+          : failure.message;
+      return NextResponse.json({ error: message }, { status: failure.status });
     }
   } catch (error) {
     console.error('[timetable]', error);

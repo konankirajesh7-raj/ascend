@@ -99,6 +99,13 @@ interface BaseCall extends ChainOptions {
    * it reject the call and the chain moves on.
    */
   thinking?: 'minimal' | 'low';
+  /**
+   * Hedging: if the current model has not answered after this long, start
+   * the next one alongside it and take whichever succeeds first. For slow,
+   * user-facing work (reading a document) where one overloaded model can sit
+   * on a request for half a minute before it even says "busy".
+   */
+  hedgeAfterMs?: number;
 }
 
 type Input = { prompt: string; messages?: never } | { messages: ModelMessage[]; prompt?: never };
@@ -194,20 +201,32 @@ function attemptBudget(own: number, deadline: number) {
   return Math.max(0, Math.floor(Math.min(own, deadline - performance.now())));
 }
 
-async function withFailover<T>(
-  call: BaseCall,
-  defaultTimeoutMs: number,
-  run: (entry: ResolvedModel, timeoutMs: number) => Promise<{ value: T; usage?: LanguageModelUsage }>,
-) {
+type Attempt<T> = (
+  entry: ResolvedModel,
+  timeoutMs: number,
+  signal: AbortSignal | undefined,
+) => Promise<{ value: T; usage?: LanguageModelUsage }>;
+
+interface Settled<T> {
+  value: T;
+  provider: AIProvider;
+  model: string;
+  usage?: AIUsage;
+}
+
+async function withFailover<T>(call: BaseCall, defaultTimeoutMs: number, run: Attempt<T>): Promise<Settled<T>> {
+  const chain = await chainFor(call);
+  if (call.hedgeAfterMs) return hedged(call, chain, defaultTimeoutMs, run);
+
   const failures: Failure[] = [];
   const deadline = deadlineOf(call);
-  for (const entry of await chainFor(call)) {
+  for (const entry of chain) {
     if (call.abortSignal?.aborted) break;
     if (deadline - performance.now() < MIN_ATTEMPT_MS) break;
     const timeoutMs = attemptBudget(call.timeoutMs ?? defaultTimeoutMs, deadline);
     const started = performance.now();
     try {
-      const { value, usage } = await run(entry, timeoutMs);
+      const { value, usage } = await run(entry, timeoutMs, call.abortSignal);
       noteSuccess(call, entry, started, usage);
       return { value, provider: entry.provider, model: entry.modelId, usage: toUsage(usage) };
     } catch (error) {
@@ -219,6 +238,74 @@ async function withFailover<T>(
   throw new AIUnavailableError(failures);
 }
 
+/**
+ * Walks the chain like withFailover, but a model that is merely slow does
+ * not hold up the next one: after hedgeAfterMs the next model starts too,
+ * the first success wins and the rest are cancelled. A failure starts the
+ * next model at once.
+ */
+function hedged<T>(call: BaseCall, chain: ResolvedModel[], defaultTimeoutMs: number, run: Attempt<T>): Promise<Settled<T>> {
+  const deadline = deadlineOf(call);
+  const failures: Failure[] = [];
+  const running = new Set<AbortController>();
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  let next = 0;
+  let settled = false;
+
+  return new Promise((resolve, reject) => {
+    const finish = () => {
+      settled = true;
+      timers.forEach(clearTimeout);
+      running.forEach((controller) => controller.abort());
+      running.clear();
+    };
+
+    const launch = () => {
+      if (settled) return;
+      const outOfTime = deadline - performance.now() < MIN_ATTEMPT_MS;
+      if (next >= chain.length || outOfTime || call.abortSignal?.aborted) {
+        if (running.size === 0) {
+          finish();
+          reject(new AIUnavailableError(failures));
+        }
+        return;
+      }
+
+      const entry = chain[next++];
+      const controller = new AbortController();
+      running.add(controller);
+      const signal = call.abortSignal ? AbortSignal.any([call.abortSignal, controller.signal]) : controller.signal;
+      const started = performance.now();
+      const timer = setTimeout(launch, call.hedgeAfterMs);
+      timers.add(timer);
+
+      run(entry, attemptBudget(call.timeoutMs ?? defaultTimeoutMs, deadline), signal).then(
+        ({ value, usage }) => {
+          if (settled) return;
+          finish();
+          noteSuccess(call, entry, started, usage);
+          resolve({ value, provider: entry.provider, model: entry.modelId, usage: toUsage(usage) });
+        },
+        (error) => {
+          running.delete(controller);
+          clearTimeout(timer);
+          timers.delete(timer);
+          if (settled) return; // cancelled because another model won
+          if (call.abortSignal?.aborted) {
+            finish();
+            reject(error);
+            return;
+          }
+          failures.push(noteFailure(call, entry, error, started));
+          launch();
+        },
+      );
+    };
+
+    launch();
+  });
+}
+
 class EmptyResponseError extends Error {
   constructor() {
     super('bad_output: the model returned an empty response');
@@ -227,7 +314,7 @@ class EmptyResponseError extends Error {
 }
 
 export async function aiText(call: CallOptions): Promise<AICompletion> {
-  const { value, ...meta } = await withFailover(call, 25_000, async ({ model }, timeoutMs) => {
+  const { value, ...meta } = await withFailover(call, 25_000, async ({ model }, timeoutMs, signal) => {
     const result = await generateText({
       model,
       ...input(call),
@@ -238,7 +325,7 @@ export async function aiText(call: CallOptions): Promise<AICompletion> {
       // and sleep for up to a minute before the next model got a turn.
       maxRetries: 0,
       timeout: timeoutMs,
-      abortSignal: call.abortSignal,
+      abortSignal: signal,
       providerOptions: providerOptions(call),
     });
     const text = result.text.trim();
@@ -256,7 +343,7 @@ export async function aiText(call: CallOptions): Promise<AICompletion> {
 export async function aiObject<T>(
   call: CallOptions & { schema: z.ZodType<T>; schemaName?: string; schemaDescription?: string },
 ): Promise<AIObjectResult<T>> {
-  const { value, ...meta } = await withFailover(call, 45_000, async ({ model }, timeoutMs) => {
+  const { value, ...meta } = await withFailover(call, 45_000, async ({ model }, timeoutMs, signal) => {
     const result = await generateText({
       model,
       ...input(call),
@@ -265,7 +352,7 @@ export async function aiObject<T>(
       maxOutputTokens: call.maxOutputTokens ?? 4000,
       maxRetries: 0,
       timeout: timeoutMs,
-      abortSignal: call.abortSignal,
+      abortSignal: signal,
       providerOptions: providerOptions(call),
       output: Output.object({
         schema: call.schema,

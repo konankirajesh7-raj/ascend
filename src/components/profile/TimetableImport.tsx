@@ -86,7 +86,7 @@ export default function TimetableImport({ onImport }: TimetableImportProps) {
           className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#64FFDA]/40 px-4 text-sm font-medium text-[#64FFDA] hover:bg-[#64FFDA]/10 disabled:opacity-60"
         >
           {busy ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />}
-          {busy ? 'Reading…' : 'Upload timetable'}
+          {busy ? 'Reading… (up to a minute)' : 'Upload timetable'}
         </button>
         <input
           ref={inputRef}
