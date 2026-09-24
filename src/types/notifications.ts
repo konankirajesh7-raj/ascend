@@ -4,7 +4,8 @@ export type NotificationType =
   | 'achievement'
   | 'summary_ready'
   | 'coach_check_in'
-  | 'streak_warning';
+  | 'streak_warning'
+  | 'deadline_reminder';
 
 export const NOTIFICATION_TYPES = [
   'task_reminder',
@@ -13,6 +14,7 @@ export const NOTIFICATION_TYPES = [
   'summary_ready',
   'coach_check_in',
   'streak_warning',
+  'deadline_reminder',
 ] as const satisfies readonly NotificationType[];
 
 export type NudgeFrequency = 'minimal' | 'normal' | 'aggressive';
