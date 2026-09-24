@@ -17,7 +17,7 @@ import {
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import Markdown from '@/components/coach/Markdown';
 import { PriorityBadge, ProgressRing, dueLabel } from '@/components/circulars/bits';
-import { buildIcs, digestText, formatDay } from '@/lib/circulars/logic';
+import { buildIcs, digestText, formatDay, isPenalty, isTrackable } from '@/lib/circulars/logic';
 import { localDateString } from '@/lib/utils/dates';
 import type { Circular, CircularItem } from '@/types/circulars';
 
@@ -31,7 +31,6 @@ interface Props {
 const GROUPS: { kinds: CircularItem['kind'][]; label: string }[] = [
   { kinds: ['action', 'fee', 'event'], label: 'To do' },
   { kinds: ['document'], label: 'Documents' },
-  { kinds: ['deadline'], label: 'Deadlines' },
 ];
 
 /** A notice after it is in the plan: tick things off, share it, ask it things. */
@@ -44,7 +43,9 @@ export default function CircularTracker({ circular, items, onToggle, onOpenFiles
   const [answers, setAnswers] = useState<{ question: string; answer: string }[]>([]);
   const [asking, setAsking] = useState(false);
 
-  const done = items.filter((item) => item.done).length;
+  const trackable = items.filter(isTrackable);
+  const notes = items.filter((item) => !isTrackable(item));
+  const done = trackable.filter((item) => item.done).length;
   const next = useMemo(
     () => items.filter((item) => !item.done && item.due_date).sort((a, b) => a.due_date!.localeCompare(b.due_date!))[0] ?? null,
     [items],
@@ -139,7 +140,7 @@ export default function CircularTracker({ circular, items, onToggle, onOpenFiles
   return (
     <div className="space-y-5">
       <section className="flex flex-wrap items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 md:p-5">
-        <ProgressRing done={done} total={items.length} size={64} />
+        <ProgressRing done={done} total={trackable.length} size={64} />
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <PriorityBadge priority={circular.priority} />
@@ -147,7 +148,7 @@ export default function CircularTracker({ circular, items, onToggle, onOpenFiles
           </div>
           <h2 className="text-xl font-bold text-white">{circular.title}</h2>
           <p className="text-sm text-white/60">
-            {done} of {items.length} done
+            {done} of {trackable.length} done
             {next?.due_date && (
               <>
                 {' · '}next: <b className="text-white/85">{next.title}</b> — {dueLabel(next.due_date, today)}
@@ -188,7 +189,7 @@ export default function CircularTracker({ circular, items, onToggle, onOpenFiles
       )}
 
       {GROUPS.map((group) => {
-        const list = items.filter((item) => group.kinds.includes(item.kind));
+        const list = trackable.filter((item) => group.kinds.includes(item.kind));
         if (!list.length) return null;
         return (
           <section key={group.label} className="space-y-2">
@@ -199,15 +200,18 @@ export default function CircularTracker({ circular, items, onToggle, onOpenFiles
                 const late = label?.includes('late');
                 return (
                   <li key={item.id} className={`flex items-start gap-3 rounded-xl border px-3 py-2.5 ${item.done ? 'border-emerald-400/20 bg-emerald-500/5' : 'border-white/10 bg-white/[0.04]'}`}>
+                    {/* A 44px tap target around a 24px box. */}
                     <button
                       type="button"
                       disabled={busyId === item.id}
                       onClick={() => void toggle(item)}
                       aria-pressed={item.done}
                       aria-label={item.done ? `Mark ${item.title} as not done` : `Mark ${item.title} as done`}
-                      className={`mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md border ${item.done ? 'border-emerald-400 bg-emerald-400 text-[#0A192F]' : 'border-white/30 hover:border-[#64FFDA]'}`}
+                      className="-m-2.5 flex h-11 w-11 flex-shrink-0 items-center justify-center"
                     >
-                      {busyId === item.id ? <Loader2 size={13} className="animate-spin" /> : item.done ? <Check size={14} /> : null}
+                      <span className={`flex h-6 w-6 items-center justify-center rounded-md border ${item.done ? 'border-emerald-400 bg-emerald-400 text-[#0A192F]' : 'border-white/30 hover:border-[#64FFDA]'}`}>
+                        {busyId === item.id ? <Loader2 size={13} className="animate-spin" /> : item.done ? <Check size={14} /> : null}
+                      </span>
                     </button>
                     <div className="min-w-0 flex-1">
                       <p className={`text-sm ${item.done ? 'text-white/50 line-through' : 'text-white'}`}>{item.title}</p>
@@ -230,6 +234,26 @@ export default function CircularTracker({ circular, items, onToggle, onOpenFiles
           </section>
         );
       })}
+
+      {notes.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-white/60">Key dates and notes</h3>
+          <ul className="space-y-1.5">
+            {notes.map((item) => (
+              <li key={item.id} className={`rounded-xl px-3 py-2 text-sm ${isPenalty(item) ? 'bg-red-500/10 text-red-100' : 'bg-white/[0.03] text-white/80'}`}>
+                {item.title}
+                {item.due_date && (
+                  <span className="text-white/50">
+                    {' '}— {formatDay(item.due_date)}
+                    {item.due_time ? `, ${item.due_time.slice(0, 5)}` : ''}
+                  </span>
+                )}
+                {item.details && <span className="block text-xs opacity-70">{item.details}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-white">

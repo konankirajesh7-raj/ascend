@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { resolveUserFast } from '@/lib/supabase/currentUser';
 import { useAuthStore } from '@/stores/authStore';
 import type { Circular, CircularItem } from '@/types/circulars';
+import { isTrackable } from '@/lib/circulars/logic';
 
 /**
  * Circulars (college notices) for the signed-in student. Reads go straight to
@@ -45,11 +46,12 @@ export function useCircularList() {
       if (!id) return;
       const [{ data: rows, error }, { data: items }] = await Promise.all([
         supabase.from('circulars').select(LIST_COLUMNS).eq('user_id', id).neq('status', 'dismissed').order('created_at', { ascending: false }).limit(100),
-        supabase.from('circular_items').select('circular_id, done, due_date').eq('user_id', id).limit(2000),
+        supabase.from('circular_items').select('circular_id, done, due_date, kind, title, task_id').eq('user_id', id).limit(2000),
       ]);
       if (error) throw error;
       const byCircular = new Map<string, { total: number; done: number; next: string | null }>();
-      for (const item of (items ?? []) as Pick<CircularItem, 'circular_id' | 'done' | 'due_date'>[]) {
+      for (const item of (items ?? []) as Pick<CircularItem, 'circular_id' | 'done' | 'due_date' | 'kind' | 'title' | 'task_id'>[]) {
+        if (!isTrackable(item)) continue;
         const entry = byCircular.get(item.circular_id) ?? { total: 0, done: 0, next: null };
         entry.total += 1;
         if (item.done) entry.done += 1;

@@ -126,10 +126,17 @@ export default function CalendarPage() {
     };
   }, [grid, today]);
 
-  const deadlinesOn = (date: string) => deadlines.filter((deadline) => deadline.date === date);
+  // A notice's "last date" line restates the date of the step due that day;
+  // drop it when such a step exists. Separate steps on one day all stay.
+  const entries = useMemo(() => {
+    const stepDays = new Set(deadlines.filter((d) => d.kind !== 'deadline').map((d) => `${d.circular_id}:${d.date}`));
+    return deadlines.filter((d) => d.kind !== 'deadline' || !stepDays.has(`${d.circular_id}:${d.date}`));
+  }, [deadlines]);
+
+  const deadlinesOn = (date: string) => entries.filter((deadline) => deadline.date === date);
   const plannedOn = (date: string) => planned.filter((task) => task.date === date);
-  const upcoming = deadlines.filter((deadline) => deadline.date >= addDays(today, -3)).sort((a, b) => a.date.localeCompare(b.date));
-  const warnings = clashes(upcoming.filter((d) => d.date >= today).map((d) => ({ date: d.date, title: d.title })));
+  const upcoming = entries.filter((deadline) => deadline.date >= addDays(today, -3)).sort((a, b) => a.date.localeCompare(b.date));
+  const warnings = clashes(upcoming.filter((d) => d.date >= today).map((d) => ({ date: d.date, title: d.circular, group: d.circular_id })));
 
   const exportAll = () => {
     if (!upcoming.length) {
@@ -164,7 +171,7 @@ export default function CalendarPage() {
           <div key={warning.from} role="alert" className="flex items-start gap-2 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 text-sm text-amber-100">
             <AlertTriangle size={16} className="mt-0.5 flex-shrink-0" />
             <span>
-              <b>{warning.titles.length} deadlines between {formatDay(warning.from)} and {formatDay(warning.to)}</b> — {warning.titles.join(', ')}. Start the earliest ones now.
+              <b>{warning.titles.length} notices fall due between {formatDay(warning.from)} and {formatDay(warning.to)}</b> — {warning.titles.join(', ')}. Start the earliest ones now.
             </span>
           </div>
         ))}

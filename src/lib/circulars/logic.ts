@@ -43,6 +43,18 @@ const clip = (value: string | null | undefined, max: number) => {
   const text = value?.trim();
   return text ? text.slice(0, max) : null;
 };
+/**
+ * The first clock time written in a quote ("10:00 AM - 1:00 PM" → 10:00,
+ * "4.00 PM" → 16:00). Used when the model left a time empty but the line it
+ * quoted states one.
+ */
+export function timeFromQuote(quote: string): string | null {
+  const match = quote.match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?![a-z])|\b(\d{1,2})[:.](\d{2})\b/i);
+  if (!match) return null;
+  const text = match[4] !== undefined ? `${match[4]}:${match[5]}` : `${match[1]}:${match[2] ?? '00'} ${match[3]}`;
+  return parseClock(text);
+}
+
 const confidence = (value: number) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0.5);
 const page = (value: number | null) => (value && value >= 1 && value <= 200 ? Math.round(value) : null);
 
@@ -86,7 +98,7 @@ export function cleanExtraction(raw: CircularExtraction): CircularExtraction {
     deadlines: raw.deadlines
       .filter((d) => d.label.trim())
       .slice(0, 20)
-      .map((d) => cite({ ...d, label: d.label.trim().slice(0, 200), date: parseIsoDate(d.date), time: parseClock(d.time) })),
+      .map((d) => cite({ ...d, label: d.label.trim().slice(0, 200), date: parseIsoDate(d.date), time: parseClock(d.time) ?? timeFromQuote(d.quote) })),
     actions: raw.actions
       .filter((a) => a.title.trim())
       .slice(0, 25)
@@ -120,7 +132,9 @@ export function cleanExtraction(raw: CircularExtraction): CircularExtraction {
     events: raw.events
       .filter((e) => e.title.trim())
       .slice(0, 10)
-      .map((e) => cite({ ...e, title: e.title.trim().slice(0, 200), date: parseIsoDate(e.date), time: parseClock(e.time), venue: clip(e.venue, 200) })),
+      .map((e) =>
+        cite({ ...e, title: e.title.trim().slice(0, 200), date: parseIsoDate(e.date), time: parseClock(e.time) ?? timeFromQuote(e.quote), venue: clip(e.venue, 200) }),
+      ),
   };
 }
 
@@ -294,6 +308,14 @@ export function escalate(base: Priority, due: string | null, today: string): Pri
  * a deadline with no action of its own also gets one, so nothing is only a
  * date on a list.
  */
+/** A fine or penalty line: information, never a task or a checklist item. */
+export const isPenalty = (item: { kind: string; title: string; task_id?: string | null }) =>
+  item.kind === 'fee' && !item.task_id && PENALTY.test(item.title);
+
+/** What counts toward "done": the steps and the papers, not the dates they restate. */
+export const isTrackable = (item: { kind: string; title: string; task_id?: string | null }) =>
+  item.kind !== 'deadline' && !isPenalty(item);
+
 export function buildReviewItems(extraction: CircularExtraction, today: string, vaultKinds: Set<DocumentKind>): ReviewItem[] {
   const items: ReviewItem[] = [];
   const base = extraction.priority;
@@ -354,7 +376,10 @@ export function buildReviewItems(extraction: CircularExtraction, today: string, 
       key: `document-${index}`,
       kind: 'document',
       title: document.name,
-      details: [document.copies ? `${document.copies} copies` : null, document.attested ? 'attested' : null].filter(Boolean).join(', ') || null,
+      details:
+        [document.copies ? `${document.copies} ${document.copies === 1 ? 'copy' : 'copies'}` : null, document.attested ? 'attested' : null]
+          .filter(Boolean)
+          .join(', ') || null,
       due_date: firstDue?.date ?? null,
       due_time: null,
       amount: null,
@@ -371,7 +396,9 @@ export function buildReviewItems(extraction: CircularExtraction, today: string, 
 
   extraction.fees.forEach((fee, index) => {
     const penalty = PENALTY.test(fee.label);
-    const due = fee.due_date ?? firstDue?.date ?? null;
+    // A fine has no deadline of its own; borrowing the notice's first date
+    // would show "Late fine — Sat 10 Oct" as if it were due then.
+    const due = fee.due_date ?? (penalty ? null : (firstDue?.date ?? null));
     items.push({
       key: `fee-${index}`,
       kind: 'fee',
@@ -560,16 +587,25 @@ export function scheduleItems(
 /* Deadline clashes                                                            */
 /* -------------------------------------------------------------------------- */
 
-/** Weeks with three or more deadlines — the "everything is due at once" warning. */
-export function clashes(dates: { date: string; title: string }[], window = 7, threshold = 3) {
+/**
+ * Weeks where three or more *different* commitments fall due — the
+ * "everything is due at once" warning. Several steps of one notice are one
+ * commitment, so entries sharing a `group` (the notice) count once.
+ */
+export function clashes(dates: { date: string; title: string; group?: string }[], window = 7, threshold = 3) {
   const sorted = [...dates].sort((a, b) => a.date.localeCompare(b.date));
   const warnings: { from: string; to: string; titles: string[] }[] = [];
   for (let i = 0; i < sorted.length; i += 1) {
     const inWindow = sorted.filter((d) => d.date >= sorted[i].date && daysBetween(sorted[i].date, d.date) < window);
-    if (inWindow.length >= threshold) {
+    const groups = new Map<string, (typeof inWindow)[number]>();
+    for (const entry of inWindow) {
+      const key = entry.group ?? entry.title;
+      if (!groups.has(key)) groups.set(key, entry);
+    }
+    if (groups.size >= threshold) {
       const to = inWindow.at(-1)!.date;
       if (!warnings.some((w) => w.from <= sorted[i].date && w.to >= to)) {
-        warnings.push({ from: sorted[i].date, to, titles: inWindow.map((d) => d.title) });
+        warnings.push({ from: sorted[i].date, to, titles: [...groups.values()].map((d) => d.title) });
       }
     }
   }

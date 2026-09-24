@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertTriangle,
   CalendarClock,
@@ -120,6 +121,31 @@ function Source({ item }: { item: Pick<ReviewItem, 'page' | 'quote' | 'confidenc
   );
 }
 
+/** A one-line field that grows to show a long title in full. */
+function TitleField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const field = ref.current;
+    if (!field) return;
+    field.style.height = '0px';
+    field.style.height = `${field.scrollHeight}px`;
+  }, [value]);
+  return (
+    <textarea
+      ref={ref}
+      value={value}
+      onChange={(event) => onChange(event.target.value.replace(/\n/g, ' '))}
+      maxLength={200}
+      rows={1}
+      // The global 44px touch-target rule is for tap targets; this is a full-width
+      // text field, and the extra height read as an empty second line.
+      style={{ minHeight: 0 }}
+      className="min-w-0 flex-1 resize-none overflow-hidden rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-sm font-semibold leading-snug text-white outline-none hover:border-white/10 focus:border-[#64FFDA]/50"
+      aria-label="Task title"
+    />
+  );
+}
+
 function LowConfidence({ value }: { value: number }) {
   if (value >= 0.7) return null;
   return (
@@ -181,6 +207,8 @@ export default function CircularReview({ circular, onCommit, onDismiss }: Props)
     try {
       const payload = items
         .filter((item) => included[item.key] !== false)
+        // A late fine is a warning to show, not something to tick off.
+        .filter((item) => !(item.kind === 'fee' && !item.makeTask))
         .map((item) => {
           const placement = placements.get(item.key);
           const override = overrides[item.key] ?? {};
@@ -271,6 +299,11 @@ export default function CircularReview({ circular, onCommit, onDismiss }: Props)
           <ul className="mt-1.5 space-y-0.5 text-xs text-white/65">
             {applies.reasons.map((reason) => <li key={reason}>{reason}</li>)}
           </ul>
+          {applies.verdict === 'unclear' && (
+            <Link href="/profile?tab=academic" className="mt-2 inline-block text-xs font-semibold text-[#64FFDA] underline-offset-2 hover:underline">
+              Add your program, branch and year →
+            </Link>
+          )}
         </div>
         {eligible.verdict !== 'none' && (
           <div className={`rounded-2xl border p-4 ${eligible.verdict === 'eligible' ? 'border-emerald-400/30 bg-emerald-500/10' : eligible.verdict === 'not_eligible' ? 'border-red-400/30 bg-red-500/10' : 'border-amber-400/30 bg-amber-500/10'}`}>
@@ -310,13 +343,7 @@ export default function CircularReview({ circular, onCommit, onDismiss }: Props)
                   />
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        value={item.title}
-                        onChange={(event) => update(item.key, { title: event.target.value })}
-                        maxLength={200}
-                        className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-sm font-semibold text-white outline-none hover:border-white/10 focus:border-[#64FFDA]/50"
-                        aria-label="Task title"
-                      />
+                      <TitleField value={item.title} onChange={(title) => update(item.key, { title })} />
                       <PriorityBadge priority={item.priority} />
                       <LowConfidence value={item.confidence} />
                     </div>
