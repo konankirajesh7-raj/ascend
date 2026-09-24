@@ -13,6 +13,8 @@ const PROTECTED_PREFIXES = [
   '/badges',
   '/settings',
   '/profile',
+  '/inbox',
+  '/calendar',
   '/onboarding',
 ];
 

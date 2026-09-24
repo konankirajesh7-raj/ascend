@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Camera, Loader2, AlertTriangle } from 'lucide-react';
 import { WEEKDAY_SHORT, hhmm } from '@/lib/profile/routine';
 import type { RoutineBlockDraft } from '@/types/profile';
+import { shrinkImage } from '@/lib/utils/imageShrink';
 
 interface TimetableImportProps {
   /** Hands the reviewed blocks to the editor; nothing is saved here. */
@@ -11,32 +12,6 @@ interface TimetableImportProps {
 }
 
 const MAX_UPLOAD = 4 * 1024 * 1024;
-const MAX_EDGE = 2000;
-
-/**
- * Phone photos are often 5–12 MB — over the server's request limit. Shrink to
- * a 2000px JPEG in the browser; timetables stay perfectly readable.
- */
-async function shrink(file: File): Promise<Blob> {
-  if (file.type === 'application/pdf') return file;
-  const bitmap = await createImageBitmap(file).catch(() => null);
-  if (!bitmap) {
-    throw new Error(
-      file.type.includes('heic') || file.type.includes('heif')
-        ? 'This browser cannot read HEIC photos. Take a screenshot of it, or change the camera format to JPG.'
-        : 'That image could not be read. Try a JPG or PNG.',
-    );
-  }
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not prepare the image.'))), 'image/jpeg', 0.85),
-  );
-}
 
 export default function TimetableImport({ onImport }: TimetableImportProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -51,7 +26,7 @@ export default function TimetableImport({ onImport }: TimetableImportProps) {
     setError(null);
     setFound(null);
     try {
-      const body = await shrink(file);
+      const body = await shrinkImage(file);
       if (body.size > MAX_UPLOAD) throw new Error('That PDF is over 4 MB. Try a photo of the timetable instead.');
       const form = new FormData();
       form.append('file', body, file.type === 'application/pdf' ? 'timetable.pdf' : 'timetable.jpg');

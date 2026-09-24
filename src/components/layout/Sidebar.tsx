@@ -11,6 +11,8 @@ import {
   Award,
   Settings,
   GraduationCap,
+  Inbox,
+  CalendarDays,
   LogOut,
   User as UserIcon,
 } from 'lucide-react';
@@ -18,6 +20,8 @@ import { useUser } from '@/lib/hooks/useUser';
 
 const navLinks = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/inbox', label: 'Notices', icon: Inbox },
+  { href: '/calendar', label: 'Calendar', icon: CalendarDays },
   { href: '/goals', label: 'Goals', icon: Target },
   { href: '/coach', label: 'AI Coach', icon: Bot },
   { href: '/progress', label: 'Progress', icon: TrendingUp },

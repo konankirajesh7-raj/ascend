@@ -3,15 +3,16 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Home, Flag, MessageCircle, TrendingUp, Settings } from 'lucide-react';
+import { Home, Flag, MessageCircle, TrendingUp, Inbox } from 'lucide-react';
 import { useNotifications } from '@/lib/hooks/useNotifications';
 
 const links = [
   { href: '/dashboard', label: 'Home', Icon: Home },
+  // College notices are the core flow; Settings lives in the avatar menu.
+  { href: '/inbox', label: 'Notices', Icon: Inbox },
   { href: '/goals', label: 'Goals', Icon: Flag },
   { href: '/coach', label: 'Coach', Icon: MessageCircle },
   { href: '/progress', label: 'Progress', Icon: TrendingUp },
-  { href: '/settings', label: 'Settings', Icon: Settings },
 ];
 
 export default function MobileNav() {
