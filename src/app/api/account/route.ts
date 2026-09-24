@@ -33,6 +33,7 @@ const USER_TABLES = [
   { table: 'system_audits', column: 'user_id' },
   { table: 'app_notifications', column: 'user_id' },
   { table: 'notification_preferences', column: 'user_id' },
+  { table: 'ai_events', column: 'user_id' },
 ] as const;
 
 /**
@@ -42,6 +43,7 @@ const USER_TABLES = [
  * survive the account deletion with the user's IP address still attached.
  */
 const DELETE_ORDER = [
+  'ai_events',
   'chat_messages',
   'chat_sessions',
   'user_analytics',

@@ -80,6 +80,18 @@ interface BaseCall extends ChainOptions {
   abortSignal?: AbortSignal;
   /** An explicit chain instead of the registry's — for tests, or to pin a model. */
   chain?: ResolvedModel[];
+  /**
+   * Total budget across the whole chain. Each attempt gets what is left, and
+   * the chain stops early rather than running past the route's maxDuration
+   * (where the platform would kill it mid-write).
+   */
+  deadlineMs?: number;
+  /**
+   * False for inline calls whose budget is far below a provider's normal
+   * latency: their timeouts say nothing about provider health and must not
+   * trip the shared circuit breaker.
+   */
+  countFailures?: boolean;
 }
 
 type Input = { prompt: string; messages?: never } | { messages: ModelMessage[]; prompt?: never };
@@ -113,12 +125,19 @@ function input(call: Input) {
   return call.messages ? { messages: call.messages } : { prompt: call.prompt! };
 }
 
+/**
+ * Failure classes that say something about the provider's health. Bad output
+ * and requests rejected for their own content (too long, malformed) are the
+ * request's problem — counting them would let one user's oversized prompt
+ * push every user off a healthy provider.
+ */
+const PROVIDER_FAULTS = new Set(['timeout', 'network', 'provider_down', 'rate_limited', 'auth', 'model_gone']);
+
 function noteFailure(call: BaseCall, entry: ResolvedModel, error: unknown, started: number): Failure {
   const errorClass = classifyError(error);
   // A retired model: drop the cached list so the registry picks another now.
   if (errorClass === 'model_gone') invalidateModels(entry.provider);
-  // Unusable output says nothing about whether the provider is healthy.
-  if (errorClass !== 'bad_output') recordFailure(entry.provider);
+  if (call.countFailures !== false && PROVIDER_FAULTS.has(errorClass)) recordFailure(entry.provider);
 
   console.warn(`[ai] ${call.feature}: ${entry.provider}/${entry.modelId} failed (${errorClass}): ${describe(error)}`);
   recordAIEvent({
@@ -153,16 +172,32 @@ async function chainFor(call: BaseCall) {
   return chain;
 }
 
+/** With less than this left overall, starting another model is pointless. */
+const MIN_ATTEMPT_MS = 2_000;
+
+function deadlineOf(call: BaseCall) {
+  return call.deadlineMs ? performance.now() + call.deadlineMs : Number.POSITIVE_INFINITY;
+}
+
+/** This attempt's timeout: its own budget, cut short by what is left overall. */
+function attemptBudget(own: number, deadline: number) {
+  return Math.max(0, Math.min(own, deadline - performance.now()));
+}
+
 async function withFailover<T>(
   call: BaseCall,
-  run: (entry: ResolvedModel) => Promise<{ value: T; usage?: LanguageModelUsage }>,
+  defaultTimeoutMs: number,
+  run: (entry: ResolvedModel, timeoutMs: number) => Promise<{ value: T; usage?: LanguageModelUsage }>,
 ) {
   const failures: Failure[] = [];
+  const deadline = deadlineOf(call);
   for (const entry of await chainFor(call)) {
     if (call.abortSignal?.aborted) break;
+    if (deadline - performance.now() < MIN_ATTEMPT_MS) break;
+    const timeoutMs = attemptBudget(call.timeoutMs ?? defaultTimeoutMs, deadline);
     const started = performance.now();
     try {
-      const { value, usage } = await run(entry);
+      const { value, usage } = await run(entry, timeoutMs);
       noteSuccess(call, entry, started, usage);
       return { value, provider: entry.provider, model: entry.modelId, usage: toUsage(usage) };
     } catch (error) {
@@ -182,15 +217,17 @@ class EmptyResponseError extends Error {
 }
 
 export async function aiText(call: CallOptions): Promise<AICompletion> {
-  const { value, ...meta } = await withFailover(call, async ({ model }) => {
+  const { value, ...meta } = await withFailover(call, 25_000, async ({ model }, timeoutMs) => {
     const result = await generateText({
       model,
       ...input(call),
       system: call.system,
       temperature: call.temperature ?? 0.4,
       maxOutputTokens: call.maxOutputTokens ?? 1200,
-      maxRetries: 1,
-      timeout: call.timeoutMs ?? 25_000,
+      // Failover is the retry. An SDK retry would honour a 429's Retry-After
+      // and sleep for up to a minute before the next model got a turn.
+      maxRetries: 0,
+      timeout: timeoutMs,
       abortSignal: call.abortSignal,
       providerOptions,
     });
@@ -209,15 +246,15 @@ export async function aiText(call: CallOptions): Promise<AICompletion> {
 export async function aiObject<T>(
   call: CallOptions & { schema: z.ZodType<T>; schemaName?: string; schemaDescription?: string },
 ): Promise<AIObjectResult<T>> {
-  const { value, ...meta } = await withFailover(call, async ({ model }) => {
+  const { value, ...meta } = await withFailover(call, 45_000, async ({ model }, timeoutMs) => {
     const result = await generateText({
       model,
       ...input(call),
       system: call.system,
       temperature: call.temperature ?? 0.2,
       maxOutputTokens: call.maxOutputTokens ?? 4000,
-      maxRetries: 1,
-      timeout: call.timeoutMs ?? 45_000,
+      maxRetries: 0,
+      timeout: timeoutMs,
       abortSignal: call.abortSignal,
       providerOptions,
       output: Output.object({
@@ -239,8 +276,15 @@ export interface StreamCall<TOOLS extends ToolSet> extends BaseCall {
   messages: ModelMessage[];
   tools?: TOOLS;
   stopWhen?: StopCondition<TOOLS> | StopCondition<TOOLS>[];
-  /** No content by then → abandon this model and try the next. */
+  /** No visible content by then → abandon this model and try the next. */
   firstChunkMs?: number;
+  /**
+   * Tools that run on the server without the user seeing anything (lookups).
+   * A call to one does not commit the reply to this model — only text or a
+   * visible proposal does — so a model that looks something up and then
+   * produces nothing can still be swapped out.
+   */
+  silentTools?: string[];
   /** Called once when the stream ends, successfully or not. */
   onSettled?: (info: StreamSettled) => void;
 }
@@ -258,7 +302,16 @@ export interface OpenedStream<TOOLS extends ToolSet> {
   model: string;
 }
 
-const CONTENT_PARTS = new Set(['text-delta', 'reasoning-delta', 'tool-call', 'tool-input-start']);
+/**
+ * Parts the user will see. Reasoning is deliberately not one: a model can
+ * think at length and then produce nothing, and committing to it on its
+ * thoughts would leave the user with an empty reply and no Retry.
+ */
+function isVisible<TOOLS extends ToolSet>(part: TextStreamPart<TOOLS>, silentTools: string[]) {
+  if (part.type === 'text-delta') return part.text.trim().length > 0;
+  if (part.type === 'tool-input-start' || part.type === 'tool-call') return !silentTools.includes(part.toolName);
+  return false;
+}
 
 const TIMED_OUT = Symbol('timed out');
 
@@ -286,11 +339,14 @@ async function readWithin<T>(reader: ReadableStreamDefaultReader<T>, ms: number)
  */
 export async function openStream<TOOLS extends ToolSet>(call: StreamCall<TOOLS>): Promise<OpenedStream<TOOLS>> {
   const failures: Failure[] = [];
+  const deadline = deadlineOf(call);
+  const silentTools = call.silentTools ?? [];
 
   for (const entry of await chainFor(call)) {
     if (call.abortSignal?.aborted) break;
     const started = performance.now();
-    const firstChunkMs = call.firstChunkMs ?? 12_000;
+    if (deadline - performance.now() < MIN_ATTEMPT_MS) break;
+    const firstChunkMs = attemptBudget(call.firstChunkMs ?? 12_000, deadline);
 
     // Our own controller, so a model that is abandoned here is also cancelled
     // upstream, while the caller's signal (Stop, navigation) still applies.
@@ -331,7 +387,7 @@ export async function openStream<TOOLS extends ToolSet>(call: StreamCall<TOOLS>)
         if (value.type === 'abort') throw new Error(`timeout: aborted before first content ${value.reason ?? ''}`.trim());
         if (value.type === 'finish') throw new EmptyResponseError();
         buffered.push(value);
-        if (CONTENT_PARTS.has(value.type)) break;
+        if (isVisible(value, silentTools)) break;
       }
     } catch (error) {
       call.abortSignal?.removeEventListener('abort', onCallerAbort);
@@ -389,6 +445,16 @@ function replay<TOOLS extends ToolSet>(
     else if (part.type === 'abort') failed ??= new Error('timeout: stream aborted');
   };
 
+  /**
+   * An abort the caller did not ask for is the SDK's stall/total timeout
+   * firing. Passed through as 'abort', the reply would simply end and look
+   * complete; as an error the client shows "cut off" with a Retry button.
+   */
+  const surface = (part: TextStreamPart<TOOLS>): TextStreamPart<TOOLS> =>
+    part.type === 'abort' && !call.abortSignal?.aborted
+      ? { type: 'error', error: new Error('timeout: the reply stalled and was cut off') }
+      : part;
+
   return new ReadableStream<TextStreamPart<TOOLS>>({
     start(controller) {
       for (const part of buffered) {
@@ -405,7 +471,7 @@ function replay<TOOLS extends ToolSet>(
           return;
         }
         track(value);
-        controller.enqueue(value);
+        controller.enqueue(surface(value));
       } catch (error) {
         failed = error;
         settle();

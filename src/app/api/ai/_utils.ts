@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { checkRateLimit, refundRateLimit, type RateLimitConfig } from '@/lib/utils/rate-limit';
-import { aiFailure } from '@/lib/ai/run';
+import { aiFailure, AIUnavailableError } from '@/lib/ai/run';
 import { describeStoredAction, type StoredAction } from '@/lib/ai/coachActions';
 import type { CoachHistoryTurn, CoachStats } from '@/lib/ai/prompts';
 import type { PerGoalRollup, SummaryTaskLine } from '@/lib/ai/summary';
@@ -130,6 +130,9 @@ export async function loadContext(
   }
 }
 
+/** Same as the limit on a new message. */
+const HISTORY_TURN_CHARS = 4000;
+
 /** Prior turns, oldest first, so the model can follow the thread. */
 export async function loadHistory(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -150,9 +153,11 @@ export async function loadHistory(
       .map(({ role, content, context }) => {
         // The model should know what it proposed last time and what the user
         // decided, or it will keep re-proposing things that were declined.
-        const actions = Array.isArray(context?.actions) ? context.actions : [];
+        const actions = Array.isArray(context?.actions) ? context.actions.slice(0, 3) : [];
         const notes = actions.map(describeStoredAction).join('\n');
-        return { role, content: notes ? `${content}\n${notes}`.trim() : content };
+        // Rows are user-writable and replayed every turn: bound each one.
+        const body = (content ?? '').slice(0, HISTORY_TURN_CHARS);
+        return { role, content: notes ? `${body}\n${notes}`.trim() : body };
       });
   } catch {
     return [];
@@ -194,6 +199,19 @@ export function consistencyPct(tasks: Task[]) {
   if (!tasks.length) return 0;
   const completed = tasks.filter((task) => task.status === 'completed').length;
   return Math.round((completed / tasks.length) * 100);
+}
+
+/**
+ * Whether a failed AI request should be given back to the user's allowance.
+ * Only failures on our side qualify: not a request the caller abandoned, and
+ * not one every model rejected for its content (it would fail again).
+ */
+export function shouldRefund(error: unknown, signal?: AbortSignal) {
+  if (signal?.aborted) return false;
+  if (error instanceof AIUnavailableError && error.failures.length > 0) {
+    return !error.failures.every((failure) => failure.errorClass === 'bad_output' || failure.errorClass === 'bad_request');
+  }
+  return true;
 }
 
 /** Maps an AI failure onto 503 (provider side) or 500, with a message safe to show. */

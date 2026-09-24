@@ -54,19 +54,36 @@ export function messageActions(message: CoachUIMessage): StoredAction[] {
 }
 
 /**
- * The transport surfaces a failed response as an Error whose message is the
- * response body. Our routes answer with {"error": "..."}; show that sentence,
- * not the JSON around it.
+ * One sentence for the error banner. The transport surfaces a failed response
+ * as an Error whose message is the response body (with its status on
+ * `statusCode`); a reply cut off mid-stream arrives with the server's own
+ * sentence. Raw platform pages, JSON and stack text never reach the user.
  */
+function parseBody(text: string): { error?: unknown; retryAfter?: unknown } | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return parsed && typeof parsed === 'object' ? (parsed as { error?: unknown; retryAfter?: unknown }) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function readableError(error: Error | undefined): string | null {
   if (!error) return null;
-  try {
-    const parsed = JSON.parse(error.message) as { error?: unknown };
-    if (typeof parsed.error === 'string') return parsed.error;
-  } catch {
-    // Not JSON — fall through.
+  const status = (error as { statusCode?: unknown }).statusCode;
+  const body = parseBody(error.message);
+
+  if (status === 429) {
+    const seconds = Number(body?.retryAfter);
+    return seconds > 0
+      ? `You've reached the limit for now. Try again in about ${Math.max(1, Math.ceil(seconds / 60))} min.`
+      : "You've reached the limit for now. Try again a little later.";
   }
-  if (/failed to fetch|networkerror|load failed|network/i.test(error.message)) {
+  if (body && typeof body.error === 'string') return body.error;
+  if (typeof status === 'number') {
+    return status >= 500 ? 'The coach hit a server problem. Tap Retry.' : 'The coach could not answer that. Tap Retry.';
+  }
+  if (/failed to fetch|networkerror|load failed/i.test(error.message)) {
     return 'You seem to be offline. Check your connection, then tap Retry.';
   }
   return error.message || 'The coach could not answer. Tap Retry.';
@@ -98,7 +115,13 @@ export function useCoach() {
     [],
   );
 
-  const chat = useChat<CoachUIMessage>({ transport, experimental_throttle: 50 });
+  const chat = useChat<CoachUIMessage>({
+    transport,
+    experimental_throttle: 50,
+    // UUIDs, so the server can store the question under the same id and a
+    // later history load recognises it instead of showing it twice.
+    generateId: () => crypto.randomUUID(),
+  });
   const { setMessages, stop, sendMessage, regenerate } = chat;
 
   // Leaving the page must not leave a reply streaming into nowhere.

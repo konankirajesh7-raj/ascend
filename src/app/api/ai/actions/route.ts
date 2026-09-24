@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { executeAction, isActionName, type StoredAction } from '@/lib/ai/coachActions';
+import { executeAction, isActionName, verifyAction, type SignedAction, type StoredAction } from '@/lib/ai/coachActions';
 import { getLocalTime } from '@/lib/notifications/time';
-import type { RateLimitConfig } from '@/lib/utils/rate-limit';
+import { RATE_LIMITS, type RateLimitConfig } from '@/lib/utils/rate-limit';
 import { authenticatedRequest, rateLimit } from '../_utils';
 
 // Plan generation for createGoal can take a while.
@@ -19,8 +19,9 @@ const bodySchema = z.object({
 /**
  * Runs (or declines) a write the coach proposed. The action and its input are
  * read from the stored reply, never from this request — the browser only says
- * which card was tapped — so a tampered client cannot run an action the coach
- * never proposed. A second tap on the same card returns the first outcome.
+ * which card was tapped — and the stored proposal must carry the chat route's
+ * signature, so an edited or invented proposal is refused. A second tap on the
+ * same card returns the first outcome.
  */
 export async function POST(request: Request) {
   try {
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
     // Claimed atomically in Postgres: a second tap, or a second tab, gets the
     // existing outcome instead of running the action again. The reply row is
     // written when the stream ends, so a very fast tap may need to wait for it.
-    type Claimed = StoredAction & { claimed: boolean };
+    type Claimed = SignedAction & { claimed: boolean };
     let claimed: Claimed | null = null;
     for (let attempt = 0; attempt < 4 && !claimed; attempt += 1) {
       if (attempt) await new Promise((resolve) => setTimeout(resolve, 500));
@@ -71,7 +72,10 @@ export async function POST(request: Request) {
     }
 
     let outcome: Pick<StoredAction, 'status' | 'summary' | 'href'>;
-    if (decision === 'decline') {
+    if (!verifyAction(messageId, claimed)) {
+      console.warn('[coach-actions] refused an unsigned or altered proposal', { messageId, toolCallId });
+      outcome = { status: 'failed', summary: 'This suggestion could not be verified, so nothing was changed.' };
+    } else if (decision === 'decline') {
       outcome = { status: 'declined' };
     } else {
       try {
@@ -81,7 +85,11 @@ export async function POST(request: Request) {
           .eq('id', user.id)
           .maybeSingle();
         const today = getLocalTime(new Date(), (profile?.timezone as string | null) ?? 'UTC').date;
-        const result = await executeAction(supabase, user.id, today, claimed.name, claimed.input);
+        // A plan is an AI call on shared keys: it counts against the same
+        // hourly allowance as the "Generate with AI" button.
+        const wantsPlan = claimed.name === 'createGoal' && (claimed.input as { with_plan?: unknown })?.with_plan === true;
+        const allowPlan = wantsPlan ? !rateLimit(user.id, 'plan', RATE_LIMITS.aiPlanGeneration).blocked : true;
+        const result = await executeAction(supabase, user.id, today, claimed.name, claimed.input, { allowPlan });
         outcome = result.ok
           ? { status: 'done', summary: result.summary, href: result.href }
           : { status: 'failed', summary: result.error };

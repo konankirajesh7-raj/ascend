@@ -69,6 +69,7 @@ export function coachChat(
     system: COACH_SYSTEM_PROMPT,
     prompt: buildCoachPrompt(message, context),
     timeoutMs: 20_000,
+    deadlineMs: 40_000,
   });
 }
 
@@ -133,10 +134,12 @@ export async function phraseSkipPattern(
   try {
     const result = await aiText({
       feature: 'coach.pattern',
+      countFailures: false,
       prefer: 'fast',
       system: COACH_SYSTEM_PROMPT,
       prompt: `Rewrite this detected pattern as one sentence of coach feedback in a ${tone} tone. Keep the number and the specifics. No greeting, no advice list, 30 words maximum.\nPattern: ${pattern.message}`,
       timeoutMs: 2_500,
+      deadlineMs: 4_000,
       maxOutputTokens: 300,
       temperature: 0.3,
     });
@@ -159,10 +162,12 @@ export async function skipFollowUpQuestion(
   try {
     const result = await aiText({
       feature: 'coach.skip_followup',
+      countFailures: false,
       prefer: 'fast',
       system: COACH_SYSTEM_PROMPT,
       prompt: `The user just skipped "${task.title}" (${when}, ${task.duration_minutes} min). Detected pattern: ${pattern.message}\n\nAsk ONE short question, in a ${tone} tone, that helps work out whether the schedule is wrong or the task itself is wrong. It must be answerable with yes or no. Return only the question.`,
       timeoutMs: 5_000,
+      deadlineMs: 7_000,
       maxOutputTokens: 300,
       temperature: 0.4,
     });
@@ -189,5 +194,6 @@ export function suggestAdjustment(
     schema: adjustmentProposalSchema,
     schemaName: 'schedule_adjustment',
     timeoutMs: 30_000,
+    deadlineMs: 45_000,
   });
 }

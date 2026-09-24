@@ -10,11 +10,19 @@ import {
 } from 'ai';
 import { z } from 'zod';
 import { buildCoachSystem } from '@/lib/ai/coach';
-import { coachTools, isActionName, type StoredAction } from '@/lib/ai/coachActions';
+import { coachTools, isActionName, signAction, type StoredAction } from '@/lib/ai/coachActions';
 import { aiFailure, openStream, type StreamSettled } from '@/lib/ai/run';
 import { getLocalTime } from '@/lib/notifications/time';
 import { RATE_LIMITS } from '@/lib/utils/rate-limit';
-import { authenticatedRequest, bounded, loadContext, loadHistory, rateLimit, type AIContext } from '../_utils';
+import {
+  authenticatedRequest,
+  bounded,
+  loadContext,
+  loadHistory,
+  rateLimit,
+  shouldRefund,
+  type AIContext,
+} from '../_utils';
 
 // Generous ceiling: the reply itself is capped at 90s inside openStream.
 export const maxDuration = 120;
@@ -40,6 +48,11 @@ function textOf(message: UIMessage) {
     .trim();
 }
 
+/** The prompt asks for at most three; anything beyond that is not stored. */
+const MAX_ACTIONS_PER_REPLY = 3;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Write proposals in this reply, stored so the confirm cards survive a reload. */
 function proposedActions(message: UIMessage): StoredAction[] {
   const actions: StoredAction[] = [];
@@ -49,7 +62,7 @@ function proposedActions(message: UIMessage): StoredAction[] {
     if (!isActionName(name) || part.state !== 'input-available') continue;
     actions.push({ toolCallId: part.toolCallId, name, input: part.input, status: 'proposed' });
   }
-  return actions;
+  return actions.slice(0, MAX_ACTIONS_PER_REPLY);
 }
 
 export async function POST(request: Request) {
@@ -80,17 +93,29 @@ export async function POST(request: Request) {
       bounded(loadHistory(supabase, user.id, HISTORY_TURNS), 3_000, []),
     ]);
 
-    // A retry answers the same question again: drop the old attempt (and the
-    // question itself, re-added below) so the model does not see it twice.
+    // A retry answers the same question again — but only if that question is
+    // the one on record. A question that never reached the database (sent
+    // offline, or rate limited) is new: it is stored, and nothing is discarded.
     const history = [...stored];
+    let retrying = false;
     if (trigger === 'regenerate-message') {
+      retrying = await bounded(
+        supabase.rpc('discard_last_coach_reply', { p_question: text }).then(({ data }) => data === true),
+        3_000,
+        false,
+      );
+    }
+    if (retrying) {
+      // Drop the old attempt and the question itself (re-added below).
       while (history.length && history[history.length - 1].role !== 'user') history.pop();
       if (history.length && history[history.length - 1].content.trim() === text) history.pop();
-      await bounded(supabase.rpc('discard_last_coach_reply'), 3_000, null);
     } else {
-      // Kept short and awaited so the question survives even if the reply fails.
+      // Awaited (briefly) so the question survives even if the reply fails.
+      // The client's id is reused so the chat can match the stored row.
+      const messageId = parsed.data.messageId;
       await bounded(
         supabase.from('coach_messages').insert({
+          ...(messageId && UUID.test(messageId) ? { id: messageId } : {}),
           user_id: user.id,
           role: 'user',
           content: text,
@@ -126,13 +151,16 @@ export async function POST(request: Request) {
         tools: coachTools(supabase, user.id),
         // Room for a lookup (findTasks) before the answer; proposals end the turn.
         stopWhen: isStepCount(4),
+        silentTools: ['findTasks'],
+        // Probing the whole chain must finish well inside maxDuration.
+        deadlineMs: 50_000,
         abortSignal: request.signal,
         onSettled: (info) => {
           settled = info;
         },
       });
     } catch (error) {
-      limit.refund();
+      if (shouldRefund(error, request.signal)) limit.refund();
       const failure = aiFailure(error);
       return NextResponse.json({ error: failure.message }, { status: failure.status });
     }
@@ -155,23 +183,31 @@ export async function POST(request: Request) {
       },
       onEnd: async ({ responseMessage, isAborted }) => {
         const reply = textOf(responseMessage);
-        const actions = proposedActions(responseMessage);
+        const actions = proposedActions(responseMessage).map((action) => signAction(replyId, action));
         if (!reply && !actions.length) return;
         const info = settled as StreamSettled | null;
-        const { error } = await supabase.from('coach_messages').insert({
-          id: replyId,
-          user_id: user.id,
-          role: 'assistant',
-          content: reply,
-          context: {
-            provider: opened.provider,
-            model: opened.model,
-            usage: info?.usage ?? null,
-            partial: isAborted || info?.ok === false,
-            actions,
-          },
-        });
-        if (error) console.error('[coach] could not save reply:', error.message);
+        // Bounded: the stream does not close until this settles, and a slow
+        // database must not leave the chat showing Stop after the reply ended.
+        const saveError = await bounded(
+          supabase.from('coach_messages').insert({
+            id: replyId,
+            user_id: user.id,
+            role: 'assistant',
+            content: reply,
+            context: {
+              provider: opened.provider,
+              model: opened.model,
+              usage: info?.usage ?? null,
+              // A reply cut off before the model finished (Stop, a dropped
+              // connection) never settles as ok — don't replay it as complete.
+              partial: isAborted || info?.ok !== true,
+              actions,
+            },
+          }).then(({ error }) => error?.message ?? null),
+          5_000,
+          'timed out after 5s',
+        );
+        if (saveError) console.error('[coach] could not save reply:', saveError);
       },
     });
 

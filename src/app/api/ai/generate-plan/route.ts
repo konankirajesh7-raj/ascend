@@ -4,7 +4,7 @@ import { generatePlan } from '@/lib/ai/plan';
 import { aiFailure } from '@/lib/ai/run';
 import { getLocalTime } from '@/lib/notifications/time';
 import { RATE_LIMITS } from '@/lib/utils/rate-limit';
-import { authenticatedRequest, rateLimit } from '../_utils';
+import { authenticatedRequest, rateLimit, shouldRefund } from '../_utils';
 
 export const maxDuration = 60;
 
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
         { headers: limit.headers },
       );
     } catch (error) {
-      limit.refund();
+      if (shouldRefund(error, request.signal)) limit.refund();
       const failure = aiFailure(error);
       return NextResponse.json({ error: failure.message }, { status: failure.status });
     }

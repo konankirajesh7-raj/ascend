@@ -11,6 +11,7 @@ import {
   rateLimit,
   rollupGoals,
   toTaskLines,
+  shouldRefund,
 } from '../_utils';
 
 export async function POST() {
@@ -83,7 +84,7 @@ export async function POST() {
         { headers: limit.headers },
       );
     } catch (error) {
-      limit.refund();
+      if (shouldRefund(error)) limit.refund();
       return aiErrorResponse(error);
     }
   } catch (error) {

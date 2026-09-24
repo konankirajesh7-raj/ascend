@@ -26,6 +26,8 @@ export function classifyError(error: unknown): string {
   if (status === 404 || /not found|no longer (available|supported)|decommissioned/i.test(text)) return 'model_gone';
   if (status === 429 || /rate limit|quota|resource.?exhausted/i.test(text)) return 'rate_limited';
   if (/timeout|timed out|aborted/i.test(text)) return 'timeout';
+  // Rejected for its own content (too long, malformed) — not a provider outage.
+  if (status === 400 || status === 413 || status === 422 || /too large|context length|maximum context/i.test(text)) return 'bad_request';
   if (/bad_output|NoObjectGenerated|NoOutputGenerated|TypeValidation|JSONParse|schema/i.test(text)) return 'bad_output';
   if (status && status >= 500) return 'provider_down';
   if (/fetch failed|ECONN|ENOTFOUND|network/i.test(text)) return 'network';

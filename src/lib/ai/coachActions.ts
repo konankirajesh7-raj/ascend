@@ -1,12 +1,13 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { tool } from 'ai';
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normaliseTime } from './adjustment';
-import { clampDate, generatePlan } from './plan';
-import type { CoachActionName, StoredAction } from './actionTypes';
+import { generatePlan } from './plan';
+import { parseClock, parseIsoDate, type CoachActionName, type SignedAction, type StoredAction } from './actionTypes';
 
 export { ACTION_NAMES, isActionName } from './actionTypes';
-export type { ActionStatus, CoachActionName, StoredAction } from './actionTypes';
+export type { ActionStatus, CoachActionName, SignedAction, StoredAction } from './actionTypes';
 
 /**
  * What the coach may *do*, as opposed to say. Every write is a proposal: the
@@ -122,16 +123,21 @@ const EVERYDAY_GOAL = 'Everyday tasks';
 /**
  * Tasks must belong to a goal. One-off tasks with no goal ("return library
  * book") go under a single per-user "Everyday tasks" goal, made on first use.
+ * A partial unique index (migration 011) keeps it single when several cards
+ * are confirmed at once: the loser of the race re-reads the winner's row.
  */
 async function everydayGoalId(db: Db, userId: string): Promise<string> {
-  const { data: existing } = await db
-    .from('goals')
-    .select('id')
-    .eq('user_id', userId)
-    .eq('title', EVERYDAY_GOAL)
-    .in('status', ['active', 'paused'])
-    .limit(1)
-    .maybeSingle();
+  const find = () =>
+    db
+      .from('goals')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('title', EVERYDAY_GOAL)
+      .in('status', ['active', 'paused'])
+      .limit(1)
+      .maybeSingle();
+
+  const { data: existing } = await find();
   if (existing?.id) return existing.id as string;
 
   const { data, error } = await db
@@ -148,8 +154,13 @@ async function everydayGoalId(db: Db, userId: string): Promise<string> {
     })
     .select('id')
     .single();
-  if (error || !data) throw new Error('Could not create the Everyday tasks goal.');
-  return data.id as string;
+  if (data?.id) return data.id as string;
+
+  if (error?.code === '23505') {
+    const { data: winner } = await find();
+    if (winner?.id) return winner.id as string;
+  }
+  throw new Error('Could not create the Everyday tasks goal.');
 }
 
 function friendlyDate(date: string, today: string) {
@@ -160,7 +171,29 @@ function friendlyDate(date: string, today: string) {
 
 const clampDuration = (minutes: number) => Math.min(480, Math.max(5, Math.round(minutes) || 30));
 
+/**
+ * What the card showed is what gets saved — or nothing is. An unreadable
+ * time or a past date fails the action with a reason instead of being quietly
+ * changed (a task confirmed for "7 PM" must not be saved with no time).
+ */
+function checkWhen(
+  date: string | null,
+  time: string | null,
+  today: string,
+): { error: string } | { day: string | null; clock: string | null } {
+  const day = date === null ? null : parseIsoDate(date);
+  if (date !== null && !day) return { error: 'The suggested date was not a real date, so nothing was changed.' };
+  if (day && day < today) return { error: 'The suggested date has already passed, so nothing was changed.' };
+  const clock = time === null ? null : parseClock(time);
+  if (time !== null && !clock) return { error: 'The suggested time was unclear, so nothing was changed.' };
+  return { day, clock };
+}
+
 async function runCreateTask(db: Db, userId: string, today: string, input: z.infer<typeof createTaskInput>): Promise<ActionResult> {
+  const when = checkWhen(input.date, input.time, today);
+  if ('error' in when) return { ok: false, error: when.error };
+  const date = when.day ?? today;
+
   let goalId: string;
   if (input.goal_id) {
     const { data } = await db
@@ -175,16 +208,15 @@ async function runCreateTask(db: Db, userId: string, today: string, input: z.inf
     goalId = await everydayGoalId(db, userId);
   }
 
-  const date = clampDate(input.date, today, null);
-  const time = normaliseTime(input.time);
+  const title = input.title.trim();
   const { data, error } = await db
     .from('tasks')
     .insert({
       user_id: userId,
       goal_id: goalId,
-      title: input.title.trim().slice(0, 120),
+      title,
       scheduled_date: date,
-      scheduled_time: time,
+      scheduled_time: when.clock,
       duration_minutes: clampDuration(input.duration_minutes),
       recurrence: input.recurrence,
       status: 'pending',
@@ -196,10 +228,12 @@ async function runCreateTask(db: Db, userId: string, today: string, input: z.inf
 
   return {
     ok: true,
-    summary: `Added “${input.title.trim()}” for ${friendlyDate(date, today)}${time ? ` at ${time}` : ''}.`,
+    summary: `Added “${title}” for ${friendlyDate(date, today)}${when.clock ? ` at ${when.clock}` : ''}.`,
     href: `/goals/${goalId}`,
   };
 }
+
+const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 async function runRescheduleTask(db: Db, userId: string, today: string, input: z.infer<typeof rescheduleTaskInput>): Promise<ActionResult> {
   const { data: task } = await db
@@ -209,11 +243,19 @@ async function runRescheduleTask(db: Db, userId: string, today: string, input: z
     .eq('user_id', userId)
     .maybeSingle();
   if (!task) return { ok: false, error: 'That task no longer exists.' };
+  // The card showed the model's title; the move goes by id. If they disagree
+  // the model pointed at the wrong row, and moving it would move a task the
+  // user never agreed to touch.
+  if (!sameTitle(task.title as string, input.task_title)) {
+    return { ok: false, error: `The suggestion pointed at “${task.title}”, not “${input.task_title}”, so nothing was moved.` };
+  }
   if (task.status !== 'pending') return { ok: false, error: 'Only tasks that are still pending can be moved.' };
+  if (!input.date && !input.time) return { ok: false, error: 'The suggestion did not include a new date or time.' };
 
-  const date = input.date ? clampDate(input.date, today, null) : (task.scheduled_date as string);
-  const time = input.time ? normaliseTime(input.time) : normaliseTime(task.scheduled_time as string | null);
-  if (input.time && !time) return { ok: false, error: 'The new time was not a valid time of day.' };
+  const when = checkWhen(input.date, input.time, today);
+  if ('error' in when) return { ok: false, error: when.error };
+  const date = when.day ?? (task.scheduled_date as string);
+  const time = when.clock ?? normaliseTime(task.scheduled_time as string | null);
 
   const { error } = await db
     .from('tasks')
@@ -240,17 +282,45 @@ const CATEGORY_COLOURS: Record<(typeof CATEGORIES)[number], string> = {
   custom: '#8B5CF6',
 };
 
-async function runCreateGoal(db: Db, userId: string, today: string, input: z.infer<typeof createGoalInput>): Promise<ActionResult> {
-  const target =
-    input.target_date && /^\d{4}-\d{2}-\d{2}$/.test(input.target_date) && input.target_date >= today
-      ? input.target_date
-      : null;
+/** Fits inside the actions route's 60s maxDuration with room for the inserts. */
+const PLAN_DEADLINE_MS = 35_000;
+
+async function runCreateGoal(
+  db: Db,
+  userId: string,
+  today: string,
+  input: z.infer<typeof createGoalInput>,
+  options: { allowPlan: boolean },
+): Promise<ActionResult> {
+  const day = input.target_date ? parseIsoDate(input.target_date) : null;
+  const target = day && day >= today ? day : null;
+  const title = input.title.trim();
+
+  // The plan is generated before anything is written. If the function is cut
+  // off while the model is thinking, nothing exists yet, so the stale-claim
+  // retry cannot leave a second, empty copy of the goal behind.
+  let plan: Awaited<ReturnType<typeof generatePlan>>['object'] | null = null;
+  let planNote = '';
+  if (input.with_plan && options.allowPlan) {
+    try {
+      plan = (
+        await generatePlan(
+          { title, description: input.description ?? undefined, target_date: target ?? undefined },
+          { today, userId, deadlineMs: PLAN_DEADLINE_MS },
+        )
+      ).object;
+    } catch {
+      planNote = ' The schedule could not be generated — add tasks from the goal page.';
+    }
+  } else if (input.with_plan) {
+    planNote = ' You have generated a lot of plans this hour, so add tasks from the goal page for now.';
+  }
 
   const { data: goal, error } = await db
     .from('goals')
     .insert({
       user_id: userId,
-      title: input.title.trim().slice(0, 200),
+      title,
       description: input.description?.trim() || null,
       category: input.category,
       color: CATEGORY_COLOURS[input.category],
@@ -258,47 +328,50 @@ async function runCreateGoal(db: Db, userId: string, today: string, input: z.inf
       target_date: target,
       status: 'active',
       progress_pct: 0,
+      ai_generated_plan: plan,
     })
     .select('id')
     .single();
   if (error || !goal) return { ok: false, error: 'The goal could not be saved.' };
-
   const href = `/goals/${goal.id}`;
-  if (!input.with_plan) return { ok: true, summary: `Created the goal “${input.title.trim()}”.`, href };
 
-  try {
-    const plan = await generatePlan(
-      { title: input.title, description: input.description ?? undefined, target_date: target ?? undefined },
-      { today, userId },
-    );
-    const { error: taskError } = await db.from('tasks').insert(
-      plan.object.tasks.map((task) => ({
-        user_id: userId,
-        goal_id: goal.id,
-        title: task.title,
-        description: task.description,
-        scheduled_date: task.scheduled_date,
-        scheduled_time: task.scheduled_time,
-        duration_minutes: task.duration_minutes,
-        recurrence: task.recurrence,
-        status: 'pending',
-        points_earned: 0,
-      })),
-    );
-    if (taskError) throw taskError;
-    await db.from('goals').update({ ai_generated_plan: plan.object }).eq('id', goal.id).eq('user_id', userId);
-    const count = plan.object.tasks.length;
+  if (!plan) return { ok: true, summary: `Created the goal “${title}”.${planNote}`, href };
+
+  const { error: taskError } = await db.from('tasks').insert(
+    plan.tasks.map((task) => ({
+      user_id: userId,
+      goal_id: goal.id,
+      title: task.title,
+      description: task.description,
+      scheduled_date: task.scheduled_date,
+      scheduled_time: task.scheduled_time,
+      duration_minutes: task.duration_minutes,
+      recurrence: task.recurrence,
+      status: 'pending',
+      points_earned: 0,
+    })),
+  );
+  if (taskError) {
     return {
       ok: true,
-      summary: `Created “${input.title.trim()}” with ${count} starting ${count === 1 ? 'task' : 'tasks'}.`,
+      summary: `Created “${title}”. Its starting tasks could not be saved — add them from the goal page.`,
       href,
     };
-  } catch {
-    return {
-      ok: true,
-      summary: `Created “${input.title.trim()}”. The schedule could not be generated — add tasks from the goal page.`,
-      href,
-    };
+  }
+  const count = plan.tasks.length;
+  return { ok: true, summary: `Created “${title}” with ${count} starting ${count === 1 ? 'task' : 'tasks'}.`, href };
+}
+
+/** Length limits the tool schemas leave out (providers differ in what they enforce). */
+function tooLong(name: CoachActionName, input: Record<string, unknown>) {
+  const over = (value: unknown, max: number) => typeof value === 'string' && value.length > max;
+  switch (name) {
+    case 'createTask':
+      return over(input.title, 120);
+    case 'rescheduleTask':
+      return over(input.task_title, 200) || over(input.reason, 500);
+    case 'createGoal':
+      return over(input.title, 200) || over(input.description, 2000);
   }
 }
 
@@ -308,9 +381,12 @@ export async function executeAction(
   today: string,
   name: CoachActionName,
   rawInput: unknown,
+  options: { allowPlan?: boolean } = {},
 ): Promise<ActionResult> {
   const parsed = ACTION_SCHEMAS[name].safeParse(rawInput);
-  if (!parsed.success) return { ok: false, error: 'This suggestion was malformed, so nothing was changed.' };
+  if (!parsed.success || tooLong(name, parsed.data as Record<string, unknown>)) {
+    return { ok: false, error: 'This suggestion was malformed, so nothing was changed.' };
+  }
 
   switch (name) {
     case 'createTask':
@@ -318,13 +394,65 @@ export async function executeAction(
     case 'rescheduleTask':
       return runRescheduleTask(db, userId, today, parsed.data as z.infer<typeof rescheduleTaskInput>);
     case 'createGoal':
-      return runCreateGoal(db, userId, today, parsed.data as z.infer<typeof createGoalInput>);
+      return runCreateGoal(db, userId, today, parsed.data as z.infer<typeof createGoalInput>, {
+        allowPlan: options.allowPlan ?? true,
+      });
   }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Signing — proposals are tamper-evident                                      */
+/* -------------------------------------------------------------------------- */
+
+// coach_messages is writable by its owner under RLS, so a stored proposal on
+// its own proves nothing about where it came from. The chat route signs each
+// proposal it saves; /api/ai/actions refuses any it cannot verify. A user can
+// still only act on their own data — this stops forged or edited proposals
+// from spending the shared AI quota (createGoal with a plan).
+
+function signingKey() {
+  const secret = process.env.ACTION_SIGNING_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return secret ? createHmac('sha256', secret).update('ascend/coach-actions/v1').digest() : null;
+}
+
+/** Key-order independent JSON: jsonb does not preserve the order it was given. */
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record)
+      .sort()
+      .filter((key) => record[key] !== undefined)
+      .map((key) => `${JSON.stringify(key)}:${canonical(record[key])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
+function signature(key: Buffer, messageId: string, action: Pick<StoredAction, 'toolCallId' | 'name' | 'input'>) {
+  return createHmac('sha256', key)
+    .update(canonical({ messageId, toolCallId: action.toolCallId, name: action.name, input: action.input }))
+    .digest('base64url');
+}
+
+export function signAction(messageId: string, action: StoredAction): SignedAction {
+  const key = signingKey();
+  return key ? { ...action, sig: signature(key, messageId, action) } : action;
+}
+
+export function verifyAction(messageId: string, action: SignedAction): boolean {
+  const key = signingKey();
+  if (!key) return true; // nothing to verify against (local tests without secrets)
+  if (typeof action.sig !== 'string') return false;
+  const expected = Buffer.from(signature(key, messageId, action));
+  const given = Buffer.from(action.sig);
+  return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
 /** One line per action for replaying history to the model. */
 export function describeStoredAction(action: StoredAction) {
-  const input = JSON.stringify(action.input);
+  // Bounded: stored rows are user-writable, and history is replayed every turn.
+  const input = JSON.stringify(action.input ?? null).slice(0, 400);
   const outcome =
     action.status === 'done'
       ? `confirmed — ${action.summary ?? 'done'}`

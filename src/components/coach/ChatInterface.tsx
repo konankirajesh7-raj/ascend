@@ -90,7 +90,7 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
 
   return (
     <div
-      className={`flex flex-col h-[calc(100vh-6rem)] max-w-4xl mx-auto overflow-hidden rounded-3xl border border-white/10 bg-[#0A192F]/80 backdrop-blur-xl shadow-2xl ${
+      className={`flex flex-col h-[calc(100dvh-9rem)] min-h-[26rem] md:h-[calc(100dvh-6rem)] max-w-4xl mx-auto overflow-hidden rounded-3xl border border-white/10 bg-[#0A192F]/80 backdrop-blur-xl shadow-2xl ${
         className || ''
       }`}
     >

@@ -68,6 +68,7 @@ function generate(feature: string, prompt: string, userId?: string | null): Prom
     system: COACH_SYSTEM_PROMPT,
     prompt,
     timeoutMs: 30_000,
+    deadlineMs: 50_000,
     maxOutputTokens: 1600,
   });
 }

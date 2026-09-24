@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { aiObject } from './run';
 import { normaliseTime } from './adjustment';
 import { calendarLines } from './prompts';
+import { parseIsoDate } from './actionTypes';
 
 /**
  * Goal → starting schedule. The model's output is schema-checked, then every
@@ -53,12 +54,10 @@ ${goal.description ? `Details: ${goal.description}` : ''}`;
 }
 
 export function clampDate(value: string, today: string, latest: string | null) {
-  const match = value.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  let date = today;
-  if (match) {
-    const candidate = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
-    if (!Number.isNaN(Date.parse(`${candidate}T00:00:00Z`))) date = candidate;
-  }
+  // Only real calendar dates: Date.parse accepts 2026-09-31 (rolling it into
+  // October), but Postgres rejects it and the whole plan insert would fail.
+  const prefix = value.trim().match(/^\d{4}-\d{1,2}-\d{1,2}/)?.[0];
+  let date = parseIsoDate(prefix ?? '') ?? today;
   if (date < today) date = today;
   if (latest && date > latest) date = latest < today ? today : latest;
   return date;
@@ -89,7 +88,7 @@ export function normalisePlan(plan: GeneratedPlan, today: string, targetDate?: s
 
 export async function generatePlan(
   goal: PlanRequest,
-  options: { today: string; userId?: string | null },
+  options: { today: string; userId?: string | null; deadlineMs?: number },
 ) {
   const result = await aiObject({
     feature: 'plan.generate',
@@ -98,6 +97,7 @@ export async function generatePlan(
     schema: planSchema,
     schemaName: 'goal_plan',
     timeoutMs: 30_000,
+    deadlineMs: options.deadlineMs ?? 50_000,
   });
   const plan = normalisePlan(result.object, options.today, goal.target_date);
   if (!plan.tasks.length) {
