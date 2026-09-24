@@ -7,6 +7,7 @@ const COMPLETE_BUTTON = 'button[aria-label="Complete task"]';
 const SKIP_BUTTON = 'button[aria-label="Skip task"]';
 
 const SHORTCUTS: Array<[string, string]> = [
+  ['Ctrl K', 'Add tasks by typing, voice or photo'],
   ['J', 'Move to the next task'],
   ['K', 'Move to the previous task'],
   ['Enter', 'Complete the focused task'],

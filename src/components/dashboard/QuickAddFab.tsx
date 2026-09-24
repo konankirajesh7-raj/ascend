@@ -1,6 +1,7 @@
 'use client';
 
 import { Plus } from 'lucide-react';
+import { useCaptureStore } from '@/stores/captureStore';
 
 /**
  * The FAB and the add form live in different subtrees, so the button asks for
@@ -21,17 +22,12 @@ export function onQuickAdd(handler: () => void): () => void {
 }
 
 export function QuickAddFab() {
+  const showCapture = useCaptureStore((state) => state.show);
   return (
     <button
       type="button"
-      aria-label="Add a routine to today"
-      onClick={() => {
-        requestQuickAdd();
-        document.getElementById('today-tasks')?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        });
-      }}
+      aria-label="Add tasks by typing, voice or photo"
+      onClick={() => showCapture('type')}
       className="fixed bottom-24 right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#6C63FF] text-white shadow-lg shadow-[#6C63FF]/40 transition-all hover:scale-105 hover:bg-[#5B54E6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6C63FF] md:bottom-8"
     >
       <Plus size={24} />

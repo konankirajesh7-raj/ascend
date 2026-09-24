@@ -3,12 +3,14 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import { User, Plus, LogOut, Settings as SettingsIcon, ChevronDown, GraduationCap } from 'lucide-react';
+import { User, Plus, LogOut, Settings as SettingsIcon, ChevronDown, GraduationCap, Sparkles } from 'lucide-react';
+import { useCaptureStore } from '@/stores/captureStore';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import { useUser } from '@/lib/hooks/useUser';
 
 export default function Navbar() {
   const { user, profile, signOut } = useUser();
+  const showCapture = useCaptureStore((state) => state.show);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -47,6 +49,18 @@ export default function Navbar() {
       </div>
 
       <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => showCapture('type')}
+          aria-keyshortcuts="Control+K"
+          aria-label="Add tasks by typing, voice or photo"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#64FFDA]/40 bg-[#64FFDA]/10 px-3 text-xs font-semibold text-[#64FFDA] transition-all hover:bg-[#64FFDA]/20"
+        >
+          <Sparkles size={14} />
+          <span className="hidden sm:inline">Add tasks</span>
+          <kbd className="hidden rounded border border-[#64FFDA]/30 px-1 font-sans text-[10px] text-[#64FFDA]/70 lg:inline">Ctrl K</kbd>
+        </button>
+
         <Link
           href="/goals/new"
           className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary/20 border border-primary/40 px-3 text-xs font-semibold text-primary hover:bg-primary/30 transition-all"

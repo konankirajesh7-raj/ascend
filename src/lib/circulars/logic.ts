@@ -520,12 +520,33 @@ function preferEvening(gaps: [number, number][]): [number, number][] {
 }
 
 /**
+ * The first free start time for `minutes` of work on `day` (evenings first),
+ * finishing by `before` (minutes of the day) when given, or null.
+ */
+export function findSlot(
+  day: string,
+  minutes: number,
+  routine: Pick<RoutineBlockDraft, 'weekday' | 'start_time' | 'end_time'>[],
+  busy: Busy[],
+  options: { notBefore?: number; before?: number | null } = {},
+): string | null {
+  for (const [start, end] of preferEvening(gapsOn(day, routine, busy, options.notBefore ?? 0))) {
+    const limit = options.before == null ? end : Math.min(end, options.before);
+    const begin = Math.ceil(start / 5) * 5;
+    if (limit - begin >= minutes) return fromMinutes(begin);
+  }
+  return null;
+}
+
+/**
  * Places each task in the first free gap that fits (evenings first), inside a window that
- * opens a few days before the deadline (earlier for urgent items) and closes
- * a buffer day before it. Earliest deadlines are placed first; placed tasks
- * block the time for the next ones. Events keep their own date and time.
- * When nothing fits, the task lands on its last possible day, untimed, and
- * is flagged "tight" so the student sees it.
+ * opens a few days before the deadline (earlier for urgent items) and
+ * preferably closes a buffer day before it; only when that is full does work
+ * spill onto the deadline day itself (finishing before the stated time).
+ * Earliest deadlines are placed first; placed tasks block the time for the
+ * next ones. Events keep their own date and time. When nothing fits, the task
+ * lands on its last buffered day, untimed, and is flagged "tight" so the
+ * student sees it.
  */
 export function scheduleItems(
   items: Pick<ReviewItem, 'key' | 'kind' | 'title' | 'due_date' | 'due_time' | 'priority' | 'minutes'>[],
@@ -558,26 +579,27 @@ export function scheduleItems(
     const last = due === null ? addDays(today, 3) : overdue ? today : addDays(due, -BUFFER_DAYS[item.priority]) < today ? due : addDays(due, -BUFFER_DAYS[item.priority]);
     const first = due === null ? today : [today, addDays(due, -LEAD_DAYS[item.priority])].sort().at(-1)!;
 
+    // The buffer is a preference: if the days before it are full, the
+    // deadline day itself (before the stated time) still beats "no slot".
+    const lastResort = due !== null && !overdue && due > last ? due : last;
+
     let placed: Placement | null = null;
-    for (let day = first; day <= last && !placed; day = addDays(day, 1)) {
+    for (let day = first; day <= lastResort && !placed; day = addDays(day, 1)) {
       // Today, only time that has not passed yet (with 30 minutes to get going).
       const notBefore = day === today ? nowMinutes + 30 : 0;
-      for (const [start, end] of preferEvening(gapsOn(day, routine, busy, notBefore))) {
-        // On the deadline day itself, finish before the stated time.
-        const limit = day === due && item.due_time ? Math.min(end, toMinutes(item.due_time)!) : end;
-        const begin = Math.ceil(start / 5) * 5;
-        if (limit - begin >= item.minutes) {
-          const time = fromMinutes(begin);
-          busy.push({ date: day, start: time, end: fromMinutes(begin + item.minutes) });
-          placed = {
-            key: item.key,
-            scheduled_date: day,
-            scheduled_time: time,
-            tight: false,
-            note: due ? `In free time, ${Math.max(0, daysBetween(day, due))} day(s) before the deadline.` : 'In your next free slot.',
-          };
-          break;
-        }
+      // On the deadline day itself, finish before the stated time.
+      const before = day === due && item.due_time ? toMinutes(item.due_time) : null;
+      const time = findSlot(day, item.minutes, routine, busy, { notBefore, before });
+      if (time) {
+        busy.push({ date: day, start: time, end: fromMinutes(toMinutes(time)! + item.minutes) });
+        const lead = due ? Math.max(0, daysBetween(day, due)) : 0;
+        placed = {
+          key: item.key,
+          scheduled_date: day,
+          scheduled_time: time,
+          tight: false,
+          note: !due ? 'In your next free slot.' : lead === 0 ? 'On the deadline day, before it is due.' : `In free time, ${lead} day(s) before the deadline.`,
+        };
       }
     }
 
