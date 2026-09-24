@@ -22,7 +22,7 @@ export interface BadgeDefinition {
   /** Plain-language statement of what unlocks it, shown in the detail modal. */
   criteria: string;
   icon: string;
-  category: 'streak' | 'completion' | 'consistency' | 'milestone' | 'comeback' | 'special';
+  category: 'streak' | 'completion' | 'consistency' | 'milestone' | 'comeback' | 'special' | 'notices';
   rarity: BadgeRarity;
   points_value: number;
   requirement: Record<string, unknown>;
@@ -44,6 +44,9 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   { id: 'early-bird', name: 'Early Bird', description: 'Complete a task before 7 AM', criteria: 'Complete a task before 7 AM', icon: '🐦', category: 'special', rarity: 'common', points_value: 15, requirement: { type: 'time_of_day', value: 'before_7' } },
   { id: 'consistency-king', name: 'Consistency King', description: '70%+ completion rate for 4 weeks straight', criteria: 'Hold a 70% completion rate for four weeks running', icon: '📈', category: 'consistency', rarity: 'legendary', points_value: 250, requirement: { type: 'weekly_consistency', value: 4 } },
   { id: 'the-ascended', name: 'The Ascended', description: 'Reach Level 10', criteria: 'Reach Level 10', icon: '✨', category: 'milestone', rarity: 'legendary', points_value: 500, requirement: { type: 'level', value: 10 } },
+  { id: 'deadline-slayer', name: 'Deadline Slayer', description: 'Finish 5 tasks from college notices on time', criteria: 'Complete five tasks from college notices on or before their deadlines', icon: '🗡️', category: 'notices', rarity: 'rare', points_value: 75, requirement: { type: 'circular_on_time', value: 5 } },
+  { id: 'early-filer', name: 'Early Filer', description: 'Finish a notice task 3 or more days early', criteria: 'Complete a task from a college notice at least three days before its deadline', icon: '📮', category: 'notices', rarity: 'common', points_value: 40, requirement: { type: 'circular_early', value: 3 } },
+  { id: 'paperwork-pro', name: 'Paperwork Pro', description: 'Keep 8 different documents in your vault', criteria: 'Save eight different kinds of documents in My profile → Documents', icon: '🗂️', category: 'notices', rarity: 'rare', points_value: 50, requirement: { type: 'vault_documents', value: 8 } },
 ];
 
 export const BADGE_CATEGORIES: readonly BadgeDefinition['category'][] = [
@@ -53,6 +56,7 @@ export const BADGE_CATEGORIES: readonly BadgeDefinition['category'][] = [
   'milestone',
   'comeback',
   'special',
+  'notices',
 ];
 
 export function getBadgesByCategory(category: BadgeDefinition['category']) {

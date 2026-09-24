@@ -24,6 +24,9 @@ export function classifyError(error: unknown): string {
 
   if (status === 401 || status === 403 || /api key|unauthori[sz]ed|permission/i.test(text)) return 'auth';
   if (status === 404 || /not found|no longer (available|supported)|decommissioned/i.test(text)) return 'model_gone';
+  // Groq answers an oversized request with 429 "Request too large": that is
+  // the request's fault, not the provider's, and must not trip the breaker.
+  if (/request too large|too large for model|context length|maximum context/i.test(text)) return 'bad_request';
   if (status === 429 || /rate limit|quota|resource.?exhausted/i.test(text)) return 'rate_limited';
   if (/timeout|timed out|aborted/i.test(text)) return 'timeout';
   // Rejected for its own content (too long, malformed) — not a provider outage.

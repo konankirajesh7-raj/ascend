@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { aiObject } from './run';
+import { aiObject, aiText } from './run';
 import { hhmm, toMinutes } from '@/lib/profile/routine';
 import { ROUTINE_KINDS, type RoutineBlockDraft } from '@/types/profile';
 
@@ -43,7 +43,7 @@ Rules:
 - A cell that spans several periods (a lab, "Student activities") is ONE block from the first period's start to the last period's end.
 - A lunch or break column that runs down the whole table applies to every day it spans.
 - Times are often printed with dots ("9.15", "01.00"): read them as 09:15 and 13:00.
-- Many timetables list subject codes in a table below the grid (e.g. "DVLSI" = "Digital VLSI design", with a room). Use it for full_name and location.
+- Many timetables list subject codes in a table below the grid (e.g. "DVLSI" = "Digital VLSI design", with a room). Use it for full_name and location — but only when the legend gives that exact code one name. An elective group (e.g. "DSC-E1" heading several options) or a code not in the legend gets full_name null; never borrow another row's name. Give a location only if the legend or the cell states it for that code.
 - If parts are unreadable, say so in notes rather than guessing.`;
 
 /** Drops rows that are not usable, sorts, and converts to routine drafts. */
@@ -71,36 +71,74 @@ export function toRoutineDrafts(extraction: TimetableExtraction): RoutineBlockDr
   return drafts.sort((a, b) => a.weekday - b.weekday || a.start_time.localeCompare(b.start_time)).slice(0, 200);
 }
 
+const TRANSCRIBE = `Copy this college timetable into plain lines. Do not interpret, expand or correct anything.
+
+Format — one line per cell, in reading order:
+DAY | START-END | CELL TEXT
+- Use the time printed in the column header for START-END, exactly as printed (e.g. 1.40-2.30).
+- A cell spanning several columns is ONE line from the first column's start to the last column's end.
+- LUNCH or BREAK is often a single tall column with the letters written downwards (L U N C H) across all the day rows. Treat it as a lunch cell on EVERY day row it spans and write one line for each of those days, using that column's header time.
+- Skip empty cells. Copy cell text exactly, including codes like DSC-E1.
+
+Then, if the page has a subject list or legend, add:
+LEGEND
+CODE | FULL NAME | ROOM (or -)
+
+Output only these lines.`;
+
+/**
+ * Two steps, because the two jobs suit different models:
+ *
+ * 1. A vision model only transcribes the grid and legend into short lines.
+ *    That output is small (~500 tokens), which keeps it inside Groq's tight
+ *    free-tier output limit and makes every vision model faster — and a model
+ *    asked only to copy does not "helpfully" swap one subject code for another
+ *    (Qwen did, when asked to transcribe and expand codes in one go).
+ * 2. A fast text model turns the lines into the schema, expanding codes from
+ *    the legend and converting afternoon times.
+ *
+ * PDFs with a text layer skip step 1's vision cost the same way: whatever
+ * text the reader got goes straight to step 2.
+ */
 export async function extractTimetable(
   file: { data: Uint8Array; mediaType: string },
   options: { userId: string },
 ) {
   const isPdf = file.mediaType === 'application/pdf';
-  const result = await aiObject({
-    feature: 'profile.timetable',
+  const transcript = await aiText({
+    feature: 'profile.timetable.read',
     userId: options.userId,
-    needs: [isPdf ? 'pdf' : 'vision', 'json'],
-    system: INSTRUCTIONS,
+    needs: [isPdf ? 'pdf' : 'vision'],
+    thinking: 'minimal',
+    temperature: 0,
+    maxOutputTokens: 1500,
+    // An overloaded model can sit on a request for 40s before saying "busy";
+    // after 8s the next one starts alongside it and the first answer wins.
+    hedgeAfterMs: 8_000,
+    timeoutMs: 60_000,
+    deadlineMs: 70_000,
     messages: [
       {
         role: 'user',
         content: [
-          { type: 'text', text: 'Extract the weekly timetable from this document.' },
+          { type: 'text', text: TRANSCRIBE },
           { type: 'file', data: file.data, mediaType: file.mediaType },
         ],
       },
     ],
+  });
+
+  const result = await aiObject({
+    feature: 'profile.timetable',
+    userId: options.userId,
+    needs: ['json'],
+    system: INSTRUCTIONS,
+    prompt: `Here is a timetable, transcribed line by line from a photo (DAY | START-END | CELL, then an optional LEGEND of CODE | FULL NAME | ROOM). Convert it.\n\n<timetable>\n${transcript.text.slice(0, 12_000)}\n</timetable>`,
     schema: timetableSchema,
     schemaName: 'weekly_timetable',
-    // Reading a grid is transcription, not reasoning: minimal thinking is
-    // several times faster. A model that is overloaded can sit on a request
-    // for half a minute before saying so, so after 12s the next model starts
-    // alongside it and the first good answer wins.
-    thinking: 'minimal',
-    hedgeAfterMs: 12_000,
-    timeoutMs: 90_000,
-    deadlineMs: 105_000,
-    maxOutputTokens: 6000,
+    maxOutputTokens: 5000,
+    timeoutMs: 30_000,
+    deadlineMs: 40_000,
   });
-  return { ...result, drafts: toRoutineDrafts(result.object) };
+  return { ...result, provider: transcript.provider, model: transcript.model, drafts: toRoutineDrafts(result.object) };
 }

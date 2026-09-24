@@ -66,3 +66,27 @@ test('steps of one notice are one commitment, not a clash', () => {
   const three = [...sameNotice, { date: '2026-10-12', title: 'Exam fee', group: 'b' }, { date: '2026-10-13', title: 'Project review', group: 'c' }];
   assert.deepEqual(clashes(three)[0].titles, ['Scholarship', 'Exam fee', 'Project review']);
 });
+
+test('an action that repeats a fixed-time event is folded into the event', () => {
+  const base = {
+    is_notice: true, title: 'x', issued_on: null, reference_no: null, department: null, contact: null, summary: '', summary_te: null,
+    priority: 'medium',
+    audience: { everyone: true, programs: [], branches: [], years: [], semesters: [], sections: [], notes: null },
+    eligibility: { criteria: [], min_cgpa: null, max_family_income: null, hostel_only: false, day_scholars_only: false },
+    deadlines: [], documents: [], fees: [], revises: null,
+  };
+  const cite = { page: 1, quote: 'q', confidence: 1 };
+  const items = buildReviewItems(
+    cleanExtraction({
+      ...base,
+      actions: [
+        { title: 'Collect hall tickets', details: null, due_date: '2026-10-06', due_time: '10:00', minutes: 20, ...cite },
+        { title: 'Revise unit 1', details: null, due_date: '2026-10-06', due_time: null, minutes: 60, ...cite },
+      ],
+      events: [{ title: 'Hall ticket collection', date: '2026-10-06', time: '10:00', venue: 'ECE office', ...cite }],
+    }),
+    '2026-09-24',
+    new Set(),
+  );
+  assert.deepEqual(items.filter((i) => i.makeTask).map((i) => i.title), ['Revise unit 1', 'Hall ticket collection']);
+});

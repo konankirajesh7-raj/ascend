@@ -28,6 +28,8 @@ export type Capability =
 
 interface ProviderSpec {
   provider: AIProvider;
+  /** Only used when a request needs one of these (a vision-only model line). */
+  onlyFor?: readonly Capability[];
   capabilities: readonly Capability[];
   candidates: () => string[];
   configured: () => boolean;
@@ -45,6 +47,22 @@ let groqProvider: ReturnType<typeof createGroq> | null = null;
  * as the fallback for everything else.
  */
 const PROVIDERS: readonly ProviderSpec[] = [
+  {
+    // Groq's multimodal model: reads a photo in about a second, on
+    // infrastructure independent of Google's. It is first for images because
+    // the Gemini free tier is often overloaded (a real timetable waited 40s
+    // for a 503, then 90s for nothing). No PDFs: those go to Gemini or to
+    // their text layer.
+    provider: 'groq',
+    onlyFor: ['vision'],
+    capabilities: ['text', 'json', 'vision'],
+    candidates: () => dedupe([envModel('GROQ_VISION_MODEL'), 'qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct']),
+    configured: () => Boolean(groqKey()),
+    build: (modelId) => {
+      groqProvider ??= createGroq({ apiKey: groqKey() });
+      return groqProvider(modelId);
+    },
+  },
   {
     provider: 'groq',
     // Text only on this account: no vision model is served, and it can't read
@@ -70,9 +88,10 @@ const PROVIDERS: readonly ProviderSpec[] = [
       dedupe([
         envModel('GEMINI_MODEL'),
         'gemini-3.6-flash',
+        // An older generation stays responsive when the newest is swamped.
+        'gemini-2.5-flash',
         'gemini-3.5-flash',
         'gemini-flash-latest',
-        'gemini-2.5-flash',
       ]),
     configured: () => Boolean(geminiKey()),
     build: (modelId) => {
@@ -109,22 +128,27 @@ export async function resolveChain(options: ChainOptions = {}): Promise<Resolved
   const needs = options.needs?.length ? options.needs : (['text'] as Capability[]);
   const providers =
     options.prefer === 'quality' ? [...PROVIDERS].reverse() : [...PROVIDERS];
+  // Reading images and documents is where outages hurt most and alternatives
+  // are fewest, so those requests may try every served model of a provider.
+  const depth = needs.some((need) => need === 'vision' || need === 'pdf' || need === 'audio') ? 4 : 2;
 
-  const primary: ResolvedModel[] = [];
-  const sibling: ResolvedModel[] = [];
+  const tiers: ResolvedModel[][] = [];
   for (const spec of providers) {
     if (!spec.configured()) continue;
     if (!needs.every((need) => spec.capabilities.includes(need))) continue;
+    if (spec.onlyFor && !needs.some((need) => spec.onlyFor!.includes(need))) continue;
 
     const served = await availableModels(spec.provider);
-    const [first, second] = spec.candidates().filter((id) => served === null || served.has(id));
-    if (first) primary.push({ provider: spec.provider, modelId: first, model: spec.build(first) });
-    if (second) sibling.push({ provider: spec.provider, modelId: second, model: spec.build(second) });
+    const models = spec.candidates().filter((id) => served === null || served.has(id)).slice(0, depth);
+    models.forEach((modelId, rank) => {
+      (tiers[rank] ??= []).push({ provider: spec.provider, modelId, model: spec.build(modelId) });
+    });
   }
 
+  // Each provider's best model first, then each one's next best, and so on.
   // A tripped provider goes last rather than being dropped: if every
   // provider is tripped, trying one beats failing without trying at all.
-  const ordered = [...primary, ...sibling];
+  const ordered = tiers.flat();
   return [
     ...ordered.filter((entry) => !isCircuitOpen(entry.provider)),
     ...ordered.filter((entry) => isCircuitOpen(entry.provider)),

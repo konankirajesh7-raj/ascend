@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // Windows variable names are case-insensitive, a plain object's keys are not.
-const DROP = new Set(['GEMINI_API_KEY', 'GROQ_API_KEY', 'GEMINI_MODEL', 'GROQ_MODEL']);
+const DROP = new Set(['GEMINI_API_KEY', 'GROQ_API_KEY', 'GEMINI_MODEL', 'GROQ_MODEL', 'GROQ_VISION_MODEL']);
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !DROP.has(name.toUpperCase())));
 
 const child = spawn(`pnpm exec next dev ${process.argv.slice(2).join(' ')}`.trim(), {

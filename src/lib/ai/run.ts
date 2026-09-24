@@ -106,6 +106,12 @@ interface BaseCall extends ChainOptions {
    * on a request for half a minute before it even says "busy".
    */
   hedgeAfterMs?: number;
+  /**
+   * For transcripts: an answer cut off by the output limit is a failure (the
+   * next model is tried), not a shorter answer. Without this a model with a
+   * small output cap would silently drop the second half of a notice.
+   */
+  requireComplete?: boolean;
 }
 
 type Input = { prompt: string; messages?: never } | { messages: ModelMessage[]; prompt?: never };
@@ -117,11 +123,34 @@ export type CallOptions = BaseCall & Input;
  * the default level a short coach reply can come back empty. Low is plenty for
  * everything this app asks.
  */
-function providerOptions(call: Pick<BaseCall, 'thinking'>) {
-  return {
-    google: { thinkingConfig: { thinkingLevel: call.thinking ?? 'low' } },
-    groq: { reasoningEffort: 'low' },
-  };
+/**
+ * Thinking settings differ by model family, and a wrong one is a 400:
+ * Gemini 3 takes a level, Gemini 2.5 a token budget, the "-latest" aliases
+ * reject 'minimal', gpt-oss has no 'none', and Qwen can switch reasoning off.
+ */
+/**
+ * Free-tier output ceilings per minute. Groq refuses any request whose
+ * allowance alone exceeds one ("Requested 1500, limit 1000"), so the
+ * allowance is capped for these models rather than losing them entirely.
+ */
+const OUTPUT_CAPS: Record<string, number> = {
+  'qwen/qwen3.8-27b': 950,
+};
+
+function outputAllowance(requested: number, modelId: string) {
+  const cap = OUTPUT_CAPS[modelId];
+  return cap ? Math.min(requested, cap) : requested;
+}
+
+export function providerOptions(call: Pick<BaseCall, 'thinking'>, modelId = '') {
+  const minimal = call.thinking === 'minimal';
+  const google = modelId.startsWith('gemini-2.')
+    ? { thinkingConfig: { thinkingBudget: minimal ? 0 : 1024 } }
+    : modelId.includes('latest')
+      ? { thinkingConfig: { thinkingLevel: 'low' } }
+      : { thinkingConfig: { thinkingLevel: call.thinking ?? 'low' } };
+  const groq = modelId.startsWith('qwen/') ? { reasoningEffort: minimal ? 'none' : 'default' } : { reasoningEffort: 'low' };
+  return { google, groq };
 }
 
 function toUsage(usage: LanguageModelUsage | undefined): AIUsage | undefined {
@@ -314,22 +343,25 @@ class EmptyResponseError extends Error {
 }
 
 export async function aiText(call: CallOptions): Promise<AICompletion> {
-  const { value, ...meta } = await withFailover(call, 25_000, async ({ model }, timeoutMs, signal) => {
+  const { value, ...meta } = await withFailover(call, 25_000, async ({ model, modelId }, timeoutMs, signal) => {
     const result = await generateText({
       model,
       ...input(call),
       system: call.system,
       temperature: call.temperature ?? 0.4,
-      maxOutputTokens: call.maxOutputTokens ?? 1200,
+      maxOutputTokens: outputAllowance(call.maxOutputTokens ?? 1200, modelId),
       // Failover is the retry. An SDK retry would honour a 429's Retry-After
       // and sleep for up to a minute before the next model got a turn.
       maxRetries: 0,
       timeout: timeoutMs,
       abortSignal: signal,
-      providerOptions: providerOptions(call),
+      providerOptions: providerOptions(call, modelId),
     });
     const text = result.text.trim();
     if (!text) throw new EmptyResponseError();
+    if (call.requireComplete && result.finishReason === 'length') {
+      throw new Error('bad_output: the answer was cut off by the output limit');
+    }
     return { value: text, usage: result.totalUsage };
   });
   return { text: value, ...meta };
@@ -343,17 +375,17 @@ export async function aiText(call: CallOptions): Promise<AICompletion> {
 export async function aiObject<T>(
   call: CallOptions & { schema: z.ZodType<T>; schemaName?: string; schemaDescription?: string },
 ): Promise<AIObjectResult<T>> {
-  const { value, ...meta } = await withFailover(call, 45_000, async ({ model }, timeoutMs, signal) => {
+  const { value, ...meta } = await withFailover(call, 45_000, async ({ model, modelId }, timeoutMs, signal) => {
     const result = await generateText({
       model,
       ...input(call),
       system: call.system,
       temperature: call.temperature ?? 0.2,
-      maxOutputTokens: call.maxOutputTokens ?? 4000,
+      maxOutputTokens: outputAllowance(call.maxOutputTokens ?? 4000, modelId),
       maxRetries: 0,
       timeout: timeoutMs,
       abortSignal: signal,
-      providerOptions: providerOptions(call),
+      providerOptions: providerOptions(call, modelId),
       output: Output.object({
         schema: call.schema,
         name: call.schemaName,
@@ -458,12 +490,12 @@ export async function openStream<TOOLS extends ToolSet>(call: StreamCall<TOOLS>)
       tools: call.tools,
       stopWhen: call.stopWhen,
       temperature: call.temperature ?? 0.5,
-      maxOutputTokens: call.maxOutputTokens ?? 1500,
+      maxOutputTokens: outputAllowance(call.maxOutputTokens ?? 1500, entry.modelId),
       maxRetries: 0,
       // The SDK's own guards back ours up once content is flowing.
       timeout: { firstChunkMs: firstChunkMs + 2_000, chunkMs: 20_000, totalMs: 90_000 },
       abortSignal: controller.signal,
-      providerOptions: providerOptions(call),
+      providerOptions: providerOptions(call, entry.modelId),
       // Failures are handled (and logged once) below; the default handler
       // would print every provider error a second time.
       onError: () => undefined,

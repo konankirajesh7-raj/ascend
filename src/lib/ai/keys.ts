@@ -15,4 +15,4 @@ export function providerKey(provider: AIProvider) {
   return provider === 'gemini' ? geminiKey() : groqKey();
 }
 
-export const envModel = (name: 'GEMINI_MODEL' | 'GROQ_MODEL') => process.env[name]?.trim() || undefined;
+export const envModel = (name: 'GEMINI_MODEL' | 'GROQ_MODEL' | 'GROQ_VISION_MODEL') => process.env[name]?.trim() || undefined;

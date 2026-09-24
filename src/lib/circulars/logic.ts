@@ -347,8 +347,21 @@ export function buildReviewItems(extraction: CircularExtraction, today: string, 
   const payable = extraction.fees.filter((fee) => !PENALTY.test(fee.label));
   const isPayment = (title: string) => payable.length > 0 && /\bpay\b|\bfee\b/i.test(title);
 
+  // An action that is really a fixed-time event ("Collect hall tickets" next
+  // to the event "Hall ticket collection", same day and time) is dropped:
+  // the event, with its time and place, is the one to keep.
+  const words = (text: string) => new Set(text.toLowerCase().match(/[a-z]{4,}/g) ?? []);
+  const stem = (word: string) => word.replace(/(ion|ing|s)$/, '');
+  const shadowedByEvent = (action: CircularExtraction['actions'][number]) =>
+    extraction.events.some((event) => {
+      if (!event.date || event.date !== action.due_date) return false;
+      if (event.time && action.due_time && event.time !== action.due_time) return false;
+      const eventWords = new Set([...words(event.title)].map(stem));
+      return [...words(action.title)].some((word) => eventWords.has(stem(word)));
+    });
+
   extraction.actions.forEach((action, index) => {
-    if (isPayment(action.title)) return;
+    if (isPayment(action.title) || shadowedByEvent(action)) return;
     // An action with no date of its own belongs to the notice's deadline.
     const due = action.due_date ?? single?.date ?? firstDue?.date ?? null;
     items.push({
