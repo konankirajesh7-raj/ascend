@@ -1,4 +1,6 @@
-import * as chrono from 'chrono-node';
+// English only: the full package would ship a dozen locales to the browser.
+import * as chronoEn from 'chrono-node/en';
+import type { ParsedResult } from 'chrono-node';
 import type { Priority } from '@/lib/circulars/schema';
 import { getLocalTime } from '@/lib/notifications/time';
 
@@ -44,9 +46,9 @@ export function utcOffsetMinutes(instant: Date, timeZone: string): number {
 
 /** The first date or time phrase in English text, as the student's clock reads it. */
 export function findWhen(text: string, now: Date, timeZone: string): When | null {
-  let results: chrono.ParsedResult[];
+  let results: ParsedResult[];
   try {
-    results = chrono.en.parse(text, { instant: now, timezone: utcOffsetMinutes(now, timeZone) }, { forwardDate: true });
+    results = chronoEn.parse(text, { instant: now, timezone: utcOffsetMinutes(now, timeZone) }, { forwardDate: true });
   } catch {
     return null;
   }
@@ -82,7 +84,7 @@ export function needsAi(text: string): boolean {
     /\b(and then|also|plus|another one|no wait|actually|i mean)\b/i.test(trimmed) ||
     trimmed.length > 100 ||
     // Telugu and other non-Latin scripts (chrono only reads English).
-    /[^\u0000-ɏ -⁯₹]/.test(trimmed)
+    /[^\u0000-\u024F\u2000-\u206F\u20B9]/.test(trimmed)
   );
 }
 

@@ -37,6 +37,10 @@ const USER_TABLES = [
   { table: 'academic_profiles', column: 'user_id' },
   { table: 'routine_blocks', column: 'user_id' },
   { table: 'vault_documents', column: 'user_id' },
+  { table: 'circulars', column: 'user_id' },
+  { table: 'circular_items', column: 'user_id' },
+  { table: 'reminder_log', column: 'user_id' },
+  { table: 'notice_sources', column: 'user_id' },
 ] as const;
 
 /**
@@ -46,6 +50,9 @@ const USER_TABLES = [
  * survive the account deletion with the user's IP address still attached.
  */
 const DELETE_ORDER = [
+  'reminder_log',
+  'circular_items',
+  'notice_sources',
   'ai_events',
   'vault_documents',
   'routine_blocks',
@@ -62,6 +69,7 @@ const DELETE_ORDER = [
   'push_subscriptions',
   'user_badges',
   'tasks',
+  'circulars',
   'goals',
   'user_stats',
 ] as const;
@@ -150,6 +158,17 @@ export async function GET() {
         return NextResponse.json({ error: `Could not export ${table}.` }, { status: 500 });
       }
       data[table] = result.data;
+    }
+
+    // The links seen on a watched notice board belong to the board, not
+    // directly to the user.
+    const sources = (data.notice_sources as { id: string }[] | undefined) ?? [];
+    if (sources.length) {
+      const links = await admin.from('notice_source_links').select('*').in('source_id', sources.map((source) => source.id));
+      if (links.error && !isMissingRelation(links.error)) {
+        return NextResponse.json({ error: 'Could not export notice_source_links.' }, { status: 500 });
+      }
+      data.notice_source_links = links.data ?? [];
     }
 
     try {
