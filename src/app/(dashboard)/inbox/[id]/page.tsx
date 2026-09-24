@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useState } from 'react';
+import { Suspense, use, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, ArrowLeft, Loader2, RotateCcw } from 'lucide-react';
@@ -10,6 +10,7 @@ import { CardSkeleton } from '@/components/ui/Skeletons';
 import { toastError } from '@/components/ui/toast';
 import CircularReview from '@/components/circulars/CircularReview';
 import CircularTracker from '@/components/circulars/CircularTracker';
+import { AlsoFound } from '@/components/circulars/SharedStatus';
 import { useCircular } from '@/lib/hooks/useCirculars';
 
 export default function NoticePage({ params }: { params: Promise<{ id: string }> }) {
@@ -38,6 +39,10 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
         <Link href="/inbox" className="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white">
           <ArrowLeft size={16} /> All notices
         </Link>
+
+        <Suspense fallback={null}>
+          <AlsoFound />
+        </Suspense>
 
         <ErrorBoundary section="Notice">
           {notice.isLoading ? (

@@ -75,13 +75,14 @@ export function contentHash(files: CircularFile[], text: string | null) {
  * Runs the AI read for one circular row and writes the outcome. Never throws
  * for AI trouble: the row ends 'ready' or 'failed' with a message the student
  * can act on, so the page never waits on a row stuck in 'processing'.
+ * Returns how many further notices the same photo held.
  */
 export async function processCircular(
   db: Db,
   userId: string,
   circular: { id: string; files: CircularFile[]; text: string | null },
   abortSignal?: AbortSignal,
-) {
+): Promise<number> {
   const [{ data: profile }, { data: academic }] = await Promise.all([
     db.from('profiles').select('timezone').eq('id', userId).maybeSingle(),
     db.from('academic_profiles').select('*').eq('user_id', userId).maybeSingle(),
@@ -90,7 +91,7 @@ export async function processCircular(
   const student = (academic as AcademicProfile | null) ?? null;
 
   try {
-    const { extraction, provider, model } = await extractCircular(
+    const { extraction, provider, model, others } = await extractCircular(
       { files: circular.files, text: circular.text },
       { userId, today, telugu: student?.summary_language === 'te', abortSignal },
     );
@@ -100,7 +101,7 @@ export async function processCircular(
         .from('circulars')
         .update({ status: 'failed', error: 'This does not look like a college notice. Check the file and try again.', provider, model })
         .eq('id', circular.id);
-      return;
+      return 0;
     }
 
     // A corrigendum names the notice it revises; link the newest match.
@@ -143,6 +144,38 @@ export async function processCircular(
         supersedes_id: supersedes,
       })
       .eq('id', circular.id);
+
+    // A photo of several notices becomes several notices, each reviewed on
+    // its own. They share the photo; none shares the content hash, so the
+    // photo's own dedupe still points at the first.
+    if (others.length) {
+      const { data: source } = await db.from('circulars').select('source, file_paths').eq('id', circular.id).single();
+      const { error: insertError } = await db.from('circulars').insert(
+        others.map((other) => ({
+          user_id: userId,
+          title: other.title,
+          source: source?.source ?? 'upload',
+          status: 'ready',
+          file_paths: source?.file_paths ?? [],
+          issued_on: other.issued_on,
+          reference_no: other.reference_no,
+          department: other.department,
+          summary_en: other.summary || null,
+          summary_te: other.summary_te,
+          priority: other.priority,
+          applies_to_me: appliesToMe(other.audience, student).verdict,
+          extraction: other,
+          provider,
+          model,
+        })),
+      );
+      if (insertError) {
+        // The first notice is saved; the others can be re-shared on their own.
+        console.error('[circulars] could not save the other notices in a photo:', insertError.message);
+        return 0;
+      }
+    }
+    return others.length;
   } catch (error) {
     const message =
       error instanceof AIUnavailableError
@@ -150,6 +183,7 @@ export async function processCircular(
         : 'Something went wrong while reading this notice. Tap "Read again".';
     if (!(error instanceof AIUnavailableError)) console.error('[circulars] extraction failed:', error);
     await db.from('circulars').update({ status: 'failed', error: message }).eq('id', circular.id);
+    return 0;
   }
 }
 
@@ -158,6 +192,8 @@ export interface CreateResult {
   status: string;
   duplicate: boolean;
   error: string | null;
+  /** Further notices found in the same photo, saved as their own rows. */
+  also: number;
 }
 
 /**
@@ -190,7 +226,7 @@ export async function createCircular(
   if (duplicate) {
     // The copy just uploaded is not needed.
     if (input.paths.length) await db.storage.from(BUCKET).remove(input.paths);
-    return { id: duplicate.id as string, status: duplicate.status as string, duplicate: true, error: null };
+    return { id: duplicate.id as string, status: duplicate.status as string, duplicate: true, error: null, also: 0 };
   }
 
   const { data: created, error } = await db
@@ -211,10 +247,10 @@ export async function createCircular(
 
   if (options.background) {
     after(() => processCircular(db, userId, { id, files, text }));
-    return { id, status: 'processing', duplicate: false, error: null };
+    return { id, status: 'processing', duplicate: false, error: null, also: 0 };
   }
 
-  await processCircular(db, userId, { id, files, text }, options.abortSignal);
+  const also = await processCircular(db, userId, { id, files, text }, options.abortSignal);
   const { data: row } = await db.from('circulars').select('status, error').eq('id', id).single();
-  return { id, status: (row?.status as string) ?? 'processing', duplicate: false, error: (row?.error as string | null) ?? null };
+  return { id, status: (row?.status as string) ?? 'processing', duplicate: false, error: (row?.error as string | null) ?? null, also };
 }

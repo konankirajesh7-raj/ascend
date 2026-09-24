@@ -66,9 +66,9 @@ export default function NewNotice() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ file_paths: paths, text: payload.text, source: payload.source }),
       });
-      const result = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
+      const result = (await response.json().catch(() => ({}))) as { id?: string; error?: string; also?: number };
       if (!response.ok || !result.id) throw new Error(result.error ?? 'The notice could not be read. Try again.');
-      router.push(`/inbox/${result.id}`);
+      router.push(result.also ? `/inbox/${result.id}?also=${result.also}` : `/inbox/${result.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.');
       setStage('idle');
