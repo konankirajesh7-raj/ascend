@@ -60,7 +60,10 @@ export async function POST(request: Request) {
 
     // The first look is quick (no AI): it only records the notices already there.
     const result = await checkSource(supabase, source as NoticeSource, { maxImports: 0 });
-    return NextResponse.json({ source: { ...source, last_status: result.status, baseline_done: true }, result }, { headers: limit.headers });
+    return NextResponse.json(
+      { source: { ...source, last_status: result.status, baseline_done: true, last_checked_at: new Date().toISOString() }, result },
+      { headers: limit.headers },
+    );
   } catch (error) {
     console.error('[notice-sources]', error);
     return NextResponse.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
