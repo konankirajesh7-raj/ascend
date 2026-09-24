@@ -138,6 +138,11 @@ export default function OnboardingPage() {
       return 'UTC';
     }
   });
+  // Optional: lets college notices be matched to the student from day one.
+  const [college, setCollege] = useState('');
+  const [program, setProgram] = useState('');
+  const [branch, setBranch] = useState('');
+  const [yearOfStudy, setYearOfStudy] = useState('');
   const [plan, setPlan] = useState<PlannedTask[] | null>(null);
   const [planSource, setPlanSource] = useState<'ai' | 'starter' | null>(null);
   const [planning, setPlanning] = useState(false);
@@ -250,6 +255,21 @@ export default function OnboardingPage() {
         // The profiles row is the source of truth; the proxy falls back to it.
       }
 
+      // Study details are optional and saved even on "Skip for now" if typed.
+      if (college.trim() || program.trim() || branch.trim() || yearOfStudy) {
+        const { error: studyError } = await supabase.from('academic_profiles').upsert(
+          {
+            user_id: user.id,
+            college: college.trim() || null,
+            program: program.trim() || null,
+            branch: branch.trim() || null,
+            year_of_study: yearOfStudy ? Number(yearOfStudy) : null,
+          },
+          { onConflict: 'user_id' },
+        );
+        if (studyError) toast.error('Your study details did not save. Add them later in My profile.');
+      }
+
       if (!skip && goal.trim()) {
         try {
           await createGoal({
@@ -330,6 +350,53 @@ export default function OnboardingPage() {
                     placeholder="Your name"
                   />
                 </label>
+
+                <fieldset className="mt-8">
+                  <legend className="text-sm text-white/70">Are you a student? (optional)</legend>
+                  <p className="mt-1 text-xs text-white/40">
+                    Helps ASCEND tell which college notices are meant for you. Your timetable and
+                    documents can be added later in My profile.
+                  </p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <input
+                      aria-label="College"
+                      value={college}
+                      onChange={(e) => setCollege(e.target.value)}
+                      maxLength={200}
+                      placeholder="College"
+                      className="w-full rounded-lg border border-white/10 bg-white/5 p-3 text-white placeholder-white/30 focus:border-[#00D4FF] focus:outline-none sm:col-span-2"
+                    />
+                    <input
+                      aria-label="Program"
+                      value={program}
+                      onChange={(e) => setProgram(e.target.value)}
+                      maxLength={100}
+                      placeholder="Program, e.g. B.Tech"
+                      className="w-full rounded-lg border border-white/10 bg-white/5 p-3 text-white placeholder-white/30 focus:border-[#00D4FF] focus:outline-none"
+                    />
+                    <input
+                      aria-label="Branch"
+                      value={branch}
+                      onChange={(e) => setBranch(e.target.value)}
+                      maxLength={100}
+                      placeholder="Branch, e.g. CSE"
+                      className="w-full rounded-lg border border-white/10 bg-white/5 p-3 text-white placeholder-white/30 focus:border-[#00D4FF] focus:outline-none"
+                    />
+                    <select
+                      aria-label="Year of study"
+                      value={yearOfStudy}
+                      onChange={(e) => setYearOfStudy(e.target.value)}
+                      className="w-full rounded-lg border border-white/10 bg-[#0A0A1A] p-3 text-white focus:border-[#00D4FF] focus:outline-none"
+                    >
+                      <option value="">Year of study</option>
+                      {[1, 2, 3, 4, 5, 6].map((value) => (
+                        <option key={value} value={value}>
+                          Year {value}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </fieldset>
               </motion.section>
             )}
 

@@ -12,6 +12,7 @@ const PROTECTED_PREFIXES = [
   '/progress',
   '/badges',
   '/settings',
+  '/profile',
   '/onboarding',
 ];
 

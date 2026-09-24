@@ -92,6 +92,13 @@ interface BaseCall extends ChainOptions {
    * trip the shared circuit breaker.
    */
   countFailures?: boolean;
+  /**
+   * How much the model may think before answering. 'minimal' suits
+   * transcription-style work (reading a timetable or a notice) where speed
+   * matters and there is little to reason about; models that do not support
+   * it reject the call and the chain moves on.
+   */
+  thinking?: 'minimal' | 'low';
 }
 
 type Input = { prompt: string; messages?: never } | { messages: ModelMessage[]; prompt?: never };
@@ -103,10 +110,12 @@ export type CallOptions = BaseCall & Input;
  * the default level a short coach reply can come back empty. Low is plenty for
  * everything this app asks.
  */
-const providerOptions = {
-  google: { thinkingConfig: { thinkingLevel: 'low' } },
-  groq: { reasoningEffort: 'low' },
-};
+function providerOptions(call: Pick<BaseCall, 'thinking'>) {
+  return {
+    google: { thinkingConfig: { thinkingLevel: call.thinking ?? 'low' } },
+    groq: { reasoningEffort: 'low' },
+  };
+}
 
 function toUsage(usage: LanguageModelUsage | undefined): AIUsage | undefined {
   if (!usage) return undefined;
@@ -181,7 +190,8 @@ function deadlineOf(call: BaseCall) {
 
 /** This attempt's timeout: its own budget, cut short by what is left overall. */
 function attemptBudget(own: number, deadline: number) {
-  return Math.max(0, Math.min(own, deadline - performance.now()));
+  // Whole milliseconds: Node's timers reject fractional delays.
+  return Math.max(0, Math.floor(Math.min(own, deadline - performance.now())));
 }
 
 async function withFailover<T>(
@@ -229,7 +239,7 @@ export async function aiText(call: CallOptions): Promise<AICompletion> {
       maxRetries: 0,
       timeout: timeoutMs,
       abortSignal: call.abortSignal,
-      providerOptions,
+      providerOptions: providerOptions(call),
     });
     const text = result.text.trim();
     if (!text) throw new EmptyResponseError();
@@ -256,7 +266,7 @@ export async function aiObject<T>(
       maxRetries: 0,
       timeout: timeoutMs,
       abortSignal: call.abortSignal,
-      providerOptions,
+      providerOptions: providerOptions(call),
       output: Output.object({
         schema: call.schema,
         name: call.schemaName,
@@ -366,7 +376,7 @@ export async function openStream<TOOLS extends ToolSet>(call: StreamCall<TOOLS>)
       // The SDK's own guards back ours up once content is flowing.
       timeout: { firstChunkMs: firstChunkMs + 2_000, chunkMs: 20_000, totalMs: 90_000 },
       abortSignal: controller.signal,
-      providerOptions,
+      providerOptions: providerOptions(call),
       // Failures are handled (and logged once) below; the default handler
       // would print every provider error a second time.
       onError: () => undefined,

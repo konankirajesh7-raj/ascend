@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import { User, Plus, LogOut, Settings as SettingsIcon, ChevronDown } from 'lucide-react';
+import { User, Plus, LogOut, Settings as SettingsIcon, ChevronDown, GraduationCap } from 'lucide-react';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import { useUser } from '@/lib/hooks/useUser';
 
@@ -99,6 +99,16 @@ export default function Navbar() {
                   <p className="truncate text-[11px] text-white/45">{user.email}</p>
                 )}
               </div>
+
+              <Link
+                href="/profile"
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-11 items-center gap-2 px-3 text-sm text-white/75 hover:bg-white/10 hover:text-white transition-colors"
+              >
+                <GraduationCap size={15} />
+                My profile
+              </Link>
 
               <Link
                 href="/settings"

@@ -10,6 +10,7 @@ import {
   TrendingUp,
   Award,
   Settings,
+  GraduationCap,
   LogOut,
   User as UserIcon,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ const navLinks = [
   { href: '/coach', label: 'AI Coach', icon: Bot },
   { href: '/progress', label: 'Progress', icon: TrendingUp },
   { href: '/badges', label: 'Badges', icon: Award },
+  { href: '/profile', label: 'My profile', icon: GraduationCap },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 

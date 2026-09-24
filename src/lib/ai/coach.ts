@@ -41,7 +41,9 @@ export function buildCoachPrompt(message: string, context: CoachContext) {
 }
 
 /** System prompt for the streamed chat: rules, what it may propose, and this user's live data. */
-export function buildCoachSystem(context: CoachContext & { today?: string }) {
+export function buildCoachSystem(
+  context: CoachContext & { today?: string; student?: string | null; routineToday?: string | null },
+) {
   const level = getLevelForPoints(context.stats?.total_points ?? 0);
   const system = coachChatSystem({
     goals: context.goals,
@@ -49,6 +51,8 @@ export function buildCoachSystem(context: CoachContext & { today?: string }) {
     stats: context.stats,
     tone: context.tone,
     today: context.today,
+    student: context.student,
+    routineToday: context.routineToday,
     withIds: true,
     streak: context.stats?.current_streak ?? 0,
     level: level.level,

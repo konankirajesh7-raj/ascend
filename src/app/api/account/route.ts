@@ -34,6 +34,9 @@ const USER_TABLES = [
   { table: 'app_notifications', column: 'user_id' },
   { table: 'notification_preferences', column: 'user_id' },
   { table: 'ai_events', column: 'user_id' },
+  { table: 'academic_profiles', column: 'user_id' },
+  { table: 'routine_blocks', column: 'user_id' },
+  { table: 'vault_documents', column: 'user_id' },
 ] as const;
 
 /**
@@ -44,6 +47,9 @@ const USER_TABLES = [
  */
 const DELETE_ORDER = [
   'ai_events',
+  'vault_documents',
+  'routine_blocks',
+  'academic_profiles',
   'chat_messages',
   'chat_sessions',
   'user_analytics',

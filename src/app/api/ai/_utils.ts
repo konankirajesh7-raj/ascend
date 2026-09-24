@@ -8,6 +8,9 @@ import type { CoachHistoryTurn, CoachStats } from '@/lib/ai/prompts';
 import type { PerGoalRollup, SummaryTaskLine } from '@/lib/ai/summary';
 import type { Goal } from '@/types/goals';
 import type { Task } from '@/types/tasks';
+import type { AcademicProfile, RoutineBlock } from '@/types/profile';
+import { describeRoutine } from '@/lib/profile/routine';
+import { getLocalTime } from '@/lib/notifications/time';
 
 export const messageSchema = z.object({
   message: z.string().trim().min(1).max(4000),
@@ -77,9 +80,29 @@ export interface AIContext {
   stats: CoachStats;
   tone: string;
   timezone: string;
+  /** One line about the student (college, year, branch…), or null. */
+  student?: string | null;
+  /** Today's fixed routine, e.g. "Thu: 09:00–10:00 DBMS (class), …", or null. */
+  routineToday?: string | null;
 }
 
 const emptyContext = (): AIContext => ({ goals: [], tasks: [], stats: {}, tone: 'balanced', timezone: 'UTC' });
+
+/** The facts a coach should know, without IDs like the roll number. */
+export function describeStudent(profile: AcademicProfile | null): string | null {
+  if (!profile) return null;
+  const parts = [
+    [profile.program, profile.branch].filter(Boolean).join(' '),
+    profile.year_of_study ? `year ${profile.year_of_study}` : null,
+    profile.semester ? `semester ${profile.semester}` : null,
+    profile.section ? `section ${profile.section}` : null,
+    profile.college,
+    profile.residence === 'hostel' ? 'lives in the hostel' : profile.residence === 'day_scholar' ? 'day scholar' : null,
+    profile.cgpa != null ? `CGPA ${profile.cgpa}` : null,
+    profile.scholarship ? `scholarship: ${profile.scholarship}` : null,
+  ].filter((part): part is string => Boolean(part && part.trim()));
+  return parts.length ? parts.join(', ') : null;
+}
 
 /**
  * Resolves to `fallback` if `work` has not settled within `ms`. For reads that
@@ -107,7 +130,7 @@ export async function loadContext(
 ): Promise<AIContext> {
   try {
     const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
-    const [goals, tasks, stats, profile] = await Promise.all([
+    const [goals, tasks, stats, profile, academic, routine] = await Promise.all([
       supabase.from('goals').select('*').eq('user_id', userId).eq('status', 'active'),
       supabase
         .from('tasks')
@@ -117,13 +140,19 @@ export async function loadContext(
         .order('scheduled_date'),
       supabase.from('user_stats').select('*').eq('user_id', userId).maybeSingle(),
       supabase.from('profiles').select('coaching_tone, timezone').eq('id', userId).maybeSingle(),
+      supabase.from('academic_profiles').select('*').eq('user_id', userId).maybeSingle(),
+      supabase.from('routine_blocks').select('weekday, start_time, end_time, label, kind').eq('user_id', userId),
     ]);
+    const timezone = (profile.data?.timezone as string | undefined) ?? 'UTC';
+    const weekday = getLocalTime(new Date(), timezone).weekday;
     return {
       goals: (goals.data ?? []) as Goal[],
       tasks: (tasks.data ?? []) as Task[],
       stats: (stats.data ?? {}) as CoachStats,
       tone: (profile.data?.coaching_tone as string | undefined) ?? 'balanced',
-      timezone: (profile.data?.timezone as string | undefined) ?? 'UTC',
+      timezone,
+      student: describeStudent((academic.data as AcademicProfile | null) ?? null),
+      routineToday: describeRoutine((routine.data ?? []) as RoutineBlock[], weekday) || null,
     };
   } catch {
     return emptyContext();

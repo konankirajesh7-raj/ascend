@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   User,
@@ -21,6 +22,8 @@ import {
   Clock,
   CalendarDays,
   Locate,
+  GraduationCap,
+  ChevronRight,
 } from 'lucide-react';
 import type { UserIdentity } from '@supabase/supabase-js';
 import GlassCard from '@/components/ui/GlassCard';
@@ -436,6 +439,19 @@ export default function SettingsPage() {
           Customize your coaching personality, notification routines, and privacy.
         </p>
       </header>
+
+      {/* Studies, routine and documents live on their own page. */}
+      <Link
+        href="/profile"
+        className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#64FFDA]/25 bg-[#64FFDA]/5 px-5 py-4 transition hover:bg-[#64FFDA]/10"
+      >
+        <GraduationCap size={20} className="flex-shrink-0 text-[#64FFDA]" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-white">Academic profile, routine &amp; documents</span>
+          <span className="block text-xs text-white/55">College, year and branch · weekly timetable · certificates vault</span>
+        </span>
+        <ChevronRight size={18} className="text-white/40" />
+      </Link>
 
       {/* 1. Profile Section */}
       <ErrorBoundary section="Profile details">

@@ -112,6 +112,10 @@ export type CoachContextInput = Omit<CoachPromptInput, 'message' | 'history'> & 
   today?: string;
   /** Include row ids — needed when the model can propose actions on them. */
   withIds?: boolean;
+  /** One line about the student's studies, from the academic profile. */
+  student?: string | null;
+  /** Today's fixed routine (classes, travel…) — free time is what is left. */
+  routineToday?: string | null;
 };
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -135,7 +139,7 @@ export function calendarLines(today: string) {
 /** The user's data as one block — the part of the prompt that changes every turn. */
 export function coachContextBlock(input: CoachContextInput) {
   return `CONTEXT (the user's own data, current as of this message)
-${input.today ? `${calendarLines(input.today)}\n` : ''}Coaching tone: ${input.tone ?? 'balanced'}
+${input.today ? `${calendarLines(input.today)}\n` : ''}${input.student ? `About the student: ${input.student}\n` : ''}${input.routineToday ? `Today's fixed routine: ${input.routineToday}\n` : ''}Coaching tone: ${input.tone ?? 'balanced'}
 Active goals:
 ${formatGoals(input.goals, input.withIds)}
 Tasks from the last 7 days:
