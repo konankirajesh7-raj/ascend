@@ -10,7 +10,7 @@ export const NOTIFICATION_GROUPS: Array<{
   {
     key: 'reminders',
     label: 'Reminders',
-    types: ['task_reminder', 'gentle_nudge', 'streak_warning'],
+    types: ['task_reminder', 'gentle_nudge', 'streak_warning', 'deadline_reminder', 'daily_plan'],
   },
   { key: 'achievements', label: 'Achievements', types: ['achievement'] },
   { key: 'coach', label: 'Coach', types: ['coach_check_in'] },
@@ -31,6 +31,11 @@ export function notificationHref(notification: AppNotification): string {
     case 'gentle_nudge':
     case 'streak_warning':
       return goalId ? `/goals/${goalId}` : '/dashboard';
+    case 'deadline_reminder':
+      // Straight to the notice the deadline came from.
+      return typeof data.circular_id === 'string' ? `/inbox/${data.circular_id}` : '/inbox';
+    case 'daily_plan':
+      return '/dashboard';
     case 'achievement':
       return '/badges';
     case 'coach_check_in':

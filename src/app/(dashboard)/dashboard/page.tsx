@@ -15,6 +15,7 @@ import { RecentActivity } from '@/components/dashboard/RecentActivity';
 import { WeekView } from '@/components/dashboard/WeekView';
 import { CoachTeaser } from '@/components/dashboard/CoachTeaser';
 import { QuickAddFab } from '@/components/dashboard/QuickAddFab';
+import { TodayPlan } from '@/components/dashboard/TodayPlan';
 import { useProgressStats } from '@/lib/hooks/useProgressStats';
 import { useTasks } from '@/lib/hooks/useTasks';
 import { useUser } from '@/lib/hooks/useUser';
@@ -91,6 +92,9 @@ export default function DashboardPage() {
 
         <CoachTeaser completed={todayCompleted} total={todayTasks.length} />
       </header>
+
+      {/* The day at a glance: headline, close deadlines, slipped tasks, free time */}
+      <TodayPlan />
 
       {/* Stats panel: level, streak, XP, completion, weekly consistency, badges */}
       <section>
