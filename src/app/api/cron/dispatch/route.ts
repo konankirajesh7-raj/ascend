@@ -11,6 +11,7 @@ import { GET as dailySummary } from '../daily-summary/route';
 import { GET as weeklySummary } from '../weekly-summary/route';
 import { GET as circularReminders } from '../circular-reminders/route';
 import { GET as morningPlan } from '../morning-plan/route';
+import { GET as noticeBoards } from '../notice-boards/route';
 
 /**
  * Runs background jobs in one pass, grouped into tiers.
@@ -44,6 +45,8 @@ const JOBS = [
   ['weekly-summary', weeklySummary, 'hourly'],
   ['circular-reminders', circularReminders, 'hourly'],
   ['morning-plan', morningPlan, 'hourly'],
+  // Last: it reads notices with AI and has its own time budget.
+  ['notice-boards', noticeBoards, 'hourly'],
   ['flush-queue', flushQueue, 'frequent'],
 ] as const satisfies ReadonlyArray<
   readonly [string, (request: Request) => Promise<Response>, Tier]

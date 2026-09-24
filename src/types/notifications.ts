@@ -6,7 +6,8 @@ export type NotificationType =
   | 'coach_check_in'
   | 'streak_warning'
   | 'deadline_reminder'
-  | 'daily_plan';
+  | 'daily_plan'
+  | 'new_notice';
 
 export const NOTIFICATION_TYPES = [
   'task_reminder',
@@ -17,6 +18,7 @@ export const NOTIFICATION_TYPES = [
   'streak_warning',
   'deadline_reminder',
   'daily_plan',
+  'new_notice',
 ] as const satisfies readonly NotificationType[];
 
 export type NudgeFrequency = 'minimal' | 'normal' | 'aggressive';

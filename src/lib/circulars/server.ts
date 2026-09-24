@@ -205,7 +205,7 @@ export interface CreateResult {
 export async function createCircular(
   db: Db,
   userId: string,
-  input: { paths: string[]; text: string | null; source: 'upload' | 'paste' | 'sample' | 'whatsapp' },
+  input: { paths: string[]; text: string | null; source: 'upload' | 'paste' | 'sample' | 'whatsapp' | 'notice_board' },
   options: { background?: boolean; abortSignal?: AbortSignal } = {},
 ): Promise<CreateResult> {
   const files = await loadFiles(db, input.paths);

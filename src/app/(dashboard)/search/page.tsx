@@ -153,7 +153,7 @@ function Results({ query }: { query: string }) {
         ) : null}
       </section>
 
-      <section className="min-w-0 space-y-3 lg:col-span-2" aria-labelledby="mine-heading">
+      <section className="order-first min-w-0 space-y-3 lg:order-none lg:col-span-2" aria-labelledby="mine-heading">
         <h2 id="mine-heading" className="text-sm font-semibold uppercase tracking-wide text-white/60">
           In your ASCEND
         </h2>

@@ -1,0 +1,36 @@
+import { NextResponse } from 'next/server';
+import { authenticatedRequest, rateLimit } from '@/app/api/ai/_utils';
+import type { RateLimitConfig } from '@/lib/utils/rate-limit';
+import { checkSource, type NoticeSource } from '@/lib/noticeboard/check';
+
+// Up to two new notices are read with AI in this request.
+export const maxDuration = 120;
+
+const CHECK_LIMIT: RateLimitConfig = { maxRequests: 6, windowMs: 60 * 60 * 1000 };
+
+/** "Check now": one visit to the board, importing up to two new notices. */
+export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await params;
+    const auth = await authenticatedRequest();
+    if ('response' in auth) return auth.response;
+    const { supabase, user } = auth;
+
+    const { data: source } = await supabase
+      .from('notice_sources')
+      .select('id, user_id, url, baseline_done, imported_count')
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (!source) return NextResponse.json({ error: 'That notice board was not found.' }, { status: 404 });
+
+    const limit = rateLimit(user.id, 'notice-check', CHECK_LIMIT);
+    if (limit.blocked) return limit.blocked;
+
+    const result = await checkSource(supabase, source as NoticeSource, { maxImports: 2, deadline: Date.now() + 90_000 });
+    return NextResponse.json(result, { headers: limit.headers });
+  } catch (error) {
+    console.error('[notice-sources.check]', error);
+    return NextResponse.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+  }
+}

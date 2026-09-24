@@ -1,0 +1,132 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { BUCKET, createCircular } from '@/lib/circulars/server';
+import { sniffFileType } from '@/lib/utils/fileType';
+import { BlockedUrlError, assertPublicUrl, checkRobots, safeFetch } from './guard';
+import { extractNoticeLinks, pageText, type BoardLink } from './links';
+
+/**
+ * One visit to a watched notice board: read the page (politely — robots.txt,
+ * size and time caps, public addresses only), find notice links, and turn the
+ * ones not seen before into circulars in the student's review queue. The
+ * first visit only records what is already there.
+ */
+
+type Db = SupabaseClient;
+
+const MAX_PAGE_BYTES = 2 * 1024 * 1024;
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
+
+export interface NoticeSource {
+  id: string;
+  user_id: string;
+  url: string;
+  baseline_done: boolean;
+  imported_count: number;
+}
+
+export interface CheckResult {
+  status: string;
+  found: number;
+  imported: { circularId: string; title: string }[];
+  /** New links left for the next visit (import cap reached). */
+  waiting: number;
+}
+
+/** Brings one notice home: the PDF into private storage, or the page's text. */
+async function importLink(db: Db, source: NoticeSource, link: BoardLink): Promise<string | null> {
+  const target = await assertPublicUrl(link.url);
+  if (!(await checkRobots(target))) return null;
+  const fetched = await safeFetch(target, { maxBytes: link.pdf ? MAX_PDF_BYTES : MAX_PAGE_BYTES });
+  if (fetched.status >= 400) throw new Error(`the notice answered ${fetched.status}`);
+
+  if (sniffFileType(fetched.body) === 'application/pdf') {
+    const path = `${source.user_id}/board-${link.hash}.pdf`;
+    const { error } = await db.storage.from(BUCKET).upload(path, fetched.body, { contentType: 'application/pdf', upsert: true });
+    if (error) throw new Error(`could not store the PDF: ${error.message}`);
+    const created = await createCircular(db, source.user_id, { paths: [path], text: null, source: 'notice_board' });
+    return created.id;
+  }
+
+  if (fetched.contentType.includes('text/html')) {
+    const text = pageText(new TextDecoder().decode(fetched.body));
+    // A link page with no notice on it (a menu, a gallery) is not worth reading.
+    if (text.length < 200) return null;
+    const created = await createCircular(db, source.user_id, { paths: [], text: `${link.text}\n\n${text}`, source: 'notice_board' });
+    return created.id;
+  }
+  return null;
+}
+
+export async function checkSource(db: Db, source: NoticeSource, options: { maxImports: number; deadline?: number }): Promise<CheckResult> {
+  const finish = async (status: string, extra: Partial<CheckResult> = {}, fields: Record<string, unknown> = {}) => {
+    await db
+      .from('notice_sources')
+      .update({ last_checked_at: new Date().toISOString(), last_status: status.slice(0, 200), ...fields })
+      .eq('id', source.id);
+    return { status, found: 0, imported: [], waiting: 0, ...extra };
+  };
+
+  let page;
+  try {
+    const url = await assertPublicUrl(source.url);
+    if (!(await checkRobots(url))) return finish('This site asks bots not to read that page (robots.txt), so it is not checked.');
+    page = await safeFetch(url, { maxBytes: MAX_PAGE_BYTES });
+  } catch (error) {
+    return finish(error instanceof BlockedUrlError ? error.message : 'The page could not be reached. It will be tried again later.');
+  }
+  if (page.status >= 400) return finish(`The page answered with an error (${page.status}). It will be tried again later.`);
+  if (!page.contentType.includes('html')) return finish('That address is not a web page. Use the page that lists the notices.');
+
+  const links = extractNoticeLinks(new TextDecoder().decode(page.body), page.url);
+  const { data: seenRows } = await db
+    .from('notice_source_links')
+    .select('link_hash')
+    .eq('source_id', source.id)
+    .in('link_hash', links.length ? links.map((link) => link.hash) : ['-'.repeat(32)]);
+  const seen = new Set((seenRows ?? []).map((row) => row.link_hash as string));
+  const fresh = links.filter((link) => !seen.has(link.hash));
+
+  // First visit: remember what is already there instead of importing a year of old notices.
+  if (!source.baseline_done) {
+    if (fresh.length) {
+      await db.from('notice_source_links').upsert(
+        fresh.map((link) => ({ source_id: source.id, link_hash: link.hash, url: link.url.slice(0, 1000), title: link.text.slice(0, 200) })),
+        { onConflict: 'source_id,link_hash', ignoreDuplicates: true },
+      );
+    }
+    return finish(
+      links.length ? `Watching — ${links.length} notices already on the board. New ones will come to your inbox.` : 'Watching — no notice links found on this page yet.',
+      { found: links.length },
+      { baseline_done: true },
+    );
+  }
+
+  const imported: CheckResult['imported'] = [];
+  let tried = 0;
+  for (const link of fresh) {
+    if (tried >= options.maxImports || (options.deadline && Date.now() > options.deadline)) break;
+    tried += 1;
+    let circularId: string | null = null;
+    try {
+      circularId = await importLink(db, source, link);
+    } catch (error) {
+      // Unreachable now: leave it unseen so the next visit tries again.
+      if (!(error instanceof BlockedUrlError)) {
+        console.warn('[notice-board] import failed, will retry:', error instanceof Error ? error.message : error);
+        continue;
+      }
+    }
+    await db
+      .from('notice_source_links')
+      .upsert({ source_id: source.id, link_hash: link.hash, url: link.url.slice(0, 1000), title: link.text.slice(0, 200), circular_id: circularId }, { onConflict: 'source_id,link_hash' });
+    if (circularId) imported.push({ circularId, title: link.text });
+  }
+
+  const waiting = Math.max(0, fresh.length - tried);
+  const status = imported.length
+    ? `${imported.length} new notice${imported.length === 1 ? '' : 's'} added to your inbox${waiting ? ` · ${waiting} more next time` : ''}.`
+    : fresh.length && waiting
+      ? `${waiting} new notice${waiting === 1 ? '' : 's'} found — reading them shortly.`
+      : 'No new notices.';
+  return finish(status, { found: links.length, imported, waiting }, { imported_count: source.imported_count + imported.length });
+}

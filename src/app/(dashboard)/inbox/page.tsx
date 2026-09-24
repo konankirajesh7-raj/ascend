@@ -8,6 +8,7 @@ import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import { CardSkeleton } from '@/components/ui/Skeletons';
 import NewNotice from '@/components/circulars/NewNotice';
 import SharedStatus from '@/components/circulars/SharedStatus';
+import NoticeBoards from '@/components/circulars/NoticeBoards';
 import { PriorityBadge, ProgressRing, dueLabel } from '@/components/circulars/bits';
 import { useCircularList, type CircularSummary } from '@/lib/hooks/useCirculars';
 import { formatDay } from '@/lib/circulars/logic';
@@ -55,7 +56,7 @@ function NoticeCard({ circular, today }: { circular: CircularSummary; today: str
 }
 
 export default function InboxPage() {
-  const { circulars, isLoading } = useCircularList();
+  const { circulars, isLoading, reload } = useCircularList();
   const today = localDateString();
   const toReview = circulars.filter((c) => c.status === 'ready' || c.status === 'processing' || c.status === 'failed');
   const tracking = circulars.filter((c) => c.status === 'committed');
@@ -80,6 +81,10 @@ export default function InboxPage() {
 
         <ErrorBoundary section="Add a notice">
           <NewNotice />
+        </ErrorBoundary>
+
+        <ErrorBoundary section="Notice board">
+          <NoticeBoards onImported={() => void reload()} />
         </ErrorBoundary>
 
         {isLoading ? (
