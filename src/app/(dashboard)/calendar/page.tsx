@@ -11,7 +11,8 @@ import { createClient } from '@/lib/supabase/client';
 import { resolveUserFast } from '@/lib/supabase/currentUser';
 import { addDays, buildIcs, clashes, escalate, formatDay } from '@/lib/circulars/logic';
 import type { Priority } from '@/lib/circulars/schema';
-import { localDateString } from '@/lib/utils/dates';
+import { CardSkeleton } from '@/components/ui/Skeletons';
+import { useClientToday } from '@/lib/hooks/useClientToday';
 
 interface Deadline {
   id: string;
@@ -49,8 +50,22 @@ function gridFor(start: string) {
   return Array.from({ length: 42 }, (_, index) => addDays(from, index));
 }
 
+/** Waits for the browser's date, so the server (UTC) and the client never render different days. */
 export default function CalendarPage() {
-  const today = localDateString();
+  const today = useClientToday();
+  if (!today) {
+    return (
+      <PageTransition className="min-h-screen bg-[#0A192F] p-4 md:p-8">
+        <div className="mx-auto max-w-5xl">
+          <CardSkeleton />
+        </div>
+      </PageTransition>
+    );
+  }
+  return <CalendarView today={today} />;
+}
+
+function CalendarView({ today }: { today: string }) {
   const [month, setMonth] = useState(monthStart(today));
   const [selected, setSelected] = useState(today);
   const [deadlines, setDeadlines] = useState<Deadline[]>([]);
