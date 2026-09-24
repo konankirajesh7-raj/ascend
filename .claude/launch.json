@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "ascend-dev",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev"],
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/dev-clean-env.mjs"],
       "port": 3000
     }
   ]
