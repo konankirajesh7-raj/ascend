@@ -1,13 +1,14 @@
-import { generateGemini, streamGemini, type AICompletion, type AIProvider, type AIUsage } from './gemini';
-import { generateGroq, streamGroq } from './groq';
+import { aiObject, aiText, type AICompletion, type AIObjectResult } from './run';
 import {
   COACH_SYSTEM_PROMPT,
   coachPrompt,
+  coachChatSystem,
   adjustmentPrompt,
   type CoachHistoryTurn,
   type CoachStats,
   type CoachingTone,
 } from './prompts';
+import { adjustmentProposalSchema, type AdjustmentProposal } from './adjustment';
 import { getLevelForPoints } from '@/lib/utils/levels';
 import type { Goal } from '@/types/goals';
 import type { Task } from '@/types/tasks';
@@ -21,7 +22,8 @@ export interface CoachContext {
   history?: CoachHistoryTurn[];
 }
 
-function buildCoachPrompt(message: string, context: CoachContext) {
+/** Context, prior turns and the message as one prompt, for one-shot callers (nudges). */
+export function buildCoachPrompt(message: string, context: CoachContext) {
   const level = getLevelForPoints(context.stats?.total_points ?? 0);
   return coachPrompt({
     message,
@@ -37,80 +39,34 @@ function buildCoachPrompt(message: string, context: CoachContext) {
   });
 }
 
-/**
- * Both providers failed. The details — endpoint URLs, model names, key
- * validity — go to the server log; the reader gets a sentence they can act on.
- * Returning the raw provider text put API URLs and "Invalid API Key" straight
- * into the chat transcript.
- */
-function unavailable(geminiError: unknown, groqError: unknown) {
-  const describe = (error: unknown) =>
-    error instanceof Error ? error.message : String(error);
-
-  console.error(
-    '[coach] both providers failed —',
-    'gemini:', describe(geminiError),
-    '| groq:', describe(groqError),
-  );
-
-  return new Error(
-    "Your coach can't be reached right now. This is on our side, not yours — try again in a moment.",
-  );
+/** System prompt for the streamed chat: rules plus this user's live data. */
+export function buildCoachSystem(context: CoachContext & { today?: string }) {
+  const level = getLevelForPoints(context.stats?.total_points ?? 0);
+  return coachChatSystem({
+    goals: context.goals,
+    tasks: context.tasks,
+    stats: context.stats,
+    tone: context.tone,
+    today: context.today,
+    streak: context.stats?.current_streak ?? 0,
+    level: level.level,
+    levelName: level.name,
+    skipPatterns: detectSkipPatterns(context.tasks),
+  });
 }
 
-export async function coachChat(message: string, context: CoachContext): Promise<AICompletion> {
-  const prompt = buildCoachPrompt(message, context);
-  try {
-    return await generateGemini(prompt, { system: COACH_SYSTEM_PROMPT, timeoutMs: 30_000 });
-  } catch (geminiError) {
-    try {
-      return await generateGroq(prompt, { system: COACH_SYSTEM_PROMPT, timeoutMs: 10_000 });
-    } catch (groqError) {
-      throw unavailable(geminiError, groqError);
-    }
-  }
-}
-
-export interface CoachStreamResult {
-  provider: AIProvider;
-  usage?: AIUsage;
-}
-
-/**
- * Yields the reply token-by-token and returns which provider served it.
- * Gemini is the primary; Groq only takes over if Gemini fails before the first
- * chunk, because a half-delivered answer cannot be restarted from another model.
- */
-export async function* streamCoachChat(
+export function coachChat(
   message: string,
   context: CoachContext,
-): AsyncGenerator<string, CoachStreamResult, void> {
-  const prompt = buildCoachPrompt(message, context);
-  let emitted = false;
-
-  try {
-    const gemini = streamGemini(prompt, { system: COACH_SYSTEM_PROMPT, timeoutMs: 60_000 });
-    let step = await gemini.next();
-    while (!step.done) {
-      emitted = true;
-      yield step.value;
-      step = await gemini.next();
-    }
-    return { provider: 'gemini', usage: step.value };
-  } catch (geminiError) {
-    if (emitted) throw geminiError;
-    try {
-      const groq = streamGroq(prompt, { system: COACH_SYSTEM_PROMPT, timeoutMs: 20_000 });
-      let step = await groq.next();
-      while (!step.done) {
-        yield step.value;
-        step = await groq.next();
-      }
-      return { provider: 'groq', usage: step.value };
-    } catch (groqError) {
-      throw unavailable(geminiError, groqError);
-    }
-  }
+  options: { userId?: string | null; feature?: string } = {},
+): Promise<AICompletion> {
+  return aiText({
+    feature: options.feature ?? 'coach.oneshot',
+    userId: options.userId,
+    system: COACH_SYSTEM_PROMPT,
+    prompt: buildCoachPrompt(message, context),
+    timeoutMs: 20_000,
+  });
 }
 
 export interface SkipPattern {
@@ -172,10 +128,15 @@ export async function phraseSkipPattern(
   tone: CoachingTone | string = 'balanced',
 ): Promise<string> {
   try {
-    const result = await generateGroq(
-      `Rewrite this detected pattern as one sentence of coach feedback in a ${tone} tone. Keep the number and the specifics. No greeting, no advice list, 30 words maximum.\nPattern: ${pattern.message}`,
-      { system: COACH_SYSTEM_PROMPT, timeoutMs: 1_800, maxTokens: 90, temperature: 0.3 },
-    );
+    const result = await aiText({
+      feature: 'coach.pattern',
+      prefer: 'fast',
+      system: COACH_SYSTEM_PROMPT,
+      prompt: `Rewrite this detected pattern as one sentence of coach feedback in a ${tone} tone. Keep the number and the specifics. No greeting, no advice list, 30 words maximum.\nPattern: ${pattern.message}`,
+      timeoutMs: 2_500,
+      maxOutputTokens: 300,
+      temperature: 0.3,
+    });
     return result.text.trim() || pattern.message;
   } catch {
     return pattern.message;
@@ -193,10 +154,15 @@ export async function skipFollowUpQuestion(
 ): Promise<string | null> {
   const when = task.scheduled_time ? `scheduled at ${task.scheduled_time.slice(0, 5)}` : 'with no fixed time';
   try {
-    const result = await generateGroq(
-      `The user just skipped "${task.title}" (${when}, ${task.duration_minutes} min). Detected pattern: ${pattern.message}\n\nAsk ONE short question, in a ${tone} tone, that helps work out whether the schedule is wrong or the task itself is wrong. It must be answerable with yes or no. Return only the question.`,
-      { system: COACH_SYSTEM_PROMPT, timeoutMs: 5_000, maxTokens: 80, temperature: 0.4 },
-    );
+    const result = await aiText({
+      feature: 'coach.skip_followup',
+      prefer: 'fast',
+      system: COACH_SYSTEM_PROMPT,
+      prompt: `The user just skipped "${task.title}" (${when}, ${task.duration_minutes} min). Detected pattern: ${pattern.message}\n\nAsk ONE short question, in a ${tone} tone, that helps work out whether the schedule is wrong or the task itself is wrong. It must be answerable with yes or no. Return only the question.`,
+      timeoutMs: 5_000,
+      maxOutputTokens: 300,
+      temperature: 0.4,
+    });
     const question = result.text.trim().split('\n')[0]?.trim();
     return question || null;
   } catch {
@@ -204,11 +170,21 @@ export async function skipFollowUpQuestion(
   }
 }
 
-export async function suggestAdjustment(data: unknown): Promise<AICompletion> {
-  const prompt = adjustmentPrompt(data);
-  try {
-    return await generateGemini(prompt, { system: COACH_SYSTEM_PROMPT, timeoutMs: 30_000 });
-  } catch {
-    return generateGroq(prompt, { system: COACH_SYSTEM_PROMPT, timeoutMs: 10_000 });
-  }
+/**
+ * A schedule revision as a validated object. The caller still reconciles the
+ * changes against the user's real tasks — the schema guarantees shape, not truth.
+ */
+export function suggestAdjustment(
+  data: unknown,
+  options: { userId?: string | null; feature?: string } = {},
+): Promise<AIObjectResult<AdjustmentProposal>> {
+  return aiObject({
+    feature: options.feature ?? 'coach.adjustment',
+    userId: options.userId,
+    system: COACH_SYSTEM_PROMPT,
+    prompt: adjustmentPrompt(data),
+    schema: adjustmentProposalSchema,
+    schemaName: 'schedule_adjustment',
+    timeoutMs: 30_000,
+  });
 }

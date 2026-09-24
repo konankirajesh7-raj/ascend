@@ -1,45 +1,85 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useChat } from '@ai-sdk/react';
+import { DefaultChatTransport, type UIMessage } from 'ai';
 import { createClient } from '@/lib/supabase/client';
 import { resolveUserFast } from '@/lib/supabase/currentUser';
 import { useAuthStore } from '@/stores/authStore';
-import type { CoachMessage, CoachStreamEvent, SkipPatternAlert } from '@/types/coach';
+import type { CoachMessage, SkipPatternAlert } from '@/types/coach';
 
-/** Pulls complete `data: {...}\n\n` frames out of a rolling SSE buffer. */
-function drainFrames(buffer: string): { events: CoachStreamEvent[]; rest: string } {
-  const events: CoachStreamEvent[] = [];
-  let rest = buffer;
-  let boundary = rest.indexOf('\n\n');
+export type CoachUIMessage = UIMessage<{ createdAt?: string; partial?: boolean }>;
 
-  while (boundary !== -1) {
-    const line = rest
-      .slice(0, boundary)
-      .split('\n')
-      .find((candidate) => candidate.startsWith('data: '));
-    rest = rest.slice(boundary + 2);
-    if (line) {
-      try {
-        events.push(JSON.parse(line.slice(6)) as CoachStreamEvent);
-      } catch {
-        // A truncated frame is not worth failing the whole reply over.
-      }
-    }
-    boundary = rest.indexOf('\n\n');
+/** Enough scroll-back to be useful without loading a year of chat on every visit. */
+const HISTORY_LIMIT = 100;
+
+export function messageText(message: UIMessage) {
+  return message.parts.map((part) => (part.type === 'text' ? part.text : '')).join('');
+}
+
+function toUIMessage(row: CoachMessage): CoachUIMessage {
+  return {
+    id: row.id,
+    role: row.role === 'user' ? 'user' : 'assistant',
+    parts: [{ type: 'text', text: row.content }],
+    metadata: { createdAt: row.created_at, partial: row.context?.partial === true },
+  };
+}
+
+/**
+ * The transport surfaces a failed response as an Error whose message is the
+ * response body. Our routes answer with {"error": "..."}; show that sentence,
+ * not the JSON around it.
+ */
+export function readableError(error: Error | undefined): string | null {
+  if (!error) return null;
+  try {
+    const parsed = JSON.parse(error.message) as { error?: unknown };
+    if (typeof parsed.error === 'string') return parsed.error;
+  } catch {
+    // Not JSON — fall through.
   }
-
-  return { events, rest };
+  if (/failed to fetch|networkerror|load failed|network/i.test(error.message)) {
+    return 'You seem to be offline. Check your connection, then tap Retry.';
+  }
+  return error.message || 'The coach could not answer. Tap Retry.';
 }
 
 export function useCoach() {
-  const [messages, setMessages] = useState<CoachMessage[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isTyping, setIsTyping] = useState(false);
-  const [streamingText, setStreamingText] = useState('');
-  const [patterns, setPatterns] = useState<SkipPatternAlert[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const { user, setUser } = useAuthStore();
+  const [isLoading, setIsLoading] = useState(true);
+  const [patterns, setPatterns] = useState<SkipPatternAlert[]>([]);
+
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport<CoachUIMessage>({
+        api: '/api/ai/chat',
+        // Only the newest question goes up; the server replays history from the
+        // database, so the request stays small however long the chat gets.
+        prepareSendMessagesRequest: ({ messages, trigger }) => {
+          const lastUser = [...messages].reverse().find((message) => message.role === 'user');
+          return {
+            body: {
+              text: lastUser ? messageText(lastUser) : '',
+              messageId: lastUser?.id,
+              trigger,
+            },
+          };
+        },
+      }),
+    [],
+  );
+
+  const chat = useChat<CoachUIMessage>({ transport, experimental_throttle: 50 });
+  const { setMessages, stop, sendMessage, regenerate } = chat;
+
+  // Leaving the page must not leave a reply streaming into nowhere.
+  const stopRef = useRef(stop);
+  useEffect(() => {
+    stopRef.current = stop;
+  }, [stop]);
+  useEffect(() => () => void stopRef.current(), []);
 
   // Bounded: a stuck Web Lock in supabase-js used to leave this awaiting
   // forever, stranding the caller's loading flag. See resolveUserFast.
@@ -50,25 +90,33 @@ export function useCoach() {
     return authUser;
   }, [supabase, user, setUser]);
 
+  // History is loaded once per user. Re-running it later (e.g. when the auth
+  // store fills in) would overwrite a conversation that is already under way.
+  const loadedFor = useRef<string | null>(null);
+
   const fetchMessages = useCallback(async () => {
-    const currentUser = await getEffectiveUser();
-    if (!currentUser) return;
     setIsLoading(true);
     try {
-      const { data, error: queryError } = await supabase
+      const currentUser = await getEffectiveUser();
+      if (!currentUser || loadedFor.current === currentUser.id) return;
+      loadedFor.current = currentUser.id;
+      const { data, error } = await supabase
         .from('coach_messages')
         .select('*')
         .eq('user_id', currentUser.id)
-        .order('created_at', { ascending: true });
-
-      if (queryError) throw queryError;
-      setMessages(data as CoachMessage[]);
+        .order('created_at', { ascending: false })
+        .limit(HISTORY_LIMIT);
+      if (error) throw error;
+      const history = ((data ?? []) as CoachMessage[]).reverse().map(toUIMessage);
+      // Anything typed while history was loading stays after it.
+      setMessages((current) => [...history, ...current.filter((m) => !history.some((h) => h.id === m.id))]);
     } catch (err) {
+      loadedFor.current = null;
       console.error('Error fetching coach messages:', err);
     } finally {
       setIsLoading(false);
     }
-  }, [getEffectiveUser, supabase]);
+  }, [getEffectiveUser, setMessages, supabase]);
 
   /** Reads skip patterns without spending one of the user's chat messages. */
   const fetchPatterns = useCallback(async () => {
@@ -82,87 +130,33 @@ export function useCoach() {
     }
   }, []);
 
-  const sendMessage = useCallback(
-    async (content: string) => {
-      const currentUser = await getEffectiveUser();
-      if (!currentUser) return;
-
-      const tempUserMsg: CoachMessage = {
-        id: `temp-${Date.now()}`,
-        user_id: currentUser.id,
-        role: 'user',
-        content,
-        context: null,
-        created_at: new Date().toISOString(),
-      };
-
-      setMessages((prev) => [...prev, tempUserMsg]);
-      setIsTyping(true);
-      setError(null);
-      setStreamingText('');
-
-      try {
-        const res = await fetch('/api/ai/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: content }),
-        });
-
-        if (!res.ok || !res.body) {
-          const payload = await res.json().catch(() => ({}));
-          throw new Error(payload.error ?? 'Failed to send message');
-        }
-
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-        let accumulated = '';
-        let streamError: string | null = null;
-
-        for (;;) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const { events, rest } = drainFrames(buffer);
-          buffer = rest;
-
-          for (const event of events) {
-            if (event.type === 'meta') {
-              setPatterns(event.patterns);
-            } else if (event.type === 'delta') {
-              accumulated += event.text;
-              setStreamingText(accumulated);
-            } else if (event.type === 'error') {
-              streamError = event.error;
-            }
-          }
-        }
-
-        if (streamError) throw new Error(streamError);
-
-        // The stored rows replace both the optimistic user message and the
-        // streamed text, so ids and timestamps come from the database.
-        await fetchMessages();
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Unable to reach the coach';
-        setError(message);
-        console.error('Error sending message:', err);
-      } finally {
-        setIsTyping(false);
-        setStreamingText('');
-      }
+  const send = useCallback(
+    (text: string) => {
+      const content = text.trim();
+      if (!content) return;
+      void sendMessage({
+        text: content,
+        metadata: { createdAt: new Date().toISOString() },
+      });
     },
-    [fetchMessages, getEffectiveUser],
+    [sendMessage],
   );
 
+  const retry = useCallback(() => void regenerate(), [regenerate]);
+
+  const busy = chat.status === 'submitted' || chat.status === 'streaming';
+
   return {
-    messages,
-    isTyping,
+    messages: chat.messages,
+    status: chat.status,
+    busy,
     isLoading,
-    streamingText,
     patterns,
-    error,
-    sendMessage,
+    error: readableError(chat.error),
+    send,
+    stop,
+    retry,
+    clearError: chat.clearError,
     fetchMessages,
     fetchPatterns,
   };

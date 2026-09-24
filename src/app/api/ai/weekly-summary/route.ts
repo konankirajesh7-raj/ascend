@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { eachDayOfInterval, format, subDays } from 'date-fns';
 import { detectSkipPatterns, suggestAdjustment } from '@/lib/ai/coach';
-import { adjustmentProposalSchema, describeChange, parseJsonResponse, reconcileChanges } from '@/lib/ai/adjustment';
+import { describeChange, reconcileChanges } from '@/lib/ai/adjustment';
 import { generateWeeklySummary, type WeeklySummaryData } from '@/lib/ai/summary';
 import { RATE_LIMITS } from '@/lib/utils/rate-limit';
 import type { Summary, SummaryStats } from '@/types/coach';
@@ -22,7 +22,7 @@ import {
  */
 const DRIFT_MIN_COMPLETIONS = 2;
 
-async function buildSuggestions(context: AIContext, patterns: string[]) {
+async function buildSuggestions(context: AIContext, patterns: string[], userId: string) {
   if (!patterns.length) return null;
   try {
     const result = await suggestAdjustment({
@@ -36,10 +36,8 @@ async function buildSuggestions(context: AIContext, patterns: string[]) {
       })),
       per_goal: rollupGoals(context.goals, context.tasks),
       skip_patterns: patterns,
-    });
-    const parsed = adjustmentProposalSchema.safeParse(parseJsonResponse(result.text));
-    if (!parsed.success) return null;
-    const changes = reconcileChanges(parsed.data.changes, context.tasks);
+    }, { userId, feature: 'summary.weekly.adjustment' });
+    const changes = reconcileChanges(result.object.changes, context.tasks);
     if (!changes.length) return null;
     return changes.map(describeChange);
   } catch {
@@ -144,8 +142,8 @@ export async function POST() {
 
     try {
       const [result, suggestions] = await Promise.all([
-        generateWeeklySummary(data, context.tone),
-        buildSuggestions(context, data.skip_patterns),
+        generateWeeklySummary(data, context.tone, auth.user.id),
+        buildSuggestions(context, data.skip_patterns, auth.user.id),
       ]);
 
       const stats: SummaryStats = {
@@ -188,7 +186,8 @@ export async function POST() {
         { headers: limit.headers },
       );
     } catch (error) {
-      return aiErrorResponse(error, 'Weekly summary unavailable');
+      limit.refund();
+      return aiErrorResponse(error);
     }
   } catch (error) {
     return NextResponse.json(

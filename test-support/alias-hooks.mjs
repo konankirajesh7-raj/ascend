@@ -24,5 +24,17 @@ export function resolve(specifier, context, nextResolve) {
     }
     throw new Error(`Could not resolve path alias "${specifier}" under ${srcRoot}`);
   }
+
+  // TypeScript sources import siblings without an extension ('./registry');
+  // Node's ESM resolver needs the file name spelled out.
+  const fromSource = context.parentURL && /\.tsx?$/.test(context.parentURL);
+  if (fromSource && /^\.\.?\//.test(specifier) && !path.extname(specifier)) {
+    const base = path.resolve(path.dirname(fileURLToPath(context.parentURL)), specifier);
+    for (const suffix of CANDIDATE_SUFFIXES.slice(1)) {
+      if (existsSync(base + suffix)) {
+        return { url: pathToFileURL(base + suffix).href, shortCircuit: true };
+      }
+    }
+  }
   return nextResolve(specifier, context);
 }

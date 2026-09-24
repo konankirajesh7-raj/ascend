@@ -1,8 +1,8 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Send, Sparkles, AlertTriangle, X } from 'lucide-react';
-import { useCoach } from '@/lib/hooks/useCoach';
+import { Bot, Send, Sparkles, AlertTriangle, X, Square, RotateCcw } from 'lucide-react';
+import { messageText, useCoach, type CoachUIMessage } from '@/lib/hooks/useCoach';
 import MessageBubble from '@/components/coach/MessageBubble';
 import GlowButton from '@/components/ui/GlowButton';
 import type { CoachMessage } from '@/types/coach';
@@ -18,12 +18,15 @@ const VISIBLE_PATTERNS = 2;
 export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) {
   const {
     messages,
-    isTyping,
+    status,
+    busy,
     isLoading,
-    streamingText,
     patterns,
     error,
-    sendMessage,
+    send,
+    stop,
+    retry,
+    clearError,
     fetchMessages,
     fetchPatterns,
   } = useCoach();
@@ -36,34 +39,37 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
     void fetchPatterns();
   }, [fetchMessages, fetchPatterns]);
 
+  const lastText = messages.length ? messageText(messages[messages.length - 1]) : '';
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isTyping, streamingText]);
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages.length, lastText.length, status]);
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const content = input.trim();
-    if (!content || isTyping) return;
+    if (!content || busy) return;
     setInput('');
-    await sendMessage(content);
+    send(content);
   };
 
-  // A placeholder row so the live reply renders through the same bubble as
-  // every stored message: same markdown, same styling, no second code path.
-  const streamingMessage = useMemo<CoachMessage | null>(
+  // Bubbles render stored rows; adapt the chat's messages to that shape so
+  // live and stored replies share one component and one markdown path.
+  const rows = useMemo(
     () =>
-      streamingText
-        ? {
-            id: 'streaming',
-            user_id: '',
-            role: 'assistant',
-            content: streamingText,
-            context: null,
-            created_at: new Date().toISOString(),
-          }
-        : null,
-    [streamingText],
+      messages.map((message: CoachUIMessage): CoachMessage => ({
+        id: message.id,
+        user_id: '',
+        role: message.role === 'user' ? 'user' : 'assistant',
+        content: messageText(message),
+        context: message.metadata?.partial ? { partial: true } : null,
+        created_at: message.metadata?.createdAt ?? new Date().toISOString(),
+      })),
+    [messages],
   );
+
+  const last = rows[rows.length - 1];
+  const streamingId = status === 'streaming' && last?.role === 'assistant' ? last.id : null;
+  const waiting = status === 'submitted' || (status === 'streaming' && !last?.content);
 
   const shownPatterns = patterns.slice(0, VISIBLE_PATTERNS);
   const hiddenPatternCount = patterns.length - shownPatterns.length;
@@ -103,7 +109,7 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
 
       {/* Messages list */}
       <main className="flex-1 space-y-4 overflow-y-auto p-5 md:p-6">
-        {isLoading && messages.length === 0 && (
+        {isLoading && rows.length === 0 && (
           <div className="flex items-center justify-center py-12 text-sm text-white/50">
             <div className="flex items-center gap-2">
               <Bot className="animate-spin text-[#64FFDA]" size={18} />
@@ -112,7 +118,7 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
           </div>
         )}
 
-        {!isLoading && messages.length === 0 && (
+        {!isLoading && rows.length === 0 && (
           <div className="mx-auto mt-12 max-w-md text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#64FFDA]/10 text-[#64FFDA]">
               <Bot size={32} />
@@ -128,10 +134,10 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
                 <button
                   key={prompt}
                   type="button"
-                  disabled={isTyping}
-                  onClick={async () => {
+                  disabled={busy}
+                  onClick={() => {
                     setInput('');
-                    await sendMessage(prompt);
+                    send(prompt);
                   }}
                   className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/70 hover:border-[#64FFDA]/40 hover:bg-[#64FFDA]/10 hover:text-white transition-all disabled:opacity-50"
                 >
@@ -142,13 +148,13 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
           </div>
         )}
 
-        {messages.map((message) => (
-          <MessageBubble key={message.id} message={message} />
-        ))}
+        {rows.map((message) =>
+          message.content || message.id !== streamingId ? (
+            <MessageBubble key={message.id} message={message} streaming={message.id === streamingId} />
+          ) : null,
+        )}
 
-        {streamingMessage && <MessageBubble message={streamingMessage} streaming />}
-
-        {isTyping && !streamingText && (
+        {waiting && (
           <div className="flex items-center gap-2 text-xs text-[#64FFDA] bg-[#64FFDA]/10 border border-[#64FFDA]/20 rounded-2xl px-4 py-2.5 w-fit">
             <span className="flex gap-1">
               <span className="h-1.5 w-1.5 rounded-full bg-[#64FFDA] animate-bounce" />
@@ -193,14 +199,29 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
         </div>
       )}
 
-      {/* Error banner */}
-      {error && (
+      {/* Error banner — always with a way forward */}
+      {error && !busy && (
         <div
           role="alert"
           className="flex items-center gap-2 border-t border-red-500/20 bg-red-500/10 px-5 py-2.5 text-xs text-red-200"
         >
-          <AlertTriangle size={14} className="text-red-400" />
-          <span>{error}</span>
+          <AlertTriangle size={14} className="flex-shrink-0 text-red-400" />
+          <span className="min-w-0 flex-1">{error}</span>
+          <button
+            type="button"
+            onClick={retry}
+            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-red-300/30 px-3 font-medium text-red-100 hover:bg-red-500/20"
+          >
+            <RotateCcw size={12} /> Retry
+          </button>
+          <button
+            type="button"
+            onClick={clearError}
+            className="rounded p-1.5 text-red-300/70 hover:text-red-100"
+            aria-label="Dismiss error"
+          >
+            <X size={14} />
+          </button>
         </div>
       )}
 
@@ -216,14 +237,26 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
           maxLength={4000}
           className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-[#64FFDA]/50 focus:ring-1 focus:ring-[#64FFDA]/30"
         />
-        <GlowButton
-          type="submit"
-          disabled={!input.trim() || isTyping}
-          className="px-5 py-3"
-          glowColor="rgba(100, 255, 218, 0.3)"
-        >
-          <Send size={16} />
-        </GlowButton>
+        {busy ? (
+          <button
+            type="button"
+            onClick={() => stop()}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 text-sm font-medium text-white hover:bg-white/15"
+            aria-label="Stop the reply"
+          >
+            <Square size={14} className="fill-current" /> Stop
+          </button>
+        ) : (
+          <GlowButton
+            type="submit"
+            disabled={!input.trim()}
+            className="px-5 py-3"
+            glowColor="rgba(100, 255, 218, 0.3)"
+            aria-label="Send message"
+          >
+            <Send size={16} />
+          </GlowButton>
+        )}
       </form>
     </div>
   );

@@ -34,6 +34,6 @@ export async function GET() {
 
     return NextResponse.json({ patterns: phrased }, { headers: limit.headers });
   } catch (error) {
-    return aiErrorResponse(error, 'Could not read your skip patterns');
+    return aiErrorResponse(error);
   }
 }

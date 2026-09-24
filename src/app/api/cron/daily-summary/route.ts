@@ -91,6 +91,7 @@ export async function GET(request: Request) {
             totals: summaryStats,
           },
           recipient.coachingTone,
+          recipient.userId,
         );
 
         await db.from('summaries').insert({

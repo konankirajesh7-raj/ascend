@@ -58,15 +58,3 @@ export interface SkipPatternAlert {
   count: number;
   message: string;
 }
-
-/** Wire protocol for the streamed chat response (server-sent events). */
-export type CoachStreamEvent =
-  | { type: 'meta'; patterns: SkipPatternAlert[] }
-  | { type: 'delta'; text: string }
-  | {
-      type: 'done';
-      provider: 'gemini' | 'groq';
-      usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number };
-      message: CoachMessage | null;
-    }
-  | { type: 'error'; error: string };

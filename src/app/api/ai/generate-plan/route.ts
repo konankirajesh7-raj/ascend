@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { generateGemini } from '@/lib/ai/gemini';
-import { generateGroq } from '@/lib/ai/groq';
-import { parseJsonResponse } from '@/lib/ai/adjustment';
-import { planPrompt } from '@/lib/ai/prompts';
+import { generatePlan } from '@/lib/ai/plan';
+import { aiFailure } from '@/lib/ai/run';
+import { getLocalTime } from '@/lib/notifications/time';
 import { RATE_LIMITS } from '@/lib/utils/rate-limit';
-import { aiErrorResponse, authenticatedRequest, rateLimit } from '../_utils';
+import { authenticatedRequest, rateLimit } from '../_utils';
+
+export const maxDuration = 60;
 
 const schema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -33,30 +34,26 @@ export async function POST(request: Request) {
     const limit = rateLimit(auth.user.id, 'plan', RATE_LIMITS.aiPlanGeneration);
     if (limit.blocked) return limit.blocked;
 
+    const { data: profile } = await auth.supabase
+      .from('profiles')
+      .select('timezone')
+      .eq('id', auth.user.id)
+      .maybeSingle();
+    const today = getLocalTime(new Date(), (profile?.timezone as string | null) ?? 'UTC').date;
+
     try {
-      const prompt = planPrompt(parsed.data);
-      let result;
-      try {
-        result = await generateGemini(prompt, { timeoutMs: 30_000 });
-      } catch {
-        result = await generateGroq(prompt, { timeoutMs: 10_000 });
-      }
-
-      // Keep the raw text when the model did not return usable JSON — the
-      // wizard shows it rather than silently dropping the plan.
-      const plan = parseJsonResponse(result.text) ?? result.text;
-
+      const result = await generatePlan(parsed.data, { today, userId: auth.user.id });
       return NextResponse.json(
-        { plan, provider: result.provider, usage: result.usage },
+        { plan: result.object, provider: result.provider, model: result.model, usage: result.usage },
         { headers: limit.headers },
       );
     } catch (error) {
-      return aiErrorResponse(error, 'Plan generation unavailable');
+      limit.refund();
+      const failure = aiFailure(error);
+      return NextResponse.json({ error: failure.message }, { status: failure.status });
     }
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal server error' },
-      { status: 500 },
-    );
+    console.error('[generate-plan]', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

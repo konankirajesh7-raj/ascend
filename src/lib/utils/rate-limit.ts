@@ -113,6 +113,18 @@ export function checkRateLimit(key: string, config: RateLimitConfig): RateLimitR
   };
 }
 
+/**
+ * Gives back the most recent hit on this key. For work that is charged up
+ * front but should only count when it succeeds — an AI call that failed on our
+ * side must not eat into the user's hourly allowance.
+ */
+export function refundRateLimit(key: string) {
+  const stored = hits.get(key);
+  if (!stored?.length) return;
+  stored.pop();
+  if (stored.length === 0) hits.delete(key);
+}
+
 /* -------------------------------------------------------------------------- */
 /* Pluggable store                                                             */
 /* -------------------------------------------------------------------------- */

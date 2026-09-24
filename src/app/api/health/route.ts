@@ -1,3 +1,4 @@
+import { isAnyProviderConfigured } from '@/lib/ai/registry';
 import { NextResponse } from 'next/server';
 
 /**
@@ -45,7 +46,7 @@ export async function GET() {
 
   const checks = {
     database,
-    ai: process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY ? 'configured' : 'unconfigured',
+    ai: isAnyProviderConfigured() ? 'configured' : 'unconfigured',
     push:
       process.env.VAPID_PRIVATE_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
         ? 'configured'

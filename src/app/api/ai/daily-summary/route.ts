@@ -40,6 +40,7 @@ export async function POST() {
           per_goal: perGoal,
         },
         context.tone,
+        auth.user.id,
       );
 
       const stats: SummaryStats = {
@@ -82,7 +83,8 @@ export async function POST() {
         { headers: limit.headers },
       );
     } catch (error) {
-      return aiErrorResponse(error, 'Daily summary unavailable');
+      limit.refund();
+      return aiErrorResponse(error);
     }
   } catch (error) {
     return NextResponse.json(

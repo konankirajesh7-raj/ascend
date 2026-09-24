@@ -17,7 +17,6 @@ import type { Task } from '@/types/tasks';
  */
 const FINAL_SUNDAY_UTC_HOUR = 23;
 const SUNDAY = 0;
-const FENCE = /^```json\s*|\s*```$/g;
 
 interface WeekTask {
   id: string;
@@ -126,6 +125,7 @@ export async function GET(request: Request) {
             nudgeFrequency: recipient.preferences.nudge_frequency,
           },
           recipient.coachingTone,
+          recipient.userId,
         );
 
         const suggestions = await buildSuggestions(recipient, tasks, patterns, nudgeDigest);
@@ -172,13 +172,6 @@ export async function GET(request: Request) {
   }
 }
 
-interface AdjustmentChange {
-  task_id?: string;
-  from?: string;
-  to?: string;
-  reason?: string;
-}
-
 /**
  * The plan's "timetable adjustment proposal if patterns detected". Only asks the
  * model when a title was actually missed twice or more, and always returns plain
@@ -194,20 +187,23 @@ async function buildSuggestions(
   if (repeats.length === 0) return [];
 
   try {
-    const result = await suggestAdjustment({
-      tone: recipient.coachingTone,
-      timezone: recipient.timezone,
-      tasks,
-      repeatedMisses: repeats,
-    });
-    const parsed = JSON.parse(result.text.replace(FENCE, '')) as { changes?: AdjustmentChange[] };
+    const result = await suggestAdjustment(
+      {
+        tone: recipient.coachingTone,
+        timezone: recipient.timezone,
+        // task_id is the field name the prompt tells the model to echo back.
+        tasks: tasks.map(({ id, ...task }) => ({ task_id: id, ...task })),
+        repeatedMisses: repeats,
+      },
+      { userId: recipient.userId, feature: 'cron.weekly.adjustment' },
+    );
     const titles = new Map(tasks.map((task) => [task.id, task.title]));
-    const lines = (parsed.changes ?? [])
+    const lines = result.object.changes
       .map((change) => {
-        const title = (change.task_id && titles.get(change.task_id)) ?? null;
+        const title = titles.get(change.task_id) ?? null;
         const label = title ? `"${title}"` : 'that block';
-        if (change.from && change.to) {
-          return `Move ${label} from ${change.from} to ${change.to}${change.reason ? ` — ${change.reason}` : ''}.`;
+        if (change.from_time && change.to_time) {
+          return `Move ${label} from ${change.from_time} to ${change.to_time}${change.reason ? ` — ${change.reason}` : ''}.`;
         }
         return change.reason ? `${label}: ${change.reason}` : null;
       })

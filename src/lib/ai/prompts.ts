@@ -105,9 +105,16 @@ export interface CoachPromptInput {
   history?: CoachHistoryTurn[];
 }
 
-export function coachPrompt(input: CoachPromptInput) {
-  return `CONTEXT
-Coaching tone: ${input.tone ?? 'balanced'}
+export type CoachContextInput = Omit<CoachPromptInput, 'message' | 'history'> & {
+  /** 'YYYY-MM-DD' in the user's timezone, so "today" means their today. */
+  today?: string;
+};
+
+/** The user's data as one block — the part of the prompt that changes every turn. */
+export function coachContextBlock(input: CoachContextInput) {
+  return `CONTEXT (the user's own data, current as of this message)
+${input.today ? `Today: ${input.today}
+` : ''}Coaching tone: ${input.tone ?? 'balanced'}
 Active goals:
 ${formatGoals(input.goals)}
 Tasks from the last 7 days:
@@ -116,7 +123,22 @@ This week's stats: ${formatStats(input.stats)}
 Current streak: ${input.streak ?? 0} days
 Recent skip patterns:
 ${formatPatterns(input.skipPatterns)}
-Level: ${input.level ?? 1} (${input.levelName ?? 'Beginner'})
+Level: ${input.level ?? 1} (${input.levelName ?? 'Beginner'})`;
+}
+
+/**
+ * Chat: rules plus the live context go in the system prompt; the conversation
+ * itself goes in as real turns, so the model can tell who said what.
+ */
+export function coachChatSystem(input: CoachContextInput) {
+  return `${COACH_SYSTEM_PROMPT}
+
+${coachContextBlock(input)}`;
+}
+
+/** One-shot callers (nudges) that have no conversation to replay. */
+export function coachPrompt(input: CoachPromptInput) {
+  return `${coachContextBlock(input)}
 
 EARLIER IN THIS CONVERSATION
 ${formatHistory(input.history)}

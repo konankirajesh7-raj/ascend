@@ -153,6 +153,7 @@ async function coachIntervention(
         tone: recipient.coachingTone,
         stats: { missedThisWeek: pattern.totalMisses, distinctTitles: pattern.distinctTitles },
       },
+      { userId: recipient.userId, feature: 'cron.nudge' },
     );
     const body = result.text.trim();
     if (!body) return level4Fallback(pattern);

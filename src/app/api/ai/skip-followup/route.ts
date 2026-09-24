@@ -68,6 +68,6 @@ export async function POST(request: Request) {
     const question = await skipFollowUpQuestion(pattern, task, context.tone);
     return NextResponse.json({ question, pattern }, { headers: limit.headers });
   } catch (error) {
-    return aiErrorResponse(error, 'Could not check this skip for a pattern');
+    return aiErrorResponse(error);
   }
 }

@@ -4,8 +4,7 @@ import {
   weeklySummaryPrompt,
   type CoachingTone,
 } from './prompts';
-import { generateGemini, type AICompletion } from './gemini';
-import { generateGroq } from './groq';
+import { aiText, type AICompletion } from './run';
 import type { TaskStatus } from '@/types/tasks';
 
 /** One task as the summary models see it — no ids, no noise, just what happened. */
@@ -62,20 +61,15 @@ export interface WeeklySummaryData {
   drift: { goal_id: string; title: string; completed: number; progress_change_pct: number }[];
 }
 
-async function generate(prompt: string): Promise<AICompletion> {
-  try {
-    return await generateGemini(prompt, {
-      system: COACH_SYSTEM_PROMPT,
-      timeoutMs: 30_000,
-      maxTokens: 1600,
-    });
-  } catch {
-    return generateGroq(prompt, {
-      system: COACH_SYSTEM_PROMPT,
-      timeoutMs: 10_000,
-      maxTokens: 1600,
-    });
-  }
+function generate(feature: string, prompt: string, userId?: string | null): Promise<AICompletion> {
+  return aiText({
+    feature,
+    userId,
+    system: COACH_SYSTEM_PROMPT,
+    prompt,
+    timeoutMs: 30_000,
+    maxOutputTokens: 1600,
+  });
 }
 
 /**
@@ -85,13 +79,15 @@ async function generate(prompt: string): Promise<AICompletion> {
 export function generateDailySummary(
   data: DailySummaryData | Record<string, unknown>,
   tone: CoachingTone | string = 'balanced',
+  userId?: string | null,
 ) {
-  return generate(dailySummaryPrompt(data, tone));
+  return generate('summary.daily', dailySummaryPrompt(data, tone), userId);
 }
 
 export function generateWeeklySummary(
   data: WeeklySummaryData | Record<string, unknown>,
   tone: CoachingTone | string = 'balanced',
+  userId?: string | null,
 ) {
-  return generate(weeklySummaryPrompt(data, tone));
+  return generate('summary.weekly', weeklySummaryPrompt(data, tone), userId);
 }

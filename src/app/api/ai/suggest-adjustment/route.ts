@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { detectSkipPatterns, suggestAdjustment } from '@/lib/ai/coach';
-import { adjustmentProposalSchema, parseJsonResponse, reconcileChanges } from '@/lib/ai/adjustment';
+import { reconcileChanges } from '@/lib/ai/adjustment';
 import { RATE_LIMITS } from '@/lib/utils/rate-limit';
 import {
   aiErrorResponse,
@@ -40,24 +40,12 @@ export async function POST() {
         per_goal: rollupGoals(context.goals, context.tasks),
         consistency_pct: consistencyPct(context.tasks),
         skip_patterns: patterns.map((pattern) => pattern.message),
-      });
+      }, { userId: auth.user.id });
 
-      const parsed = adjustmentProposalSchema.safeParse(parseJsonResponse(result.text));
-      if (!parsed.success) {
-        return NextResponse.json(
-          {
-            error: 'The coach returned a proposal that could not be read.',
-            raw: result.text,
-            provider: result.provider,
-          },
-          { status: 502 },
-        );
-      }
-
-      const changes = reconcileChanges(parsed.data.changes, context.tasks);
+      const changes = reconcileChanges(result.object.changes, context.tasks);
       return NextResponse.json(
         {
-          proposal: { ...parsed.data, changes },
+          proposal: { ...result.object, changes },
           patterns,
           provider: result.provider,
           usage: result.usage,
@@ -65,7 +53,8 @@ export async function POST() {
         { headers: limit.headers },
       );
     } catch (error) {
-      return aiErrorResponse(error, 'Adjustment proposal unavailable');
+      limit.refund();
+      return aiErrorResponse(error);
     }
   } catch (error) {
     return NextResponse.json(

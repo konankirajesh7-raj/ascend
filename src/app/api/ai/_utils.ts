@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { checkRateLimit, type RateLimitConfig } from '@/lib/utils/rate-limit';
+import { checkRateLimit, refundRateLimit, type RateLimitConfig } from '@/lib/utils/rate-limit';
+import { aiFailure } from '@/lib/ai/run';
 import type { CoachHistoryTurn, CoachStats } from '@/lib/ai/prompts';
 import type { PerGoalRollup, SummaryTaskLine } from '@/lib/ai/summary';
 import type { Goal } from '@/types/goals';
@@ -34,10 +35,13 @@ export interface RateLimitOutcome {
   blocked: NextResponse | null;
   /** Attach to the success response so clients can back off before they are cut off. */
   headers: Record<string, string>;
+  /** Un-count this request — call it when the work failed on our side. */
+  refund: () => void;
 }
 
 export function rateLimit(userId: string, name: string, config: RateLimitConfig): RateLimitOutcome {
-  const result = checkRateLimit(`${name}:${userId}`, config);
+  const key = `${name}:${userId}`;
+  const result = checkRateLimit(key, config);
   const retryAfter = Math.ceil(result.resetIn / 1000);
   const headers: Record<string, string> = {
     'X-RateLimit-Limit': String(config.maxRequests),
@@ -48,13 +52,14 @@ export function rateLimit(userId: string, name: string, config: RateLimitConfig)
   if (!result.allowed) {
     return {
       headers,
+      refund: () => undefined,
       blocked: NextResponse.json(
         { error: 'Rate limit exceeded. Please try again later.', retryAfter },
         { status: 429, headers: { ...headers, 'Retry-After': String(retryAfter) } },
       ),
     };
   }
-  return { blocked: null, headers };
+  return { blocked: null, headers, refund: () => refundRateLimit(key) };
 }
 
 /**
@@ -70,9 +75,29 @@ export interface AIContext {
   tasks: Task[];
   stats: CoachStats;
   tone: string;
+  timezone: string;
 }
 
-const emptyContext = (): AIContext => ({ goals: [], tasks: [], stats: {}, tone: 'balanced' });
+const emptyContext = (): AIContext => ({ goals: [], tasks: [], stats: {}, tone: 'balanced', timezone: 'UTC' });
+
+/**
+ * Resolves to `fallback` if `work` has not settled within `ms`. For reads that
+ * only enrich a reply: a slow database must cost the coach some context, never
+ * leave the user watching a spinner.
+ */
+export async function bounded<T>(work: PromiseLike<T>, ms: number, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve(work).catch(() => fallback),
+      new Promise<T>((resolve) => {
+        timer = setTimeout(() => resolve(fallback), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export async function loadContext(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -90,13 +115,14 @@ export async function loadContext(
         .gte('scheduled_date', since)
         .order('scheduled_date'),
       supabase.from('user_stats').select('*').eq('user_id', userId).maybeSingle(),
-      supabase.from('profiles').select('coaching_tone').eq('id', userId).maybeSingle(),
+      supabase.from('profiles').select('coaching_tone, timezone').eq('id', userId).maybeSingle(),
     ]);
     return {
       goals: (goals.data ?? []) as Goal[],
       tasks: (tasks.data ?? []) as Task[],
       stats: (stats.data ?? {}) as CoachStats,
       tone: (profile.data?.coaching_tone as string | undefined) ?? 'balanced',
+      timezone: (profile.data?.timezone as string | undefined) ?? 'UTC',
     };
   } catch {
     return emptyContext();
@@ -159,10 +185,8 @@ export function consistencyPct(tasks: Task[]) {
   return Math.round((completed / tasks.length) * 100);
 }
 
-/** Maps an AI provider failure onto 503 and everything else onto 500. */
-export function aiErrorResponse(error: unknown, fallback: string) {
-  const message = error instanceof Error ? error.message : fallback;
-  const status =
-    message.includes('not configured') || message.includes('unavailable') ? 503 : 500;
-  return NextResponse.json({ error: message }, { status });
+/** Maps an AI failure onto 503 (provider side) or 500, with a message safe to show. */
+export function aiErrorResponse(error: unknown) {
+  const failure = aiFailure(error);
+  return NextResponse.json({ error: failure.message }, { status: failure.status });
 }
