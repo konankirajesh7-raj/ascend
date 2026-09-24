@@ -13,7 +13,19 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: 'portrait',
     background_color: '#0A0A1A',
     theme_color: '#0A0A1A',
-    categories: ['productivity', 'lifestyle'],
+    categories: ['productivity', 'education'],
+    // "Share → ASCEND" from WhatsApp, the gallery or a PDF viewer (Android).
+    share_target: {
+      action: '/share',
+      method: 'POST',
+      enctype: 'multipart/form-data',
+      params: {
+        title: 'title',
+        text: 'text',
+        url: 'url',
+        files: [{ name: 'files', accept: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', '.pdf', '.jpg', '.jpeg', '.png'] }],
+      },
+    },
     icons: [
       { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },

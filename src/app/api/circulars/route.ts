@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import type { RateLimitConfig } from '@/lib/utils/rate-limit';
 import { authenticatedRequest, rateLimit } from '@/app/api/ai/_utils';
-import { CircularInputError, MAX_FILES, contentHash, loadFiles, pdfText, processCircular } from '@/lib/circulars/server';
+import { CircularInputError, MAX_FILES, createCircular } from '@/lib/circulars/server';
 
 // Reading a multi-page notice with a busy vision model takes time.
 export const maxDuration = 120;
@@ -49,54 +49,17 @@ export async function POST(request: Request) {
     const limit = rateLimit(user.id, 'circulars', CIRCULAR_LIMIT);
     if (limit.blocked) return limit.blocked;
 
-    let files;
     try {
-      files = await loadFiles(supabase, paths);
+      // No abort signal: leaving the page must not stop the notice being read.
+      const result = await createCircular(supabase, user.id, { paths, text: pasted, source });
+      // A duplicate was not read again, so it does not count.
+      if (result.duplicate) limit.refund();
+      return NextResponse.json(result, { headers: limit.headers });
     } catch (error) {
       limit.refund();
       if (error instanceof CircularInputError) return NextResponse.json({ error: error.message }, { status: 400 });
       throw error;
     }
-    const text = pasted ?? (await pdfText(files));
-    const hash = contentHash(files, pasted);
-
-    const { data: duplicate } = await supabase
-      .from('circulars')
-      .select('id, status')
-      .eq('user_id', user.id)
-      .eq('content_hash', hash)
-      .neq('status', 'dismissed')
-      .limit(1)
-      .maybeSingle();
-    if (duplicate) {
-      limit.refund();
-      // The copy just uploaded is not needed.
-      if (paths.length) await supabase.storage.from('circulars').remove(paths);
-      return NextResponse.json({ id: duplicate.id, status: duplicate.status, duplicate: true });
-    }
-
-    const { data: created, error } = await supabase
-      .from('circulars')
-      .insert({
-        user_id: user.id,
-        title: 'Reading notice…',
-        source,
-        status: 'processing',
-        file_paths: paths,
-        raw_text: text,
-        content_hash: hash,
-      })
-      .select('id')
-      .single();
-    if (error || !created) {
-      console.error('[circulars] could not create:', error?.message);
-      return NextResponse.json({ error: 'Could not save the notice. Try again.' }, { status: 500 });
-    }
-
-    await processCircular(supabase, user.id, { id: created.id as string, files, text }, request.signal);
-
-    const { data: row } = await supabase.from('circulars').select('id, status, error').eq('id', created.id).single();
-    return NextResponse.json({ id: created.id, status: row?.status ?? 'processing', error: row?.error ?? null }, { headers: limit.headers });
   } catch (error) {
     console.error('[circulars]', error);
     return NextResponse.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });

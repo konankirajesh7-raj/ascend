@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { after } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { extractCircular, type CircularFile } from '@/lib/ai/circular';
 import { AIUnavailableError } from '@/lib/ai/run';
@@ -150,4 +151,70 @@ export async function processCircular(
     if (!(error instanceof AIUnavailableError)) console.error('[circulars] extraction failed:', error);
     await db.from('circulars').update({ status: 'failed', error: message }).eq('id', circular.id);
   }
+}
+
+export interface CreateResult {
+  id: string;
+  status: string;
+  duplicate: boolean;
+  error: string | null;
+}
+
+/**
+ * Creates a circular from files already in private storage and/or text, and
+ * reads it. The same notice sent twice returns the first copy. With
+ * `background`, the read runs after the response is sent (the share target
+ * redirects at once and the notice page shows "reading…" until it is done).
+ */
+export async function createCircular(
+  db: Db,
+  userId: string,
+  input: { paths: string[]; text: string | null; source: 'upload' | 'paste' | 'sample' | 'whatsapp' },
+  options: { background?: boolean; abortSignal?: AbortSignal } = {},
+): Promise<CreateResult> {
+  const files = await loadFiles(db, input.paths);
+  // A caption shared with a PDF adds to the PDF's own text; it must never
+  // replace it ("please check the attached" is not the notice).
+  const layer = await pdfText(files);
+  const text = [input.text?.trim(), layer].filter(Boolean).join('\n\n') || null;
+  const hash = contentHash(files, input.text);
+
+  const { data: duplicate } = await db
+    .from('circulars')
+    .select('id, status')
+    .eq('user_id', userId)
+    .eq('content_hash', hash)
+    .neq('status', 'dismissed')
+    .limit(1)
+    .maybeSingle();
+  if (duplicate) {
+    // The copy just uploaded is not needed.
+    if (input.paths.length) await db.storage.from(BUCKET).remove(input.paths);
+    return { id: duplicate.id as string, status: duplicate.status as string, duplicate: true, error: null };
+  }
+
+  const { data: created, error } = await db
+    .from('circulars')
+    .insert({
+      user_id: userId,
+      title: 'Reading notice…',
+      source: input.source,
+      status: 'processing',
+      file_paths: input.paths,
+      raw_text: text,
+      content_hash: hash,
+    })
+    .select('id')
+    .single();
+  if (error || !created) throw new Error(`could not create circular: ${error?.message ?? 'unknown'}`);
+  const id = created.id as string;
+
+  if (options.background) {
+    after(() => processCircular(db, userId, { id, files, text }));
+    return { id, status: 'processing', duplicate: false, error: null };
+  }
+
+  await processCircular(db, userId, { id, files, text }, options.abortSignal);
+  const { data: row } = await db.from('circulars').select('status, error').eq('id', id).single();
+  return { id, status: (row?.status as string) ?? 'processing', duplicate: false, error: (row?.error as string | null) ?? null };
 }

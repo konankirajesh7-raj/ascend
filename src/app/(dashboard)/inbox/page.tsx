@@ -1,11 +1,13 @@
 'use client';
 
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, CalendarDays, ChevronRight, Loader2, Inbox as InboxIcon } from 'lucide-react';
 import PageTransition from '@/components/ui/PageTransition';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import { CardSkeleton } from '@/components/ui/Skeletons';
 import NewNotice from '@/components/circulars/NewNotice';
+import SharedStatus from '@/components/circulars/SharedStatus';
 import { PriorityBadge, ProgressRing, dueLabel } from '@/components/circulars/bits';
 import { useCircularList, type CircularSummary } from '@/lib/hooks/useCirculars';
 import { formatDay } from '@/lib/circulars/logic';
@@ -71,6 +73,10 @@ export default function InboxPage() {
             <CalendarDays size={16} /> Deadline calendar
           </Link>
         </header>
+
+        <Suspense fallback={null}>
+          <SharedStatus />
+        </Suspense>
 
         <ErrorBoundary section="Add a notice">
           <NewNotice />
