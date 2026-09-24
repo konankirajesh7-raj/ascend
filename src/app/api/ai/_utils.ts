@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { checkRateLimit, refundRateLimit, type RateLimitConfig } from '@/lib/utils/rate-limit';
 import { aiFailure } from '@/lib/ai/run';
+import { describeStoredAction, type StoredAction } from '@/lib/ai/coachActions';
 import type { CoachHistoryTurn, CoachStats } from '@/lib/ai/prompts';
 import type { PerGoalRollup, SummaryTaskLine } from '@/lib/ai/summary';
 import type { Goal } from '@/types/goals';
@@ -138,11 +139,21 @@ export async function loadHistory(
   try {
     const { data } = await supabase
       .from('coach_messages')
-      .select('role, content')
+      .select('role, content, context')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(limit);
-    return ((data ?? []) as CoachHistoryTurn[]).slice().reverse();
+    type Row = CoachHistoryTurn & { context: { actions?: StoredAction[] } | null };
+    return ((data ?? []) as Row[])
+      .slice()
+      .reverse()
+      .map(({ role, content, context }) => {
+        // The model should know what it proposed last time and what the user
+        // decided, or it will keep re-proposing things that were declined.
+        const actions = Array.isArray(context?.actions) ? context.actions : [];
+        const notes = actions.map(describeStoredAction).join('\n');
+        return { role, content: notes ? `${content}\n${notes}`.trim() : content };
+      });
   } catch {
     return [];
   }

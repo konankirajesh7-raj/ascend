@@ -2,13 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useChat } from '@ai-sdk/react';
-import { DefaultChatTransport, type UIMessage } from 'ai';
+import { DefaultChatTransport, getToolName, isToolUIPart, type UIMessage } from 'ai';
 import { createClient } from '@/lib/supabase/client';
 import { resolveUserFast } from '@/lib/supabase/currentUser';
 import { useAuthStore } from '@/stores/authStore';
 import type { CoachMessage, SkipPatternAlert } from '@/types/coach';
+import { isActionName, type StoredAction } from '@/lib/ai/actionTypes';
 
-export type CoachUIMessage = UIMessage<{ createdAt?: string; partial?: boolean }>;
+export type CoachUIMessage = UIMessage<{
+  createdAt?: string;
+  partial?: boolean;
+  /** Stored proposals and their outcomes, for replies loaded from history. */
+  actions?: StoredAction[];
+}>;
 
 /** Enough scroll-back to be useful without loading a year of chat on every visit. */
 const HISTORY_LIMIT = 100;
@@ -18,12 +24,33 @@ export function messageText(message: UIMessage) {
 }
 
 function toUIMessage(row: CoachMessage): CoachUIMessage {
+  const stored = row.context?.actions;
   return {
     id: row.id,
     role: row.role === 'user' ? 'user' : 'assistant',
     parts: [{ type: 'text', text: row.content }],
-    metadata: { createdAt: row.created_at, partial: row.context?.partial === true },
+    metadata: {
+      createdAt: row.created_at,
+      partial: row.context?.partial === true,
+      actions: Array.isArray(stored) ? (stored as StoredAction[]) : undefined,
+    },
   };
+}
+
+/**
+ * The proposals in a reply: from the stored outcome for history, or from the
+ * live tool-call parts while the reply is new.
+ */
+export function messageActions(message: CoachUIMessage): StoredAction[] {
+  if (message.metadata?.actions) return message.metadata.actions;
+  const actions: StoredAction[] = [];
+  for (const part of message.parts) {
+    if (!isToolUIPart(part)) continue;
+    const name = getToolName(part);
+    if (!isActionName(name) || part.state !== 'input-available') continue;
+    actions.push({ toolCallId: part.toolCallId, name, input: part.input, status: 'proposed' });
+  }
+  return actions;
 }
 
 /**

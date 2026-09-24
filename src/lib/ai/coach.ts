@@ -9,6 +9,7 @@ import {
   type CoachingTone,
 } from './prompts';
 import { adjustmentProposalSchema, type AdjustmentProposal } from './adjustment';
+import { COACH_ACTIONS_PROMPT } from './coachActions';
 import { getLevelForPoints } from '@/lib/utils/levels';
 import type { Goal } from '@/types/goals';
 import type { Task } from '@/types/tasks';
@@ -39,20 +40,22 @@ export function buildCoachPrompt(message: string, context: CoachContext) {
   });
 }
 
-/** System prompt for the streamed chat: rules plus this user's live data. */
+/** System prompt for the streamed chat: rules, what it may propose, and this user's live data. */
 export function buildCoachSystem(context: CoachContext & { today?: string }) {
   const level = getLevelForPoints(context.stats?.total_points ?? 0);
-  return coachChatSystem({
+  const system = coachChatSystem({
     goals: context.goals,
     tasks: context.tasks,
     stats: context.stats,
     tone: context.tone,
     today: context.today,
+    withIds: true,
     streak: context.stats?.current_streak ?? 0,
     level: level.level,
     levelName: level.name,
     skipPatterns: detectSkipPatterns(context.tasks),
   });
+  return `${system}\n\n${COACH_ACTIONS_PROMPT}`;
 }
 
 export function coachChat(

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { aiObject } from './run';
 import { normaliseTime } from './adjustment';
+import { calendarLines } from './prompts';
 
 /**
  * Goal → starting schedule. The model's output is schema-checked, then every
@@ -42,7 +43,8 @@ export interface PlanRequest {
 function planPrompt(goal: PlanRequest, today: string) {
   return `Break this goal into a practical starting schedule of 3 to 8 tasks.
 
-Today is ${today}. Every scheduled_date must be on or after today${goal.target_date ? ` and on or before the target date ${goal.target_date}` : ''}.
+${calendarLines(today)}
+Every scheduled_date must be on or after today${goal.target_date ? ` and on or before the target date ${goal.target_date}` : ''}.
 Prefer small recurring habits over one-off marathons. Use "weekdays" or "daily" for habits, "weekly" for reviews, "once" for one-time steps.
 Titles are imperative and specific. Durations are realistic for a student.
 
@@ -50,7 +52,7 @@ Goal title: ${goal.title}
 ${goal.description ? `Details: ${goal.description}` : ''}`;
 }
 
-function clampDate(value: string, today: string, latest: string | null) {
+export function clampDate(value: string, today: string, latest: string | null) {
   const match = value.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   let date = today;
   if (match) {

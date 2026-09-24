@@ -1,7 +1,16 @@
 import { NextResponse } from 'next/server';
-import { createUIMessageStreamResponse, toUIMessageStream, type ModelMessage, type UIMessage } from 'ai';
+import {
+  createUIMessageStreamResponse,
+  getToolName,
+  isStepCount,
+  isToolUIPart,
+  toUIMessageStream,
+  type ModelMessage,
+  type UIMessage,
+} from 'ai';
 import { z } from 'zod';
 import { buildCoachSystem } from '@/lib/ai/coach';
+import { coachTools, isActionName, type StoredAction } from '@/lib/ai/coachActions';
 import { aiFailure, openStream, type StreamSettled } from '@/lib/ai/run';
 import { getLocalTime } from '@/lib/notifications/time';
 import { RATE_LIMITS } from '@/lib/utils/rate-limit';
@@ -29,6 +38,18 @@ function textOf(message: UIMessage) {
     .map((part) => (part.type === 'text' ? part.text : ''))
     .join('')
     .trim();
+}
+
+/** Write proposals in this reply, stored so the confirm cards survive a reload. */
+function proposedActions(message: UIMessage): StoredAction[] {
+  const actions: StoredAction[] = [];
+  for (const part of message.parts) {
+    if (!isToolUIPart(part)) continue;
+    const name = getToolName(part);
+    if (!isActionName(name) || part.state !== 'input-available') continue;
+    actions.push({ toolCallId: part.toolCallId, name, input: part.input, status: 'proposed' });
+  }
+  return actions;
 }
 
 export async function POST(request: Request) {
@@ -102,6 +123,9 @@ export async function POST(request: Request) {
           today: getLocalTime(new Date(), context.timezone).date,
         }),
         messages,
+        tools: coachTools(supabase, user.id),
+        // Room for a lookup (findTasks) before the answer; proposals end the turn.
+        stopWhen: isStepCount(4),
         abortSignal: request.signal,
         onSettled: (info) => {
           settled = info;
@@ -131,7 +155,8 @@ export async function POST(request: Request) {
       },
       onEnd: async ({ responseMessage, isAborted }) => {
         const reply = textOf(responseMessage);
-        if (!reply) return;
+        const actions = proposedActions(responseMessage);
+        if (!reply && !actions.length) return;
         const info = settled as StreamSettled | null;
         const { error } = await supabase.from('coach_messages').insert({
           id: replyId,
@@ -143,6 +168,7 @@ export async function POST(request: Request) {
             model: opened.model,
             usage: info?.usage ?? null,
             partial: isAborted || info?.ok === false,
+            actions,
           },
         });
         if (error) console.error('[coach] could not save reply:', error.message);

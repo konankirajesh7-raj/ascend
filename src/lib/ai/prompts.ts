@@ -45,24 +45,26 @@ const json = (value: unknown) => JSON.stringify(value, null, 2);
 
 const none = (label: string) => `(no ${label} on record)`;
 
-export function formatGoals(goals: Goal[]) {
+export function formatGoals(goals: Goal[], withIds = false) {
   if (!goals.length) return none('active goals');
   return goals
     .map(
       (goal) =>
         `- ${goal.title} [${goal.category}] — ${goal.progress_pct}% complete, status ${goal.status}` +
-        (goal.target_date ? `, target ${goal.target_date}` : ', no target date'),
+        (goal.target_date ? `, target ${goal.target_date}` : ', no target date') +
+        (withIds ? ` (id ${goal.id})` : ''),
     )
     .join('\n');
 }
 
-export function formatTasks(tasks: Task[]) {
+export function formatTasks(tasks: Task[], withIds = false) {
   if (!tasks.length) return none('tasks');
   return tasks
     .map((task) => {
       const when = `${task.scheduled_date}${task.scheduled_time ? ` ${task.scheduled_time.slice(0, 5)}` : ''}`;
       const reason = task.skip_reason ? ` — reason given: "${task.skip_reason}"` : '';
-      return `- ${when} · ${task.title} · ${task.status} (${task.duration_minutes} min)${reason}`;
+      const id = withIds ? ` (id ${task.id})` : '';
+      return `- ${when} · ${task.title} · ${task.status} (${task.duration_minutes} min)${reason}${id}`;
     })
     .join('\n');
 }
@@ -108,17 +110,36 @@ export interface CoachPromptInput {
 export type CoachContextInput = Omit<CoachPromptInput, 'message' | 'history'> & {
   /** 'YYYY-MM-DD' in the user's timezone, so "today" means their today. */
   today?: string;
+  /** Include row ids — needed when the model can propose actions on them. */
+  withIds?: boolean;
 };
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/**
+ * "Today: Thursday 2026-09-24" plus the dates of the next seven days. Models
+ * are unreliable at weekday arithmetic ("this Friday" came back as a
+ * Wednesday), so the answer is spelled out rather than left to them.
+ */
+export function calendarLines(today: string) {
+  const start = Date.parse(`${today}T00:00:00Z`);
+  if (Number.isNaN(start)) return `Today: ${today}`;
+  const day = (offset: number) => {
+    const date = new Date(start + offset * 86_400_000);
+    return `${WEEKDAYS[date.getUTCDay()]} ${date.toISOString().slice(0, 10)}`;
+  };
+  const week = Array.from({ length: 7 }, (_, index) => day(index + 1)).join(', ');
+  return `Today: ${day(0)}\nNext 7 days: ${week}`;
+}
 
 /** The user's data as one block — the part of the prompt that changes every turn. */
 export function coachContextBlock(input: CoachContextInput) {
   return `CONTEXT (the user's own data, current as of this message)
-${input.today ? `Today: ${input.today}
-` : ''}Coaching tone: ${input.tone ?? 'balanced'}
+${input.today ? `${calendarLines(input.today)}\n` : ''}Coaching tone: ${input.tone ?? 'balanced'}
 Active goals:
-${formatGoals(input.goals)}
+${formatGoals(input.goals, input.withIds)}
 Tasks from the last 7 days:
-${formatTasks(input.tasks)}
+${formatTasks(input.tasks, input.withIds)}
 This week's stats: ${formatStats(input.stats)}
 Current streak: ${input.streak ?? 0} days
 Recent skip patterns:

@@ -2,7 +2,8 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Bot, Send, Sparkles, AlertTriangle, X, Square, RotateCcw } from 'lucide-react';
-import { messageText, useCoach, type CoachUIMessage } from '@/lib/hooks/useCoach';
+import { messageActions, messageText, useCoach, type CoachUIMessage } from '@/lib/hooks/useCoach';
+import ActionCard from '@/components/coach/ActionCard';
 import MessageBubble from '@/components/coach/MessageBubble';
 import GlowButton from '@/components/ui/GlowButton';
 import type { CoachMessage } from '@/types/coach';
@@ -56,20 +57,25 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
   // live and stored replies share one component and one markdown path.
   const rows = useMemo(
     () =>
-      messages.map((message: CoachUIMessage): CoachMessage => ({
-        id: message.id,
-        user_id: '',
-        role: message.role === 'user' ? 'user' : 'assistant',
-        content: messageText(message),
-        context: message.metadata?.partial ? { partial: true } : null,
-        created_at: message.metadata?.createdAt ?? new Date().toISOString(),
+      messages.map((message: CoachUIMessage) => ({
+        row: {
+          id: message.id,
+          user_id: '',
+          role: message.role === 'user' ? 'user' : 'assistant',
+          content: messageText(message),
+          context: message.metadata?.partial ? { partial: true } : null,
+          created_at: message.metadata?.createdAt ?? new Date().toISOString(),
+        } satisfies CoachMessage,
+        actions: message.role === 'assistant' ? messageActions(message) : [],
       })),
     [messages],
   );
 
-  const last = rows[rows.length - 1];
+  const last = rows[rows.length - 1]?.row;
   const streamingId = status === 'streaming' && last?.role === 'assistant' ? last.id : null;
-  const waiting = status === 'submitted' || (status === 'streaming' && !last?.content);
+  const waiting =
+    status === 'submitted' ||
+    (status === 'streaming' && !last?.content && !rows[rows.length - 1]?.actions.length);
 
   const shownPatterns = patterns.slice(0, VISIBLE_PATTERNS);
   const hiddenPatternCount = patterns.length - shownPatterns.length;
@@ -148,11 +154,21 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
           </div>
         )}
 
-        {rows.map((message) =>
-          message.content || message.id !== streamingId ? (
-            <MessageBubble key={message.id} message={message} streaming={message.id === streamingId} />
-          ) : null,
-        )}
+        {rows.map(({ row, actions }) => (
+          <div key={row.id}>
+            {row.content ? (
+              <MessageBubble message={row} streaming={row.id === streamingId} />
+            ) : null}
+            {actions.map((action) => (
+              <ActionCard
+                key={action.toolCallId}
+                messageId={row.id}
+                action={action}
+                disabled={row.id === streamingId}
+              />
+            ))}
+          </div>
+        ))}
 
         {waiting && (
           <div className="flex items-center gap-2 text-xs text-[#64FFDA] bg-[#64FFDA]/10 border border-[#64FFDA]/20 rounded-2xl px-4 py-2.5 w-fit">

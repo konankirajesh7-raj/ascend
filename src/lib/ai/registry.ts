@@ -37,7 +37,32 @@ interface ProviderSpec {
 let googleProvider: ReturnType<typeof createGoogle> | null = null;
 let groqProvider: ReturnType<typeof createGroq> | null = null;
 
+/**
+ * Order is the default preference. Groq comes first for text: it answers in
+ * about half a second and its free tier is generous, while this project's
+ * Gemini free tier allows only ~20 requests per model per window. Gemini is
+ * kept for what only it can do — images, PDFs, audio, grounded search — and
+ * as the fallback for everything else.
+ */
 const PROVIDERS: readonly ProviderSpec[] = [
+  {
+    provider: 'groq',
+    // Text only on this account: no vision model is served, and it can't read
+    // PDFs or audio in a chat call. Scanned documents therefore need Gemini.
+    capabilities: ['text', 'json', 'tools'],
+    candidates: () =>
+      dedupe([
+        envModel('GROQ_MODEL'),
+        'openai/gpt-oss-120b',
+        'openai/gpt-oss-20b',
+        'qwen/qwen3.8-27b',
+      ]),
+    configured: () => Boolean(groqKey()),
+    build: (modelId) => {
+      groqProvider ??= createGroq({ apiKey: groqKey() });
+      return groqProvider(modelId);
+    },
+  },
   {
     provider: 'gemini',
     capabilities: ['text', 'json', 'tools', 'vision', 'pdf', 'audio', 'search'],
@@ -55,24 +80,6 @@ const PROVIDERS: readonly ProviderSpec[] = [
       return googleProvider(modelId);
     },
   },
-  {
-    provider: 'groq',
-    // Text only on this account: no vision model is served, and it can't read
-    // PDFs or audio in a chat call. Scanned documents therefore need Gemini.
-    capabilities: ['text', 'json', 'tools'],
-    candidates: () =>
-      dedupe([
-        envModel('GROQ_MODEL'),
-        'openai/gpt-oss-20b',
-        'openai/gpt-oss-120b',
-        'qwen/qwen3.6-27b',
-      ]),
-    configured: () => Boolean(groqKey()),
-    build: (modelId) => {
-      groqProvider ??= createGroq({ apiKey: groqKey() });
-      return groqProvider(modelId);
-    },
-  },
 ];
 
 function dedupe(values: (string | undefined)[]): string[] {
@@ -87,36 +94,41 @@ export interface ResolvedModel {
 
 export interface ChainOptions {
   needs?: Capability[];
-  /** 'fast' puts Groq first — for short inline replies where latency matters most. */
+  /** 'quality' puts Gemini first — for rare, long-form writing where depth beats speed. */
   prefer?: 'quality' | 'fast';
 }
 
 /**
- * Every usable model for the requested capabilities, in fallback order.
- * Skips providers without a key, providers whose circuit is open, and models
- * the provider no longer serves.
+ * Every usable model for the requested capabilities, in fallback order:
+ * each provider's preferred model first, then one sibling model per provider
+ * as a last resort — a "high demand" 503 on one Gemini model often leaves
+ * another with capacity. Skips providers without a key and models the
+ * provider no longer serves; a provider whose circuit is open goes last.
  */
 export async function resolveChain(options: ChainOptions = {}): Promise<ResolvedModel[]> {
   const needs = options.needs?.length ? options.needs : (['text'] as Capability[]);
   const providers =
-    options.prefer === 'fast' ? [...PROVIDERS].reverse() : [...PROVIDERS];
+    options.prefer === 'quality' ? [...PROVIDERS].reverse() : [...PROVIDERS];
 
-  const healthy: ResolvedModel[] = [];
-  const tripped: ResolvedModel[] = [];
+  const primary: ResolvedModel[] = [];
+  const sibling: ResolvedModel[] = [];
   for (const spec of providers) {
     if (!spec.configured()) continue;
     if (!needs.every((need) => spec.capabilities.includes(need))) continue;
 
     const served = await availableModels(spec.provider);
-    const modelId = spec.candidates().find((id) => served === null || served.has(id));
-    if (!modelId) continue;
-
-    const entry = { provider: spec.provider, modelId, model: spec.build(modelId) };
-    // A tripped provider goes last rather than being dropped: if every
-    // provider is tripped, trying one beats failing without trying at all.
-    (isCircuitOpen(spec.provider) ? tripped : healthy).push(entry);
+    const [first, second] = spec.candidates().filter((id) => served === null || served.has(id));
+    if (first) primary.push({ provider: spec.provider, modelId: first, model: spec.build(first) });
+    if (second) sibling.push({ provider: spec.provider, modelId: second, model: spec.build(second) });
   }
-  return [...healthy, ...tripped];
+
+  // A tripped provider goes last rather than being dropped: if every
+  // provider is tripped, trying one beats failing without trying at all.
+  const ordered = [...primary, ...sibling];
+  return [
+    ...ordered.filter((entry) => !isCircuitOpen(entry.provider)),
+    ...ordered.filter((entry) => isCircuitOpen(entry.provider)),
+  ];
 }
 
 /** For the health endpoint and error messages: is any provider set up at all? */
