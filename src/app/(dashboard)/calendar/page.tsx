@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, CalendarPlus, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import PageTransition from '@/components/ui/PageTransition';
+import DeadlineRadar from '@/components/circulars/DeadlineRadar';
 import { PRIORITY_STYLE, dueLabel } from '@/components/circulars/bits';
 import { toastError } from '@/components/ui/toast';
 import { createClient } from '@/lib/supabase/client';
@@ -166,6 +167,8 @@ export default function CalendarPage() {
             <CalendarPlus size={16} /> Export to calendar app
           </button>
         </header>
+
+        <DeadlineRadar />
 
         {warnings.map((warning) => (
           <div key={warning.from} role="alert" className="flex items-start gap-2 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 text-sm text-amber-100">

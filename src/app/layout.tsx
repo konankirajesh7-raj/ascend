@@ -14,19 +14,19 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'),
   title: {
-    default: 'ASCEND — Turn Goals into Action',
+    default: 'ASCEND — College notices into action',
     template: '%s | ASCEND',
   },
   description:
-    'Ascend turns your goals into daily and weekly action, rewards consistency with points, levels, and badges, and pairs it all with an AI coach that gives it to you straight when you\'re falling behind.',
-  keywords: ['goal tracking', 'AI coach', 'habit tracker', 'gamification', 'personal growth', 'productivity', 'habits', 'accountability'],
+    'Upload a college circular and ASCEND turns its deadlines, documents and fees into tasks planned around your timetable — then keeps you on track with reminders, a checklist, a deadline calendar and an honest AI coach. English and Telugu.',
+  keywords: ['college circular', 'notice to tasks', 'deadline tracker', 'student planner', 'scholarship deadlines', 'AI coach', 'Telugu', 'timetable'],
   authors: [{ name: 'ASCEND' }],
   creator: 'ASCEND',
   publisher: 'ASCEND',
   applicationName: 'ASCEND',
   openGraph: {
-    title: 'ASCEND — Turn Goals into Action',
-    description: 'AI-powered goal tracking with gamification and honest coaching.',
+    title: 'ASCEND — College notices into action',
+    description: 'Upload a college circular and get its deadlines, documents and fees as tasks planned around your timetable — with reminders, a checklist and an honest AI coach.',
     type: 'website',
     url: '/',
     siteName: 'ASCEND',
@@ -36,8 +36,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ASCEND — Turn Goals into Action',
-    description: 'AI-powered goal tracking with gamification and honest coaching.',
+    title: 'ASCEND — College notices into action',
+    description: 'Upload a college circular and get its deadlines, documents and fees as tasks planned around your timetable — with reminders, a checklist and an honest AI coach.',
   },
   manifest: '/manifest.webmanifest',
   icons: {
@@ -78,7 +78,7 @@ export default function RootLayout({
             '@type': 'WebApplication',
             name: 'ASCEND',
             applicationCategory: 'LifestyleApplication',
-            description: 'AI-powered goal tracking with gamification and honest coaching.',
+            description: 'Upload a college circular and get its deadlines, documents and fees as tasks planned around your timetable — with reminders, a checklist and an honest AI coach.',
             url: process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
           }) }}
         />

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { checkRateLimit, refundRateLimit, type RateLimitConfig } from '@/lib/utils/rate-limit';
+import { noticeLines, type InsightItem, type InsightNotice } from '@/lib/circulars/insights';
 import { aiFailure, AIUnavailableError } from '@/lib/ai/run';
 import { describeStoredAction, type StoredAction } from '@/lib/ai/coachActions';
 import type { CoachHistoryTurn, CoachStats } from '@/lib/ai/prompts';
@@ -84,6 +85,8 @@ export interface AIContext {
   student?: string | null;
   /** Today's fixed routine, e.g. "Thu: 09:00–10:00 DBMS (class), …", or null. */
   routineToday?: string | null;
+  /** One line per live college notice: progress, next due, missing papers, unpaid fees. */
+  notices?: string[];
 }
 
 const emptyContext = (): AIContext => ({ goals: [], tasks: [], stats: {}, tone: 'balanced', timezone: 'UTC' });
@@ -130,7 +133,7 @@ export async function loadContext(
 ): Promise<AIContext> {
   try {
     const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
-    const [goals, tasks, stats, profile, academic, routine] = await Promise.all([
+    const [goals, tasks, stats, profile, academic, routine, circulars] = await Promise.all([
       supabase.from('goals').select('*').eq('user_id', userId).eq('status', 'active'),
       supabase
         .from('tasks')
@@ -142,9 +145,25 @@ export async function loadContext(
       supabase.from('profiles').select('coaching_tone, timezone').eq('id', userId).maybeSingle(),
       supabase.from('academic_profiles').select('*').eq('user_id', userId).maybeSingle(),
       supabase.from('routine_blocks').select('weekday, start_time, end_time, label, kind').eq('user_id', userId),
+      supabase
+        .from('circulars')
+        .select('id, title, status')
+        .eq('user_id', userId)
+        .in('status', ['ready', 'committed'])
+        .order('created_at', { ascending: false })
+        .limit(10),
     ]);
     const timezone = (profile.data?.timezone as string | undefined) ?? 'UTC';
-    const weekday = getLocalTime(new Date(), timezone).weekday;
+    const local = getLocalTime(new Date(), timezone);
+    const weekday = local.weekday;
+    const notices = (circulars.data ?? []) as InsightNotice[];
+    const { data: items } = notices.length
+      ? await supabase
+          .from('circular_items')
+          .select('id, circular_id, kind, title, details, due_date, amount, done, task_id')
+          .eq('user_id', userId)
+          .in('circular_id', notices.map((notice) => notice.id))
+      : { data: [] };
     return {
       goals: (goals.data ?? []) as Goal[],
       tasks: (tasks.data ?? []) as Task[],
@@ -153,6 +172,7 @@ export async function loadContext(
       timezone,
       student: describeStudent((academic.data as AcademicProfile | null) ?? null),
       routineToday: describeRoutine((routine.data ?? []) as RoutineBlock[], weekday) || null,
+      notices: noticeLines(notices, (items ?? []) as InsightItem[], local.date),
     };
   } catch {
     return emptyContext();

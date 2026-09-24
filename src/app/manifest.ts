@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'ASCEND',
     short_name: 'ASCEND',
-    description: 'Turn goals into action with AI coaching and gamified progress.',
+    description: 'College notices into tasks, reminders and a checklist — with an AI coach.',
     start_url: '/dashboard',
     scope: '/',
     display: 'standalone',

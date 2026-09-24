@@ -1,35 +1,38 @@
 'use client';
 
-import { useRef, useEffect, useState, type ComponentType, type CSSProperties } from 'react';
+import { useRef, useEffect, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { motion, useInView } from 'framer-motion';
 import {
-  Target,
-  Brain,
-  Zap,
-  Calendar,
-  TrendingUp,
-  Shield,
-  ChevronRight,
-  Star,
-
   ArrowRight,
+  BellRing,
+  CalendarClock,
+  Camera,
+  CheckCircle2,
+  FileText,
+  Globe,
+  IndianRupee,
+  Lock,
+  MessageCircle,
+  Mic,
+  Radar,
+  Search,
+  ShieldCheck,
+  Trophy,
 } from 'lucide-react';
 import GlassCard from '@/components/ui/GlassCard';
 import GradientText from '@/components/ui/GradientText';
-import AnimatedCounter from '@/components/ui/AnimatedCounter';
 import PixVerseBackground from '@/components/visuals/PixVerseBackground';
 import { useVisualPreferences } from '@/lib/hooks/useVisualPreferences';
 
-// Dynamically import HeroScene to avoid SSR issues with Three.js
+// Three.js stays out of the server render.
 const HeroScene = dynamic(() => import('@/components/three/HeroScene'), {
   ssr: false,
   loading: () => <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A1A] via-[#1a1035] to-[#0A0A1A]" />,
 });
 
-// ─── Typing animation hook ─────────────────────────────────
-function useTypingEffect(text: string, speed = 50, delay = 1000) {
+function useTypingEffect(text: string, speed = 45, delay = 800) {
   const [displayed, setDisplayed] = useState('');
   const [started, setStarted] = useState(false);
 
@@ -40,11 +43,11 @@ function useTypingEffect(text: string, speed = 50, delay = 1000) {
 
   useEffect(() => {
     if (!started) return;
-    let idx = 0;
+    let index = 0;
     const interval = setInterval(() => {
-      setDisplayed(text.slice(0, idx + 1));
-      idx++;
-      if (idx >= text.length) clearInterval(interval);
+      setDisplayed(text.slice(0, index + 1));
+      index += 1;
+      if (index >= text.length) clearInterval(interval);
     }, speed);
     return () => clearInterval(interval);
   }, [started, text, speed]);
@@ -52,523 +55,317 @@ function useTypingEffect(text: string, speed = 50, delay = 1000) {
   return displayed;
 }
 
-// ─── Scroll-triggered section wrapper ───────────────────────
-function AnimatedSection({
-  children,
-  className,
-  delay = 0,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  delay?: number;
-}) {
+function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: '-100px' });
-
+  const inView = useInView(ref, { once: true, margin: '-80px' });
   return (
     <motion.div
       ref={ref}
       className={className}
-      initial={{ opacity: 0, y: 40 }}
-      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }}
-      transition={{ duration: 0.6, delay, ease: 'easeOut' }}
+      initial={{ opacity: 0, y: 32 }}
+      animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 32 }}
+      transition={{ duration: 0.55, delay, ease: 'easeOut' }}
     >
       {children}
     </motion.div>
   );
 }
 
-// ─── Feature Card ───────────────────────────────────────────
-function FeatureCard({
-  icon: Icon,
-  title,
-  description,
-  color,
-  delay,
-}: {
-  icon: ComponentType<{ size?: number; style?: CSSProperties }>;
-  title: string;
-  description: string;
-  color: string;
-  delay: number;
-}) {
+// ─── The story: Information → Action → Tracking ─────────────
+const STEPS = [
+  {
+    word: 'Information',
+    color: '#A855F7',
+    icon: FileText,
+    title: 'Any notice, any form',
+    body: 'A 4-page PDF, a photo of the notice board, a WhatsApp forward, or your college’s notices page. ASCEND reads the deadlines, documents, fees, eligibility and who it is for — each fact with the page it came from, in English and తెలుగు.',
+  },
+  {
+    word: 'Action',
+    color: '#64FFDA',
+    icon: CalendarClock,
+    title: '“You have 4 tasks”',
+    body: 'Every step becomes a task, planned in your free time before its deadline — around the classes on your own timetable. Check the list, change anything, tap Add. Nothing is saved until you do.',
+  },
+  {
+    word: 'Tracking',
+    color: '#FFD93D',
+    icon: Radar,
+    title: 'Nothing slips',
+    body: 'A checklist per notice, a deadline calendar, reminders 7, 3 and 1 day before, a fee tracker and a four-week deadline radar. Your coach knows what is due and which papers are still missing.',
+  },
+] as const;
+
+/** An illustration of the review screen, using the sample scholarship circular's steps. */
+function ReviewMock() {
+  const rows = [
+    { title: 'Apply online on the ePASS portal', when: 'Mon · 17:00', due: 'due Sat', tone: 'text-amber-200' },
+    { title: 'Pay the processing fee — ₹100', when: 'Mon · 17:30', due: 'due Sat', tone: 'text-amber-200' },
+    { title: 'Print and submit with documents', when: 'Fri · 17:00', due: 'due Wed', tone: 'text-white/50' },
+    { title: 'Biometric authentication', when: 'Thu · 10:00', due: 'Seminar Hall 1', tone: 'text-white/50' },
+  ];
   return (
-    <AnimatedSection delay={delay}>
-      <GlassCard className="p-8 h-full" hoverLift>
-        <div
-          className="w-12 h-12 rounded-xl flex items-center justify-center mb-5"
-          style={{ background: `${color}20`, border: `1px solid ${color}30` }}
-        >
-          <Icon size={24} style={{ color }} />
-        </div>
-        <h3 className="text-xl font-semibold mb-3 text-white">{title}</h3>
-        <p className="text-[#94A3B8] leading-relaxed">{description}</p>
-      </GlassCard>
-    </AnimatedSection>
+    <GlassCard className="p-5 md:p-6" hoverLift={false}>
+      <p className="text-[11px] font-semibold uppercase tracking-widest text-[#64FFDA]">Post-Matric Scholarship 2026-27 · 4 pages</p>
+      <p className="mt-2 text-2xl font-extrabold text-white">
+        You have <span className="text-[#64FFDA]">4</span> tasks
+      </p>
+      <p className="mb-4 text-xs text-white/50">Planned in your free time, before each deadline.</p>
+      <ul className="space-y-2">
+        {rows.map((row) => (
+          <li key={row.title} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
+            <CheckCircle2 size={18} className="flex-shrink-0 text-[#64FFDA]" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-white">{row.title}</span>
+              <span className="text-[11px] text-white/55">
+                {row.when} · <span className={row.tone}>{row.due}</span>
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-[11px] text-white/40">Documents: 3 of 10 already in your vault · Eligibility: you qualify</p>
+    </GlassCard>
   );
 }
 
-// ─── Feature Showcase Row ───────────────────────────────────
-function FeatureShowcase({
-  title,
-  description,
-  features,
-  reverse = false,
-  accentColor,
-  emoji,
-}: {
-  title: string;
-  description: string;
-  features: string[];
-  reverse?: boolean;
-  accentColor: string;
-  emoji: string;
-}) {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: '-100px' });
+const FEATURES: { icon: ComponentType<{ size?: number; style?: CSSProperties }>; color: string; title: string; body: string }[] = [
+  { icon: Camera, color: '#A855F7', title: 'Photo, PDF, WhatsApp, notice board', body: 'Snap a board with several notices and each becomes its own. Share straight from WhatsApp, or let ASCEND watch your college’s notices page.' },
+  { icon: CalendarClock, color: '#64FFDA', title: 'Planned around your timetable', body: 'Photograph your class timetable once. Every task lands in real free time — evenings first — and a deadline that is too close is flagged.' },
+  { icon: Mic, color: '#00D4FF', title: 'Add tasks by typing, voice or photo', body: '“Submit lab record by Friday 5pm” — typed, spoken in English or Telugu, or a photo of your to-do list. Press Ctrl+K anywhere.' },
+  { icon: MessageCircle, color: '#FF6B6B', title: 'A coach that knows your notices', body: '“Scholarship form due in 3 days — 7 of 10 papers still missing.” It proposes tasks as cards you confirm; it never changes your plan behind your back.' },
+  { icon: Search, color: '#FFD93D', title: 'Search everything, find resources', body: 'Find any notice, task or document in a keystroke — typos forgiven. Look up free study resources for a topic, and check a notice against official sites.' },
+  { icon: Trophy, color: '#34D399', title: 'Rewarded for finishing on time', body: 'Points, streaks and badges like Deadline Slayer and Early Filer — for the work that actually has a deadline.' },
+];
 
-  return (
-    <motion.div
-      ref={ref}
-      className={`flex flex-col ${
-        reverse ? 'md:flex-row-reverse' : 'md:flex-row'
-      } items-center gap-12 md:gap-16`}
-      initial={{ opacity: 0, x: reverse ? 40 : -40 }}
-      animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: reverse ? 40 : -40 }}
-      transition={{ duration: 0.7, ease: 'easeOut' }}
-    >
-      {/* Text side */}
-      <div className="flex-1">
-        <div className="text-4xl mb-4">{emoji}</div>
-        <h3 className="text-2xl md:text-3xl font-bold mb-4 text-white">{title}</h3>
-        <p className="text-[#94A3B8] text-lg mb-6 leading-relaxed">{description}</p>
-        <ul className="space-y-3">
-          {features.map((f, i) => (
-            <li key={i} className="flex items-center gap-3 text-[#94A3B8]">
-              <ChevronRight size={16} style={{ color: accentColor }} className="flex-shrink-0" />
-              <span>{f}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+const TRUST = [
+  { icon: Lock, title: 'Yours alone', body: 'Row-level security on every table and private file storage. Search and the coach only ever see your own data.' },
+  { icon: ShieldCheck, title: 'Notices are data', body: 'Text inside a notice can’t instruct the AI. Nothing is written until you confirm the list.' },
+  { icon: Globe, title: 'Checked, not guessed', body: '“Check online” compares a notice with official sources and says when it can’t confirm it.' },
+  { icon: BellRing, title: 'Reminders that respect you', body: 'A morning plan at 7, reminders before deadlines, and quiet hours that are actually quiet.' },
+];
 
-      {/* Visual side */}
-      <div className="flex-1 w-full">
-        <GlassCard className="p-6 md:p-8" hoverLift={false}>
-          <div
-            className="w-full aspect-video rounded-xl flex items-center justify-center"
-            style={{ background: `${accentColor}08`, border: `1px solid ${accentColor}15` }}
-          >
-            <span className="text-6xl">{emoji}</span>
-          </div>
-        </GlassCard>
-      </div>
-    </motion.div>
-  );
-}
-
-// ─── Stat Counter ───────────────────────────────────────────
-function StatCounter({
-  value,
-  label,
-  suffix = '+',
-  delay,
-}: {
-  value: number;
-  label: string;
-  suffix?: string;
-  delay: number;
-}) {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true });
-
-  return (
-    <div ref={ref} className="text-center">
-      <div className="text-3xl md:text-4xl font-extrabold text-white mb-2">
-        {isInView ? (
-          <>
-            <AnimatedCounter value={value} duration={2000 + delay * 500} />
-            {suffix}
-          </>
-        ) : (
-          `0${suffix}`
-        )}
-      </div>
-      <p className="text-sm text-[#94A3B8]">{label}</p>
-    </div>
-  );
-}
-
-// ─── Testimonial Card ───────────────────────────────────────
-function TestimonialCard({
-  quote,
-  name,
-  role,
-  delay,
-}: {
-  quote: string;
-  name: string;
-  role: string;
-  delay: number;
-}) {
-  return (
-    <AnimatedSection delay={delay}>
-      <GlassCard className="p-6 h-full flex flex-col" hoverLift>
-        <div className="flex gap-1 mb-4">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Star key={i} size={16} className="text-[#FFD93D] fill-[#FFD93D]" />
-          ))}
-        </div>
-        <p className="text-white/80 italic flex-1 leading-relaxed">&ldquo;{quote}&rdquo;</p>
-        <div className="mt-4 pt-4 border-t border-white/5">
-          <p className="font-semibold text-white text-sm">{name}</p>
-          <p className="text-[#94A3B8] text-xs">{role}</p>
-        </div>
-      </GlassCard>
-    </AnimatedSection>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════
-// MAIN LANDING PAGE
-// ═══════════════════════════════════════════════════════════
 export default function LandingPage() {
   const { reducedMotion } = useVisualPreferences();
-  const subheadline = useTypingEffect(
-    'Set goals. Build habits. Get honest AI coaching. Level up.',
-    40,
-    800
-  );
+  const subheadline = useTypingEffect('Upload a circular. Get your tasks. Never miss a deadline.');
 
   return (
-    <main className="relative min-h-screen bg-[#0A0A1A] overflow-hidden">
-      {/* ─── HERO SECTION ──────────────────────────────── */}
-      <section className="relative flex flex-col items-center justify-center min-h-screen px-4 text-center">
+    <main className="relative min-h-screen overflow-hidden bg-[#0A0A1A]">
+      {/* ─── HERO ─────────────────────────────────────── */}
+      <section className="relative flex min-h-screen flex-col items-center justify-center px-4 text-center">
         <PixVerseBackground className="z-0" />
-        {/* 3D Scene */}
         <HeroScene className="z-0" particleCount={500} />
+        <div className="absolute inset-0 z-[1] bg-gradient-to-b from-transparent via-[#0A0A1A]/30 to-[#0A0A1A]" />
 
-        {/* Gradient overlay for readability */}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0A0A1A]/30 to-[#0A0A1A] z-[1]" />
-
-        {/* Content */}
         <motion.div
-          className="relative z-10 max-w-4xl mx-auto"
+          className="relative z-10 mx-auto max-w-4xl"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.8, delay: reducedMotion ? 0 : 0.2 }}
         >
-          <h1 className="text-5xl md:text-7xl font-extrabold mb-6 leading-tight tracking-tight">
-            <GradientText shimmer>Turn Goals into Action.</GradientText>
+          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-[#64FFDA]">Information → Action → Tracking</p>
+          <h1 className="mb-6 text-4xl font-extrabold leading-tight tracking-tight md:text-7xl">
+            <GradientText shimmer>College notices,</GradientText>
             <br />
-            <span className="text-white">Level Up Your Life.</span>
+            <span className="text-white">turned into a plan you follow.</span>
           </h1>
 
-          <p className="text-lg md:text-xl text-[#94A3B8] max-w-2xl mx-auto mb-4 h-8">
+          <p className="mx-auto mb-4 min-h-14 max-w-2xl text-lg text-[#94A3B8] md:min-h-8 md:text-xl">
             {subheadline}
             <span className="animate-pulse">|</span>
           </p>
 
-          <p className="text-base text-[#94A3B8]/60 max-w-xl mx-auto mb-10">
-            Ascend pairs your goals with an AI coach that gives it to you straight,
-            a points-and-levels system that rewards consistency, and a schedule that
-            adapts when life gets in the way.
+          <p className="mx-auto mb-10 max-w-xl text-base text-[#94A3B8]/70">
+            ASCEND reads the circular you would rather not, pulls out every deadline, document and fee, and fits the work into your week — then
+            keeps you on it with reminders, a checklist and an honest AI coach.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link
               href="/signup"
-              className="inline-flex items-center gap-2 px-8 py-4 text-lg font-semibold text-white bg-[#6C63FF] rounded-xl hover:bg-[#5B54E6] transition-all duration-300 glow-violet hover:scale-105 active:scale-100"
+              className="glow-violet inline-flex items-center gap-2 rounded-xl bg-[#6C63FF] px-8 py-4 text-lg font-semibold text-white transition-all duration-300 hover:scale-105 hover:bg-[#5B54E6] active:scale-100"
             >
-              Start Your Ascent
+              Try it with a sample notice
               <ArrowRight size={20} />
             </Link>
-
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 px-8 py-4 text-lg font-medium text-white/70 hover:text-white bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/20 transition-all duration-300"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-8 py-4 text-lg font-medium text-white/70 transition-all duration-300 hover:border-white/20 hover:bg-white/10 hover:text-white"
             >
-              Sign In
+              Sign in
             </Link>
           </div>
 
-          <p className="mt-6 text-sm text-[#94A3B8]/50">
-            Free to use · No credit card required
-          </p>
+          <p className="mt-6 text-sm text-[#94A3B8]/60">Free · English and తెలుగు · Works on your phone</p>
         </motion.div>
 
-        {/* Scroll indicator */}
         <motion.div
           className="absolute bottom-8 z-10"
           animate={reducedMotion ? undefined : { y: [0, 8, 0] }}
           transition={reducedMotion ? undefined : { duration: 2, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <div className="w-6 h-10 rounded-full border-2 border-white/20 flex items-start justify-center p-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-white/40" />
+          <div className="flex h-10 w-6 items-start justify-center rounded-full border-2 border-white/20 p-2">
+            <div className="h-1.5 w-1.5 rounded-full bg-white/40" />
           </div>
         </motion.div>
       </section>
 
-      {/* ─── HOW IT WORKS — FEATURE GRID ───────────── */}
-      <section className="relative py-24 px-4">
-        <div className="max-w-6xl mx-auto">
-          <AnimatedSection className="text-center mb-16">
-            <p className="text-sm font-semibold tracking-widest text-[#6C63FF] uppercase mb-4">
-              How It Works
-            </p>
-            <h2 className="text-3xl md:text-5xl font-bold text-white">
-              Three layers. <GradientText>One system.</GradientText>
+      {/* ─── THE STORY ────────────────────────────────── */}
+      <section className="relative px-4 py-24">
+        <div className="mx-auto max-w-6xl">
+          <Reveal className="mb-14 text-center">
+            <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-[#6C63FF]">How it works</p>
+            <h2 className="text-3xl font-bold text-white md:text-5xl">
+              From a notice to <GradientText>done</GradientText>, in three steps.
             </h2>
-          </AnimatedSection>
+          </Reveal>
 
-          <div className="grid md:grid-cols-3 gap-8">
-            <FeatureCard
-              icon={Target}
-              title="Set Your Goals"
-              description="Tell Ascend what you want to achieve. Our AI breaks it down into a realistic weekly schedule of daily tasks — no blank-page paralysis."
-              color="#A855F7"
-              delay={0}
-            />
-            <FeatureCard
-              icon={Brain}
-              title="AI Coach Has Your Back"
-              description="Your coach compares what you said you wanted against what you actually did — and says it straight. No empty cheerleading."
-              color="#64FFDA"
-              delay={0.15}
-            />
-            <FeatureCard
-              icon={Zap}
-              title="Level Up"
-              description="Earn points for every task, build streaks, unlock badges, and climb from Beginner to Ascended. Consistency is rewarded."
-              color="#FFD93D"
-              delay={0.3}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ─── FEATURE SHOWCASES ─────────────────────── */}
-      <section className="relative py-16 px-4">
-        <div className="max-w-6xl mx-auto space-y-32">
-          <FeatureShowcase
-            title="Goals → Schedule → Action"
-            description="Every task stays visibly connected to the goal it serves. The AI generates a weekly plan based on your goal, and you approve or edit before launch."
-            features={[
-              'AI-generated weekly and daily schedules',
-              'Color-coded tasks by goal',
-              'Drag-to-reschedule on desktop',
-              'Calendar and timeline views',
-            ]}
-            accentColor="#A855F7"
-            emoji="🎯"
-          />
-
-          <FeatureShowcase
-            title="An AI Coach That Says It Straight"
-            description="When you skip a task three times in a row, the coach doesn't let it slide. It names the pattern, asks why, and proposes a schedule change."
-            features={[
-              'Skip pattern detection and follow-up',
-              'Timetable adjustment proposals',
-              'Honest daily and weekly summaries',
-              'Configurable tone: blunt ↔ balanced ↔ gentle',
-            ]}
-            reverse
-            accentColor="#64FFDA"
-            emoji="🤖"
-          />
-
-          <FeatureShowcase
-            title="Points, Levels & Badges"
-            description="Every completed task earns points. Build streaks for multipliers. Hit milestones to unlock badges from Common to Legendary."
-            features={[
-              '10 levels from Beginner to Ascended ✨',
-              'Streak multipliers up to 3×',
-              '15 unique badges across 6 categories',
-              '3D celebration animations',
-            ]}
-            accentColor="#FFD93D"
-            emoji="⚡"
-          />
-
-          <FeatureShowcase
-            title="Stay on Track — Everywhere"
-            description="Push notifications remind you before tasks, warn you about streak-ending days, and celebrate your wins. Smart nudges adapt to your patterns."
-            features={[
-              'Browser push notifications',
-              'Smart nudge escalation',
-              'Quiet hours respect',
-              'PWA — add to home screen',
-            ]}
-            reverse
-            accentColor="#FF6B6B"
-            emoji="📱"
-          />
-        </div>
-      </section>
-
-      {/* ─── SOCIAL PROOF ──────────────────────────── */}
-      <section className="relative py-24 px-4">
-        <div className="max-w-6xl mx-auto">
-          {/* Stats */}
-          <AnimatedSection className="mb-20">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12">
-              <StatCounter value={10000} label="Goals tracked" delay={0} />
-              <StatCounter value={500000} label="Tasks completed" delay={1} />
-              <StatCounter value={50000} label="Badges unlocked" delay={2} />
-              <StatCounter value={98} label="Uptime" suffix="%" delay={3} />
-            </div>
-          </AnimatedSection>
-
-          {/* Testimonials */}
-          <AnimatedSection className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-white">
-              What <GradientText>users</GradientText> are saying
-            </h2>
-          </AnimatedSection>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            <TestimonialCard
-              quote="The AI coach actually called me out on skipping my evening study blocks. Uncomfortable? Yes. Effective? Absolutely. I passed my certification on the first try."
-              name="Priya K."
-              role="Software Engineer"
-              delay={0}
-            />
-            <TestimonialCard
-              quote="I've tried every habit tracker out there. Ascend is the first one where I can see how each daily task connects to my actual goals. The schedule adjustments are genius."
-              name="Marcus T."
-              role="Fitness Coach"
-              delay={0.15}
-            />
-            <TestimonialCard
-              quote="The streak system is addictive in the best way. I went from exercising twice a week to a 45-day streak. The level-up animations make my day."
-              name="Sara L."
-              role="Graduate Student"
-              delay={0.3}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ─── TECH HIGHLIGHTS ───────────────────────── */}
-      <section className="relative py-16 px-4">
-        <div className="max-w-4xl mx-auto">
-          <AnimatedSection className="text-center mb-12">
-            <h2 className="text-2xl md:text-3xl font-bold text-white mb-4">
-              Built with <GradientText>modern tech</GradientText>
-            </h2>
-          </AnimatedSection>
-
-          <AnimatedSection delay={0.2}>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[
-                { icon: Shield, label: 'Secure by default', desc: 'Row-level security' },
-                { icon: Zap, label: 'Lightning fast', desc: 'Edge-deployed' },
-                { icon: Calendar, label: 'Smart schedules', desc: 'AI-generated' },
-                { icon: TrendingUp, label: 'Real insights', desc: 'Data-grounded' },
-              ].map(({ icon: Icon, label, desc }) => (
-                <GlassCard key={label} className="p-4 text-center" hoverLift>
-                  <Icon size={24} className="mx-auto mb-2 text-[#6C63FF]" />
-                  <p className="text-sm font-semibold text-white">{label}</p>
-                  <p className="text-xs text-[#94A3B8]">{desc}</p>
-                </GlassCard>
+          <div className="grid items-start gap-10 lg:grid-cols-2">
+            <ol className="space-y-5">
+              {STEPS.map((step, index) => (
+                <Reveal key={step.word} delay={index * 0.12}>
+                  <li className="flex gap-4">
+                    <span
+                      className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl"
+                      style={{ background: `${step.color}20`, border: `1px solid ${step.color}40` }}
+                    >
+                      <step.icon size={22} style={{ color: step.color }} />
+                    </span>
+                    <span>
+                      <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: step.color }}>
+                        {index + 1}. {step.word}
+                      </span>
+                      <span className="mt-1 block text-xl font-semibold text-white">{step.title}</span>
+                      <span className="mt-1 block leading-relaxed text-[#94A3B8]">{step.body}</span>
+                    </span>
+                  </li>
+                </Reveal>
               ))}
-            </div>
-          </AnimatedSection>
+            </ol>
+            <Reveal delay={0.2}>
+              <ReviewMock />
+            </Reveal>
+          </div>
         </div>
       </section>
 
-      {/* ─── CTA SECTION ───────────────────────────── */}
-      <section className="relative py-24 px-4">
-        <div className="max-w-2xl mx-auto text-center">
-          <AnimatedSection>
-            <h2 className="text-3xl md:text-5xl font-bold mb-6">
-              Ready to{' '}
-              <GradientText shimmer>Ascend</GradientText>
-              ?
+      {/* ─── FEATURES ─────────────────────────────────── */}
+      <section className="relative px-4 py-16">
+        <div className="mx-auto max-w-6xl">
+          <Reveal className="mb-12 text-center">
+            <h2 className="text-3xl font-bold text-white md:text-4xl">
+              Built for the way <GradientText>college actually works</GradientText>
             </h2>
-            <p className="text-lg text-[#94A3B8] mb-10 leading-relaxed">
-              Stop drifting. Start building the habits that actually move you toward your goals.
-              Your AI coach is waiting.
+          </Reveal>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map((feature, index) => (
+              <Reveal key={feature.title} delay={(index % 3) * 0.1}>
+                <GlassCard className="h-full p-6" hoverLift>
+                  <div
+                    className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl"
+                    style={{ background: `${feature.color}20`, border: `1px solid ${feature.color}30` }}
+                  >
+                    <feature.icon size={22} style={{ color: feature.color }} />
+                  </div>
+                  <h3 className="mb-2 text-lg font-semibold text-white">{feature.title}</h3>
+                  <p className="leading-relaxed text-[#94A3B8]">{feature.body}</p>
+                </GlassCard>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── TRUST ────────────────────────────────────── */}
+      <section className="relative px-4 py-16">
+        <div className="mx-auto max-w-5xl">
+          <Reveal className="mb-10 text-center">
+            <h2 className="text-2xl font-bold text-white md:text-3xl">
+              Your notices, <GradientText>handled carefully</GradientText>
+            </h2>
+          </Reveal>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {TRUST.map(({ icon: Icon, title, body }, index) => (
+              <Reveal key={title} delay={index * 0.08}>
+                <GlassCard className="h-full p-5" hoverLift>
+                  <Icon size={22} className="mb-2 text-[#64FFDA]" />
+                  <p className="text-sm font-semibold text-white">{title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">{body}</p>
+                </GlassCard>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── CTA ──────────────────────────────────────── */}
+      <section className="relative px-4 py-24">
+        <div className="mx-auto max-w-2xl text-center">
+          <Reveal>
+            <h2 className="mb-6 text-3xl font-bold md:text-5xl">
+              Next circular? <GradientText shimmer>Handled.</GradientText>
+            </h2>
+            <p className="mb-10 text-lg leading-relaxed text-[#94A3B8]">
+              Sign up, tap “Try a sample 4-page scholarship circular”, and watch it become tasks, a calendar and a checklist in under a minute.
             </p>
             <Link
               href="/signup"
-              className="inline-flex items-center gap-2 px-10 py-5 text-lg font-semibold text-white bg-[#6C63FF] rounded-xl hover:bg-[#5B54E6] transition-all duration-300 glow-violet hover:scale-105 active:scale-100"
+              className="glow-violet inline-flex items-center gap-2 rounded-xl bg-[#6C63FF] px-10 py-5 text-lg font-semibold text-white transition-all duration-300 hover:scale-105 hover:bg-[#5B54E6] active:scale-100"
             >
-              Get Started Free
+              Get started free
               <ArrowRight size={20} />
             </Link>
-          </AnimatedSection>
+            <p className="mt-6 flex items-center justify-center gap-2 text-xs text-[#94A3B8]/60">
+              <IndianRupee size={12} /> No payment, ever needed for the core features
+            </p>
+          </Reveal>
         </div>
       </section>
 
-      {/* ─── FOOTER ────────────────────────────────── */}
-      <footer className="border-t border-white/5 py-12 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            {/* Brand */}
+      {/* ─── FOOTER ───────────────────────────────────── */}
+      <footer className="border-t border-white/5 px-4 py-12">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-8 grid gap-8 md:grid-cols-3">
             <div>
-              <div className="text-xl font-extrabold mb-3">
+              <div className="mb-3 text-xl font-extrabold">
                 <GradientText>ASCEND</GradientText>
               </div>
-              <p className="text-sm text-[#94A3B8] leading-relaxed">
-                Turn goals into daily action. Level up your life with honest AI coaching.
-              </p>
+              <p className="text-sm leading-relaxed text-[#94A3B8]">College notices turned into action — planned, reminded and tracked.</p>
             </div>
-
-            {/* Product */}
             <div>
-              <h4 className="font-semibold text-white mb-3 text-sm">Product</h4>
+              <h4 className="mb-3 text-sm font-semibold text-white">Product</h4>
               <ul className="space-y-2 text-sm text-[#94A3B8]">
-                <li><Link href="/signup" className="hover:text-white transition-colors">Get Started</Link></li>
-                <li><Link href="/login" className="hover:text-white transition-colors">Sign In</Link></li>
-                <li><span className="opacity-50">Pricing (Coming Soon)</span></li>
+                <li>
+                  <Link href="/signup" className="transition-colors hover:text-white">
+                    Get started
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/login" className="transition-colors hover:text-white">
+                    Sign in
+                  </Link>
+                </li>
               </ul>
             </div>
-
-            {/* Features */}
             <div>
-              <h4 className="font-semibold text-white mb-3 text-sm">Features</h4>
+              <h4 className="mb-3 text-sm font-semibold text-white">Inside</h4>
               <ul className="space-y-2 text-sm text-[#94A3B8]">
-                <li>AI Coach</li>
-                <li>Goal Builder</li>
-                <li>Points & Levels</li>
-                <li>Smart Notifications</li>
+                <li>Notice reader and planner</li>
+                <li>Deadline calendar and radar</li>
+                <li>Voice and photo capture</li>
+                <li>AI coach and search</li>
               </ul>
-            </div>
-
-            {/* Social */}
-            <div>
-              <h4 className="font-semibold text-white mb-3 text-sm">Connect</h4>
-              <div className="flex gap-3">
-                <a
-                  href="https://x.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Follow ASCEND on X"
-                  className="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-[#94A3B8] hover:text-white hover:bg-white/10 transition-all"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-                </a>
-                <a
-                  href="https://github.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="ASCEND GitHub repository"
-                  className="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-[#94A3B8] hover:text-white hover:bg-white/10 transition-all"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
-                </a>
-              </div>
             </div>
           </div>
-
-          <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-sm text-[#94A3B8]">
-              &copy; {new Date().getFullYear()} Ascend. All rights reserved.
-            </p>
+          <div className="flex flex-col items-center justify-between gap-4 border-t border-white/5 pt-8 md:flex-row">
+            <p className="text-sm text-[#94A3B8]">&copy; {new Date().getFullYear()} Ascend.</p>
             <div className="flex gap-6 text-sm text-[#94A3B8]">
-              <Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
-              <Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
+              <Link href="/privacy" className="transition-colors hover:text-white">
+                Privacy Policy
+              </Link>
+              <Link href="/terms" className="transition-colors hover:text-white">
+                Terms of Service
+              </Link>
             </div>
           </div>
         </div>

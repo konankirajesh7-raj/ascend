@@ -116,6 +116,8 @@ export type CoachContextInput = Omit<CoachPromptInput, 'message' | 'history'> & 
   student?: string | null;
   /** Today's fixed routine (classes, travel…) — free time is what is left. */
   routineToday?: string | null;
+  /** Live college notices, one line each (see noticeLines). */
+  notices?: string[];
 };
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -148,7 +150,11 @@ This week's stats: ${formatStats(input.stats)}
 Current streak: ${input.streak ?? 0} days
 Recent skip patterns:
 ${formatPatterns(input.skipPatterns)}
-Level: ${input.level ?? 1} (${input.levelName ?? 'Beginner'})`;
+Level: ${input.level ?? 1} (${input.levelName ?? 'Beginner'})${
+    input.notices?.length
+      ? `\nCollege notices (real deadlines from their college — bring them up when they matter: what is due soon, papers still missing, fees unpaid, notices not yet added to the plan):\n${input.notices.join('\n')}`
+      : ''
+  }`;
 }
 
 /**

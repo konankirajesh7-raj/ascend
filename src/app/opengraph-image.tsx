@@ -3,7 +3,7 @@ import { ImageResponse } from 'next/og';
 // Social preview card (plan P8-21). Generated at build time from the Zone 1
 // palette so it stays in step with the landing page rather than being a
 // separately-maintained binary.
-export const alt = 'ASCEND — Turn Goals into Action';
+export const alt = 'ASCEND — College notices into action';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -68,7 +68,7 @@ export default function OpengraphImage() {
             color: '#FFFFFF',
           }}
         >
-          Turn Goals into Action.
+          College notices into action.
         </div>
 
         <div
@@ -82,8 +82,8 @@ export default function OpengraphImage() {
             color: '#94A3B8',
           }}
         >
-          Daily and weekly action, points, levels and badges — plus an AI coach that tells you
-          straight when you are falling behind.
+          Upload a circular — get its deadlines, documents and fees as tasks planned around your
+          timetable, with reminders, a checklist and an honest AI coach.
         </div>
       </div>
     ),

@@ -9,6 +9,7 @@ import { CardSkeleton } from '@/components/ui/Skeletons';
 import NewNotice from '@/components/circulars/NewNotice';
 import SharedStatus from '@/components/circulars/SharedStatus';
 import NoticeBoards from '@/components/circulars/NoticeBoards';
+import FeeTracker from '@/components/circulars/FeeTracker';
 import { PriorityBadge, ProgressRing, dueLabel } from '@/components/circulars/bits';
 import { useCircularList, type CircularSummary } from '@/lib/hooks/useCirculars';
 import { formatDay } from '@/lib/circulars/logic';
@@ -81,6 +82,10 @@ export default function InboxPage() {
 
         <ErrorBoundary section="Add a notice">
           <NewNotice />
+        </ErrorBoundary>
+
+        <ErrorBoundary section="Fees">
+          <FeeTracker refreshKey={circulars} />
         </ErrorBoundary>
 
         <ErrorBoundary section="Notice board">
