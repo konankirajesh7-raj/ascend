@@ -8,6 +8,7 @@ import {
   type TextStreamPart,
   type ToolSet,
 } from 'ai';
+import { google } from '@ai-sdk/google';
 import type { z } from 'zod';
 import { resolveChain, type AIProvider, type ChainOptions, type ResolvedModel } from './registry';
 import { recordFailure, recordSuccess } from './breaker';
@@ -365,6 +366,48 @@ export async function aiText(call: CallOptions): Promise<AICompletion> {
     return { value: text, usage: result.totalUsage };
   });
   return { text: value, ...meta };
+}
+
+export interface AISource {
+  url: string;
+  title: string | null;
+}
+
+/**
+ * Grounded Google Search (Gemini's built-in tool): the answer plus the pages
+ * it was built from. The links come from the grounding metadata, never from
+ * the answer text, so they are pages Google actually returned.
+ */
+export async function aiSearch(call: CallOptions): Promise<AICompletion & { sources: AISource[] }> {
+  const needs = [...new Set([...(call.needs ?? []), 'search' as const])];
+  const { value, ...meta } = await withFailover({ ...call, needs }, 30_000, async ({ model, modelId }, timeoutMs, signal) => {
+    const result = await generateText({
+      model,
+      ...input(call),
+      system: call.system,
+      temperature: call.temperature ?? 0.3,
+      maxOutputTokens: outputAllowance(call.maxOutputTokens ?? 1200, modelId),
+      maxRetries: 0,
+      timeout: timeoutMs,
+      abortSignal: signal,
+      providerOptions: providerOptions(call, modelId),
+      tools: { google_search: google.tools.googleSearch({}) },
+    });
+    const text = result.text.trim();
+    if (!text) throw new EmptyResponseError();
+    // Thinking and the search itself share the output budget; half an
+    // answer is a failure, not a shorter answer.
+    if (result.finishReason === 'length') throw new Error('bad_output: the answer was cut off by the output limit');
+    const seen = new Set<string>();
+    const sources: AISource[] = [];
+    for (const source of result.sources) {
+      if (source.sourceType !== 'url' || seen.has(source.url)) continue;
+      seen.add(source.url);
+      sources.push({ url: source.url, title: source.title ?? null });
+    }
+    return { value: { text, sources }, usage: result.totalUsage };
+  });
+  return { text: value.text, sources: value.sources, ...meta };
 }
 
 /**

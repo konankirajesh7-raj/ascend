@@ -3,14 +3,16 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import { User, Plus, LogOut, Settings as SettingsIcon, ChevronDown, GraduationCap, Sparkles } from 'lucide-react';
+import { User, Plus, LogOut, Settings as SettingsIcon, ChevronDown, GraduationCap, Sparkles, Search } from 'lucide-react';
 import { useCaptureStore } from '@/stores/captureStore';
+import { useSearchStore } from '@/stores/searchStore';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import { useUser } from '@/lib/hooks/useUser';
 
 export default function Navbar() {
   const { user, profile, signOut } = useUser();
   const showCapture = useCaptureStore((state) => state.show);
+  const showSearch = useSearchStore((state) => state.show);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -49,6 +51,17 @@ export default function Navbar() {
       </div>
 
       <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={showSearch}
+          aria-keyshortcuts="/"
+          aria-label="Search your notices, tasks and documents"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs text-white/70 transition-all hover:bg-white/10 hover:text-white"
+        >
+          <Search size={15} />
+          <kbd className="hidden rounded border border-white/15 px-1 font-sans text-[10px] text-white/50 lg:inline">/</kbd>
+        </button>
+
         <button
           type="button"
           onClick={() => showCapture('type')}

@@ -15,6 +15,7 @@ const PROTECTED_PREFIXES = [
   '/profile',
   '/inbox',
   '/calendar',
+  '/search',
   '/onboarding',
 ];
 

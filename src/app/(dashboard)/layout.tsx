@@ -8,6 +8,7 @@ import MobileNav from '@/components/layout/MobileNav';
 import KeyboardShortcuts from '@/components/layout/KeyboardShortcuts';
 import CelebrationLayer from '@/components/layout/CelebrationLayer';
 import CaptureBar from '@/components/capture/CaptureBar';
+import SearchPalette from '@/components/search/SearchPalette';
 import { useUser } from '@/lib/hooks/useUser';
 
 // Keeps Three.js out of the shared dashboard chunk (plan P7-15/P7-18).
@@ -37,6 +38,7 @@ export default function DashboardLayout({
       <KeyboardShortcuts />
       <CelebrationLayer />
       <CaptureBar />
+      <SearchPalette />
 
       <main 
         className="flex-1 flex flex-col min-w-0 h-dvh overflow-y-auto relative z-10"

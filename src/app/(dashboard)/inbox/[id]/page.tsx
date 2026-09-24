@@ -11,6 +11,7 @@ import { toastError } from '@/components/ui/toast';
 import CircularReview from '@/components/circulars/CircularReview';
 import CircularTracker from '@/components/circulars/CircularTracker';
 import { AlsoFound } from '@/components/circulars/SharedStatus';
+import VerifyOnline from '@/components/circulars/VerifyOnline';
 import { useCircular } from '@/lib/hooks/useCirculars';
 
 export default function NoticePage({ params }: { params: Promise<{ id: string }> }) {
@@ -97,6 +98,12 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
             <CircularTracker circular={circular} items={notice.items} onToggle={notice.setDone} onOpenFiles={notice.fileLinks} />
           )}
         </ErrorBoundary>
+
+        {circular && ['ready', 'committed', 'superseded'].includes(circular.status) && (
+          <ErrorBoundary section="Check online">
+            <VerifyOnline circularId={circular.id} />
+          </ErrorBoundary>
+        )}
       </div>
     </PageTransition>
   );
