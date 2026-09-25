@@ -4,8 +4,21 @@
     {
       "name": "ascend-dev",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["scripts/dev-clean-env.mjs"],
+      "runtimeArgs": [
+        "scripts/dev-clean-env.mjs"
+      ],
       "port": 3000
+    },
+    {
+      "name": "ascend-dev-behind",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/dev-clean-env.mjs",
+        "--tz=GMT-11",
+        "-p",
+        "3002"
+      ],
+      "port": 3002
     }
   ]
 }

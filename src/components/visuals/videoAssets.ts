@@ -26,6 +26,12 @@ export interface VideoAsset {
   priority: 'eager' | 'lazy';
   /** Painted under the video, and used alone when there is no video. */
   fallbackGradient: string;
+  /**
+   * True once `scripts/pixverse/postprocess.mjs` has written this clip's files
+   * into public/videos/. Until then the video element is not rendered at all,
+   * so visitors do not request (and 404 on) files that do not exist.
+   */
+  generated: boolean;
 }
 
 function variants(name: string) {
@@ -42,6 +48,7 @@ export const VIDEO_ASSETS: Record<VideoAssetKey, VideoAsset> = {
   hero: {
     ...variants('hero'),
     priority: 'eager',
+    generated: false,
     fallbackGradient:
       'radial-gradient(circle at 50% 35%, rgba(108,99,255,0.28), transparent 42%), linear-gradient(145deg, #0a0a1a 0%, #151033 48%, #071d2a 100%)',
   },
@@ -49,6 +56,7 @@ export const VIDEO_ASSETS: Record<VideoAssetKey, VideoAsset> = {
   dashboardAmbient: {
     ...variants('dashboard-ambient'),
     priority: 'lazy',
+    generated: false,
     fallbackGradient:
       'radial-gradient(circle at 20% 15%, rgba(255,107,107,0.14), transparent 45%), radial-gradient(circle at 85% 80%, rgba(255,217,61,0.10), transparent 40%), linear-gradient(160deg, #0d1117 0%, #11151f 100%)',
   },
@@ -56,6 +64,7 @@ export const VIDEO_ASSETS: Record<VideoAssetKey, VideoAsset> = {
   celebration: {
     ...variants('celebration'),
     priority: 'lazy',
+    generated: false,
     fallbackGradient:
       'radial-gradient(circle at 50% 50%, rgba(255,215,0,0.28), rgba(255,107,107,0.12) 38%, transparent 60%)',
   },
@@ -63,6 +72,7 @@ export const VIDEO_ASSETS: Record<VideoAssetKey, VideoAsset> = {
   coachAmbient: {
     ...variants('coach-ambient'),
     priority: 'lazy',
+    generated: false,
     fallbackGradient:
       'radial-gradient(circle at 25% 20%, rgba(100,255,218,0.16), transparent 45%), radial-gradient(circle at 80% 75%, rgba(255,121,198,0.14), transparent 42%), linear-gradient(155deg, #0a192f 0%, #0d1224 100%)',
   },

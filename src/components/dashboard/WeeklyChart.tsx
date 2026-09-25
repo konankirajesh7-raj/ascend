@@ -2,10 +2,11 @@
 
 import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import { format, subDays, startOfDay } from 'date-fns';
+import { format, parseISO, subDays, startOfDay } from 'date-fns';
 import GlassCard from '@/components/ui/GlassCard';
 import { useProgressStats } from '@/lib/hooks/useProgressStats';
 import { useVisualPreferences } from '@/lib/hooks/useVisualPreferences';
+import { useClientToday } from '@/lib/hooks/useClientToday';
 import { heatmapColor, type HeatmapDay } from '@/components/dashboard/WeeklyHeatmap3D';
 import type { Task } from '@/types/tasks';
 
@@ -29,9 +30,16 @@ export function WeeklyChart({ className, tasks: tasksProp }: WeeklyChartProps) {
   const tasks = tasksProp ?? statsTasks;
   const { mounted, isMobile, reducedMotion } = useVisualPreferences();
 
+  // The week ends on the browser's today; the server (UTC) can be a day
+  // behind India, so until the client knows its date every bar is blank.
+  const today = useClientToday();
+
   const chartData = useMemo<HeatmapDay[]>(() => {
+    if (!today) {
+      return Array.from({ length: 7 }, (_, i) => ({ dateStr: `day-${i}`, dayName: '', total: 0, completed: 0, pct: 0 }));
+    }
     return Array.from({ length: 7 }, (_, i) => {
-      const day = subDays(startOfDay(new Date()), 6 - i);
+      const day = subDays(startOfDay(parseISO(today)), 6 - i);
       const dateStr = format(day, 'yyyy-MM-dd');
       const dayTasks = tasks.filter((t) => t.scheduled_date === dateStr);
       const completed = dayTasks.filter((t) => t.status === 'completed').length;
@@ -44,7 +52,7 @@ export function WeeklyChart({ className, tasks: tasksProp }: WeeklyChartProps) {
         pct: dayTasks.length > 0 ? Math.round((completed / dayTasks.length) * 100) : 0,
       };
     });
-  }, [tasks]);
+  }, [tasks, today]);
 
   const weekPct = useMemo(() => {
     const total = chartData.reduce((sum, day) => sum + day.total, 0);

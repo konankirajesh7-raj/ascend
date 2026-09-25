@@ -27,6 +27,7 @@ import ParticleAscend from '@/components/three/ParticleAscend';
 import type { GoalCategory } from '@/types/goals';
 import type { TaskRecurrence } from '@/types/tasks';
 import { localDateString } from '@/lib/utils/dates';
+import { useClientToday } from '@/lib/hooks/useClientToday';
 
 export interface GoalTaskDraft {
   title: string;
@@ -89,6 +90,9 @@ export function GoalWizard({ onSubmit }: GoalWizardProps) {
   const [showCelebration, setShowCelebration] = useState(false);
 
   const today = localDateString();
+  // For the date picker's minimum, which the server renders too: the
+  // browser's date only (see useClientToday).
+  const clientToday = useClientToday();
 
   // AI Plan Generation
   const handleGenerateAiPlan = async () => {
@@ -362,7 +366,7 @@ export function GoalWizard({ onSubmit }: GoalWizardProps) {
                   <label className="block text-sm font-medium text-white/80 mb-2">Target Date</label>
                   <input
                     type="date"
-                    min={today}
+                    min={clientToday ?? undefined}
                     value={targetDate}
                     onChange={(e) => setTargetDate(e.target.value)}
                     className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white focus:border-primary focus:outline-none"

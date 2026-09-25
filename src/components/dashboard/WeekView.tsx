@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { addDays, format, isSameDay, startOfWeek } from 'date-fns';
+import { addDays, format, parseISO, startOfWeek } from 'date-fns';
 import { toast } from 'sonner';
 import { CalendarDays, GripVertical } from 'lucide-react';
 import GlassCard from '@/components/ui/GlassCard';
@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/client';
 import { resolveUserFast } from '@/lib/supabase/currentUser';
 import { useGoals } from '@/lib/hooks/useGoals';
 import { useVisualPreferences } from '@/lib/hooks/useVisualPreferences';
+import { useClientToday } from '@/lib/hooks/useClientToday';
 import { useTaskStore } from '@/stores/taskStore';
 import type { TaskCompletionResult } from '@/lib/hooks/useTasks';
 import type { Task } from '@/types/tasks';
@@ -43,7 +44,11 @@ export function WeekView({ tasks, onCompleteTask, onSkipTask, onChanged }: WeekV
   // Monday-first, matching ScheduleBuilder. The previous implementation built
   // its keys with toISOString(), which is UTC and put the whole grid a day out
   // for anyone west of Greenwich.
-  const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
+  // The browser's date, not the server's: on the UTC server it can still be
+  // yesterday in India, and a grid built from it would not hydrate. Until the
+  // browser knows its date a placeholder is shown instead (below).
+  const today = useClientToday();
+  const weekStart = useMemo(() => startOfWeek(today ? parseISO(today) : new Date(0), { weekStartsOn: 1 }), [today]);
 
   const days = useMemo(
     () =>
@@ -100,6 +105,14 @@ export function WeekView({ tasks, onCompleteTask, onSkipTask, onChanged }: WeekV
     }
   };
 
+  if (!today) {
+    return (
+      <GlassCard className="p-5">
+        <div className="h-44 animate-pulse rounded-xl bg-white/5" aria-hidden="true" />
+      </GlassCard>
+    );
+  }
+
   return (
     <GlassCard className="p-5">
       <div className="mb-4 flex items-center justify-between">
@@ -114,7 +127,7 @@ export function WeekView({ tasks, onCompleteTask, onSkipTask, onChanged }: WeekV
 
       <div className="grid grid-cols-7 gap-2">
         {days.map((day) => {
-          const isToday = isSameDay(day.date, new Date());
+          const isToday = day.key === today;
           const isOpen = expanded === day.key;
           const isDropTarget = dragOverKey === day.key;
 

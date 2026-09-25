@@ -48,7 +48,8 @@ export default function PixVerseBackground({
 
   // Every candidate source has to fail before we fall back to the gradient.
   const videoFailed = deadSources.size >= 2;
-  const showVideo = mounted && !reducedMotion && !videoFailed && hasApproached;
+  // A clip that was never generated is not requested at all.
+  const showVideo = mounted && !reducedMotion && !videoFailed && hasApproached && (config.generated || Boolean(src));
 
   // A missing .webm next to a working .mp4 is not a failure, so failures are
   // tracked per source rather than as a single boolean.
