@@ -4,6 +4,7 @@ import { authenticatedRequest, rateLimit } from '@/app/api/ai/_utils';
 import type { RateLimitConfig } from '@/lib/utils/rate-limit';
 import { BlockedUrlError, assertPublicUrl } from '@/lib/noticeboard/guard';
 import { checkSource, type NoticeSource } from '@/lib/noticeboard/check';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 export const maxDuration = 30;
 
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
     }
 
     // The first look is quick (no AI): it only records the notices already there.
-    const result = await checkSource(supabase, source as NoticeSource, { maxImports: 0 });
+    const result = await checkSource(supabase, source as NoticeSource, { maxImports: 0, statusDb: createAdminClient() });
     return NextResponse.json(
       { source: { ...source, last_status: result.status, baseline_done: true, last_checked_at: new Date().toISOString() }, result },
       { headers: limit.headers },

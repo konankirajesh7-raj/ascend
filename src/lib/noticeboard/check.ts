@@ -32,18 +32,30 @@ export interface CheckResult {
   waiting: number;
 }
 
-/** Brings one notice home: the PDF into private storage, or the page's text. */
-async function importLink(db: Db, source: NoticeSource, link: BoardLink): Promise<string | null> {
+/** An answer that will not change by trying again: the link is dead or forbidden. */
+const permanent = (status: number) => status >= 400 && status < 500 && status !== 408 && status !== 429;
+
+/**
+ * Brings one notice home: the PDF into private storage, or the page's text.
+ * Returns null for a link that is settled without a notice (robots.txt says
+ * no, a dead link, a page with nothing on it); throws when trying again later
+ * could work (a timeout, a server error).
+ */
+async function importLink(db: Db, source: NoticeSource, link: BoardLink, abortSignal?: AbortSignal): Promise<string | null> {
   const target = await assertPublicUrl(link.url);
   if (!(await checkRobots(target))) return null;
   const fetched = await safeFetch(target, { maxBytes: link.pdf ? MAX_PDF_BYTES : MAX_PAGE_BYTES });
+  if (permanent(fetched.status)) return null;
   if (fetched.status >= 400) throw new Error(`the notice answered ${fetched.status}`);
 
   if (sniffFileType(fetched.body) === 'application/pdf') {
-    const path = `${source.user_id}/board-${link.hash}.pdf`;
-    const { error } = await db.storage.from(BUCKET).upload(path, fetched.body, { contentType: 'application/pdf', upsert: true });
+    // Each import writes its own file: if the same PDF was already imported
+    // (from this board or another), the duplicate check removes this copy
+    // only, never the file the earlier notice still uses.
+    const path = `${source.user_id}/board-${link.hash}-${crypto.randomUUID()}.pdf`;
+    const { error } = await db.storage.from(BUCKET).upload(path, fetched.body, { contentType: 'application/pdf', upsert: false });
     if (error) throw new Error(`could not store the PDF: ${error.message}`);
-    const created = await createCircular(db, source.user_id, { paths: [path], text: null, source: 'notice_board' });
+    const created = await createCircular(db, source.user_id, { paths: [path], text: null, source: 'notice_board' }, { abortSignal });
     return created.id;
   }
 
@@ -51,20 +63,38 @@ async function importLink(db: Db, source: NoticeSource, link: BoardLink): Promis
     const text = pageText(new TextDecoder().decode(fetched.body));
     // A link page with no notice on it (a menu, a gallery) is not worth reading.
     if (text.length < 200) return null;
-    const created = await createCircular(db, source.user_id, { paths: [], text: `${link.text}\n\n${text}`, source: 'notice_board' });
+    const created = await createCircular(db, source.user_id, { paths: [], text: `${link.text}\n\n${text}`, source: 'notice_board' }, { abortSignal });
     return created.id;
   }
   return null;
 }
 
-export async function checkSource(db: Db, source: NoticeSource, options: { maxImports: number; deadline?: number }): Promise<CheckResult> {
+/** Below this much time left, a new import (fetch plus an AI read) is not started. */
+const MIN_IMPORT_MS = 25_000;
+
+/**
+ * `db` reads the board's links and writes notices (the student's own client
+ * in the routes, the service role in the cron). The board's own status
+ * columns are not writable by students, so they go through `statusDb` — the
+ * service role.
+ */
+export async function checkSource(
+  db: Db,
+  source: NoticeSource,
+  options: { maxImports: number; deadline?: number; statusDb: Db },
+): Promise<CheckResult> {
   const finish = async (status: string, extra: Partial<CheckResult> = {}, fields: Record<string, unknown> = {}) => {
-    await db
+    const { error } = await options.statusDb
       .from('notice_sources')
       .update({ last_checked_at: new Date().toISOString(), last_status: status.slice(0, 200), ...fields })
       .eq('id', source.id);
+    if (error) console.error('[notice-board] could not record the visit:', error.message);
     return { status, found: 0, imported: [], waiting: 0, ...extra };
   };
+
+  // Claimed at the start: a visit that dies midway (a timeout, a crash) still
+  // moves this board to the back of the queue instead of retrying it first.
+  await options.statusDb.from('notice_sources').update({ last_checked_at: new Date().toISOString() }).eq('id', source.id);
 
   let page;
   try {
@@ -101,28 +131,37 @@ export async function checkSource(db: Db, source: NoticeSource, options: { maxIm
     );
   }
 
+  // The AI read stops at the deadline (the notice is then marked failed, with
+  // "Read again") rather than running past the function's time limit.
+  const abortSignal = options.deadline ? AbortSignal.timeout(Math.max(1, options.deadline - Date.now())) : undefined;
   const imported: CheckResult['imported'] = [];
-  let tried = 0;
+  let settled = 0;
+  let attempts = 0;
   for (const link of fresh) {
-    if (tried >= options.maxImports || (options.deadline && Date.now() > options.deadline)) break;
-    tried += 1;
+    // Failed attempts do not use up the import slots — a link that keeps
+    // failing must not block the ones after it — but they are capped.
+    if (imported.length >= options.maxImports || attempts >= options.maxImports + 3) break;
+    if (options.deadline && options.deadline - Date.now() < MIN_IMPORT_MS) break;
+    attempts += 1;
     let circularId: string | null = null;
     try {
-      circularId = await importLink(db, source, link);
+      circularId = await importLink(db, source, link, abortSignal);
     } catch (error) {
-      // Unreachable now: leave it unseen so the next visit tries again.
+      // Could work later: leave it unseen so the next visit tries again.
       if (!(error instanceof BlockedUrlError)) {
         console.warn('[notice-board] import failed, will retry:', error instanceof Error ? error.message : error);
         continue;
       }
     }
-    await db
+    const { error: seenError } = await db
       .from('notice_source_links')
       .upsert({ source_id: source.id, link_hash: link.hash, url: link.url.slice(0, 1000), title: link.text.slice(0, 200), circular_id: circularId }, { onConflict: 'source_id,link_hash' });
+    if (seenError) console.error('[notice-board] could not record a seen link:', seenError.message);
+    settled += 1;
     if (circularId) imported.push({ circularId, title: link.text });
   }
 
-  const waiting = Math.max(0, fresh.length - tried);
+  const waiting = Math.max(0, fresh.length - settled);
   const status = imported.length
     ? `${imported.length} new notice${imported.length === 1 ? '' : 's'} added to your inbox${waiting ? ` · ${waiting} more next time` : ''}.`
     : fresh.length && waiting

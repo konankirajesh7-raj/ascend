@@ -43,7 +43,7 @@ export async function GET(request: Request) {
       if (Date.now() - started > BUDGET_MS) break;
       visited += 1;
       try {
-        const result = await checkSource(db, source, { maxImports: 1, deadline: started + BUDGET_MS });
+        const result = await checkSource(db, source, { maxImports: 1, deadline: started + BUDGET_MS, statusDb: db });
         imported += result.imported.length;
         const recipient = recipients.get(source.user_id);
         if (recipient && result.imported.length) {

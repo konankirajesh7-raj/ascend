@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { assertPublicUrl, isPrivateAddress, robotsAllows, robotsRules, BlockedUrlError } from '@/lib/noticeboard/guard';
+import { assertPublicUrl, isPrivateAddress, robotsAllows, robotsRules, ruleMatches, BlockedUrlError } from '@/lib/noticeboard/guard';
 import { extractNoticeLinks, pageText } from '@/lib/noticeboard/links';
 
 test('private, loopback, metadata and mapped addresses are refused', () => {
@@ -73,4 +73,37 @@ test('page text drops scripts and navigation', () => {
   assert.match(text, /Notice/);
   assert.match(text, /Fee due 30 Sep\./);
   assert.doesNotMatch(text, /Menu|alert/);
+});
+
+test('IPv4-mapped IPv6 is refused in the hex form the URL parser produces', async () => {
+  for (const url of ['https://[::ffff:127.0.0.1]/', 'https://[::ffff:a9fe:a9fe]/', 'https://[::ffff:a00:5]/', 'https://[::127.0.0.1]/', 'https://[fec0::1]/', 'https://[2002:a00:1::]/']) {
+    await assert.rejects(assertPublicUrl(url), BlockedUrlError, url);
+  }
+  assert.equal(new URL('https://[::ffff:127.0.0.1]/').hostname, '[::ffff:7f00:1]');
+});
+
+test('robots wildcards match like robots.txt does', () => {
+  const cases = [
+    ['/private', '/private/x', true],
+    ['/private', '/public', false],
+    ['/*.pdf$', '/files/a.pdf', true],
+    ['/*.pdf$', '/files/a.pdf?x=1', false],
+    ['/a*b*c', '/a-x-b-y-c-z', true],
+    ['/a*b*c', '/a-x-c-y-b', false],
+    ['/exact$', '/exact', true],
+    ['/exact$', '/exact/more', false],
+    ['/*', '/anything', true],
+    ['*', '/anything', true],
+  ];
+  for (const [rule, path, expected] of cases) assert.equal(ruleMatches(rule, path), expected, `${rule} vs ${path}`);
+});
+
+test('a hostile robots.txt rule cannot stall the server', () => {
+  const rule = `/${'*a'.repeat(40)}!`;
+  const path = `/${'a'.repeat(400)}`;
+  const started = Date.now();
+  assert.equal(robotsAllows(robotsRules(`User-agent: *
+Disallow: ${rule}
+`), path), true);
+  assert.ok(Date.now() - started < 200, `took ${Date.now() - started} ms`);
 });

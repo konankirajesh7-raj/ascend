@@ -217,15 +217,18 @@ export async function createCircular(
 
   const { data: duplicate } = await db
     .from('circulars')
-    .select('id, status')
+    .select('id, status, file_paths')
     .eq('user_id', userId)
     .eq('content_hash', hash)
     .neq('status', 'dismissed')
     .limit(1)
     .maybeSingle();
   if (duplicate) {
-    // The copy just uploaded is not needed.
-    if (input.paths.length) await db.storage.from(BUCKET).remove(input.paths);
+    // The copy just uploaded is not needed — unless the earlier notice points
+    // at the very same file, which must stay.
+    const kept = new Set((duplicate.file_paths as string[] | null) ?? []);
+    const unneeded = input.paths.filter((path) => !kept.has(path));
+    if (unneeded.length) await db.storage.from(BUCKET).remove(unneeded);
     return { id: duplicate.id as string, status: duplicate.status as string, duplicate: true, error: null, also: 0 };
   }
 

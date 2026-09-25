@@ -47,6 +47,9 @@ export async function GET(request: Request) {
         });
         sent += 1;
       } catch (error) {
+        // An overlapping run already sent today's plan: the unique index on
+        // (user, local date) stopped this one before anything was pushed.
+        if ((error as { code?: string } | null)?.code === '23505') continue;
         console.error('[morning-plan] one user failed:', error instanceof Error ? error.message : error);
       }
     }

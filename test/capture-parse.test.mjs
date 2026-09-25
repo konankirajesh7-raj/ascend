@@ -93,3 +93,31 @@ test('several tasks, Telugu or corrections go to the AI', () => {
   assert.equal(needsAi('gym at 6 no wait 7'), true);
   assert.equal(needsAi('pay ₹500 fee by Friday'), false);
 });
+
+// Friday 25 Sep 2026 in India: 08:00 and 19:00.
+const FRI_MORNING = new Date('2026-09-25T02:30:00Z');
+const FRI_EVENING = new Date('2026-09-25T13:30:00Z');
+
+test('numeric dates are day first, as written in India', () => {
+  assert.equal(quickParse('pay hostel fee by 5/10', FRI_MORNING, TZ).date, '2026-10-05');
+  assert.equal(quickParse('fee due 05.10.2026', FRI_MORNING, TZ).date, '2026-10-05');
+});
+
+test('a date that is today stays today, morning or evening, on any server clock', () => {
+  for (const now of [FRI_MORNING, FRI_EVENING]) {
+    assert.equal(quickParse('submit record by Friday', now, TZ).date, '2026-09-25');
+    assert.equal(quickParse('pay exam fee by 25 Sep', now, TZ).date, '2026-09-25');
+  }
+});
+
+test('a weekday that has passed means next week; a gone time on it too', () => {
+  assert.equal(quickParse('return book by Wednesday', FRI_MORNING, TZ).date, '2026-09-30');
+  assert.equal(quickParse('lab by Friday 5pm', FRI_MORNING, TZ).date, '2026-09-25');
+  assert.equal(quickParse('lab by Friday 5pm', FRI_EVENING, TZ).date, '2026-10-02');
+});
+
+test('an explicit past date is not moved to next year (it is overdue)', () => {
+  assert.equal(quickParse('pay fine by 20 Sep', FRI_MORNING, TZ).date, '2026-09-20');
+  // The nearest 5 January is next year's.
+  assert.equal(quickParse('renew card by 5 Jan', FRI_MORNING, TZ).date, '2027-01-05');
+});

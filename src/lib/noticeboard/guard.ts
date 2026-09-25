@@ -35,16 +35,20 @@ export function isPrivateAddress(address: string): boolean {
   if (version === 4) return ipv4Private(address);
   if (version === 6) {
     const lower = address.toLowerCase();
-    const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return ipv4Private(mapped[1]);
     return (
-      lower === '::' ||
-      lower === '::1' ||
+      // No public site lives at an address that starts with zeros: this is
+      // ::, ::1 and every IPv4-mapped / -compatible / -translated form, in
+      // any spelling — the URL parser turns [::ffff:127.0.0.1] into
+      // [::ffff:7f00:1], which a dotted-quad check would miss.
+      lower.startsWith('::') ||
+      lower.startsWith('0:') ||
       /^f[cd]/.test(lower) || // unique local fc00::/7
-      /^fe[89ab]/.test(lower) || // link-local fe80::/10
+      /^fe[89a-f]/.test(lower) || // link-local fe80::/10 and old site-local fec0::/10
       /^ff/.test(lower) || // multicast
       lower.startsWith('64:ff9b:') || // NAT64 can reach IPv4 internals
-      lower.startsWith('2001:db8') // documentation
+      lower.startsWith('2001:db8') || // documentation
+      lower.startsWith('2001:0:') || // Teredo tunnels
+      lower.startsWith('2002:') // 6to4 tunnels embed an IPv4 address
     );
   }
   return true;
@@ -179,13 +183,28 @@ export function robotsRules(text: string): { allow: string[]; disallow: string[]
   return { allow: chosen?.allow ?? [], disallow: chosen?.disallow ?? [] };
 }
 
-function ruleMatches(rule: string, path: string) {
-  const pattern = rule
-    .split('*')
-    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-    .join('.*')
-    .replace(/\\\$$/, '$');
-  return new RegExp(`^${pattern}`).test(path);
+/**
+ * robots.txt wildcards ("*" anywhere, "$" at the end) without a regex: the
+ * rules come from the site being fetched, and a rule like "/*a*a*a…!" turned
+ * into a backtracking regex could block the server for hours. Each literal
+ * piece is matched at the leftmost place it fits, which is correct for "*"
+ * and linear in the path length.
+ */
+export function ruleMatches(rule: string, path: string) {
+  if (rule.length > 512) return false;
+  const anchored = rule.endsWith('$');
+  const parts = (anchored ? rule.slice(0, -1) : rule).split('*');
+  if (!path.startsWith(parts[0])) return false;
+  let position = parts[0].length;
+  const last = parts.length - 1;
+  if (last === 0) return anchored ? path.length === position : true;
+  for (let index = 1; index < last; index += 1) {
+    const at = path.indexOf(parts[index], position);
+    if (at < 0) return false;
+    position = at + parts[index].length;
+  }
+  const tail = parts[last];
+  return anchored ? path.length - tail.length >= position && path.endsWith(tail) : path.indexOf(tail, position) >= 0;
 }
 
 export function robotsAllows(rules: { allow: string[]; disallow: string[] }, path: string) {

@@ -4,8 +4,9 @@ import { aiErrorResponse, authenticatedRequest, rateLimit, shouldRefund } from '
 import { planCapture } from '@/lib/capture/server';
 import { sniffFileType } from '@/lib/utils/fileType';
 
-// Reading a photo with a busy vision model, then structuring it.
-export const maxDuration = 60;
+// A photo is read (up to 50 s with a busy vision model) and then structured
+// (up to 45 s): both must fit, or the platform cuts the request off.
+export const maxDuration = 120;
 
 const CAPTURE_LIMIT: RateLimitConfig = { maxRequests: 40, windowMs: 60 * 60 * 1000 };
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;

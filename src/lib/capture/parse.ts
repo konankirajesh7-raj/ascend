@@ -44,19 +44,46 @@ export function utcOffsetMinutes(instant: Date, timeZone: string): number {
   return Math.round((asUtc - Math.floor(instant.getTime() / 1000) * 1000) / 60_000);
 }
 
-/** The first date or time phrase in English text, as the student's clock reads it. */
+function addDays(date: string, days: number) {
+  const value = new Date(`${date}T00:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
+
+/**
+ * The first date or time phrase in English text, as the student's clock reads it.
+ *
+ * - Day first, as dates are written in India: "5/10" is 5 October.
+ * - chrono reads dates on the process's own clock, so the reference is the
+ *   student's wall-clock time rebuilt in that zone — on a UTC server too.
+ * - chrono's forwardDate is not used: on a UTC host it compared a shifted
+ *   reference with real instants and pushed "by Friday" (said on Friday
+ *   morning) a week ahead, and "by 25 Sep" (said on the 25th) a year ahead.
+ *   Instead: a bare weekday that has passed, or is today but its time has
+ *   gone, means next week; a bare time that has gone means tomorrow. An
+ *   explicit date is never moved — a past deadline stays past (overdue).
+ */
 export function findWhen(text: string, now: Date, timeZone: string): When | null {
+  const local = getLocalTime(now, timeZone);
+  const reference = new Date(local.year, local.month - 1, local.day, local.hour, local.minute, local.second);
   let results: ParsedResult[];
   try {
-    results = chronoEn.parse(text, { instant: now, timezone: utcOffsetMinutes(now, timeZone) }, { forwardDate: true });
+    results = chronoEn.GB.parse(text, reference);
   } catch {
     return null;
   }
   const hit = results[0];
   if (!hit) return null;
   const start = hit.start;
-  const date = `${start.get('year')}-${pad(start.get('month') ?? 1)}-${pad(start.get('day') ?? 1)}`;
+  let date = `${start.get('year')}-${pad(start.get('month') ?? 1)}-${pad(start.get('day') ?? 1)}`;
   const time = start.isCertain('hour') ? `${pad(start.get('hour') ?? 0)}:${pad(start.get('minute') ?? 0)}` : null;
+
+  const dayGiven = start.isCertain('day');
+  const weekdayOnly = start.isCertain('weekday') && !dayGiven;
+  const goneToday = time !== null && date === local.date && time < local.time;
+  if (weekdayOnly && (date < local.date || goneToday)) date = addDays(date, 7);
+  else if (!dayGiven && !weekdayOnly && goneToday) date = addDays(date, 1);
+
   return { date, time, text: hit.text, index: hit.index };
 }
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { authenticatedRequest, rateLimit } from '@/app/api/ai/_utils';
 import type { RateLimitConfig } from '@/lib/utils/rate-limit';
 import { checkSource, type NoticeSource } from '@/lib/noticeboard/check';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 // Up to two new notices are read with AI in this request.
 export const maxDuration = 120;
@@ -27,7 +28,13 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     const limit = rateLimit(user.id, 'notice-check', CHECK_LIMIT);
     if (limit.blocked) return limit.blocked;
 
-    const result = await checkSource(supabase, source as NoticeSource, { maxImports: 2, deadline: Date.now() + 90_000 });
+    // 80 s of work, then the AI read is aborted: with the last fetch still in
+    // flight that stays well inside maxDuration.
+    const result = await checkSource(supabase, source as NoticeSource, {
+      maxImports: 2,
+      deadline: Date.now() + 80_000,
+      statusDb: createAdminClient(),
+    });
     return NextResponse.json(result, { headers: limit.headers });
   } catch (error) {
     console.error('[notice-sources.check]', error);

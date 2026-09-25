@@ -76,17 +76,26 @@ function CapturePanel({ mode, initialText, onClose }: { mode: CaptureMode; initi
   const input = useRef<HTMLTextAreaElement>(null);
   const photo = useRef<HTMLInputElement>(null);
   const inflight = useRef<AbortController | null>(null);
-  const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
+  // The live chip reads dates in the profile's timezone, like the server plan;
+  // the device's zone is only a stand-in until the profile has loaded.
+  const deviceZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
+  const [profileZone, setProfileZone] = useState<string | null>(null);
+  const timeZone = profileZone ?? deviceZone;
 
-  // Active goals, for the "belongs to" picker.
+  // Active goals, for the "belongs to" picker, and the profile's timezone.
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       const supabase = createClient();
       const user = await resolveUserFast(supabase);
       if (!user) return;
-      const { data } = await supabase.from('goals').select('id, title').eq('user_id', user.id).eq('status', 'active').order('created_at').limit(40);
-      if (!cancelled) setGoals((data ?? []) as { id: string; title: string }[]);
+      const [{ data }, { data: profile }] = await Promise.all([
+        supabase.from('goals').select('id, title').eq('user_id', user.id).eq('status', 'active').order('created_at').limit(40),
+        supabase.from('profiles').select('timezone').eq('id', user.id).maybeSingle(),
+      ]);
+      if (cancelled) return;
+      setGoals((data ?? []) as { id: string; title: string }[]);
+      if (profile?.timezone) setProfileZone(profile.timezone as string);
     })();
     return () => {
       cancelled = true;
