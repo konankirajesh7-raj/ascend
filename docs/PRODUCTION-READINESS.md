@@ -25,10 +25,18 @@ cron jobs fail confusingly against RLS instead of failing loudly at startup.
 - Vercel preset **Next.js**, build command `pnpm build`, Node.js 22.x.
 - Set `CRON_SECRET`; Vercel sends it as `Authorization: Bearer …` and the routes
   compare it with `timingSafeEqual`.
-- `vercel.json` schedules eight jobs. Most run hourly *by design* — each run
-  selects only the users whose local hour has arrived, which is how per-timezone
-  delivery works. Do not "optimise" them to a single daily UTC run.
+- Jobs run through `/api/cron/dispatch`: pg_cron calls it every 10 minutes
+  (`?tier=frequent`) and hourly (`?tier=hourly`); `vercel.json`'s one daily cron
+  is only a backup (Hobby allows one). Configure pg_cron once with
+  `select configure_cron_dispatch('<CRON_SECRET>', '<app url>')`. Hourly runs
+  *by design* select only the users whose local hour has arrived — that is how
+  per-timezone delivery works. Do not "optimise" them to a single daily UTC run.
 - Apply migrations before the first deploy: `npx supabase db push`.
+- The server clock is UTC and students are UTC+5:30: never render a date
+  computed on the server into a client page (use `useClientToday`), and test
+  date logic with `TZ=UTC`.
+- Supabase Auth → enable **leaked-password protection** (HaveIBeenPwned) — the
+  security advisor flags it as off.
 
 ## Security
 
