@@ -86,8 +86,10 @@ older one is shown as replaced.
 
 A student adds their college's public notices page (up to three). The first
 visit only records the notices already there. Afterwards the page is visited
-every six hours (or on **Check now**); new PDFs and notice pages are read into
-the review inbox with a "New notice" notification.
+every six hours (or on **Check now**); new PDFs and notice pages are read, then
+handed to the planner (§5): a clear one goes into the plan with an "added —
+undo" notification, the rest into the review inbox with a "New notice"
+notification that says why.
 
 Fetching a URL a student typed, from our server, is guarded:
 
@@ -104,3 +106,54 @@ Fetching a URL a student typed, from our server, is guarded:
   scheduling columns are written by the server.
 
 A sample board for demos: `/samples/notice-board.html`.
+
+## 5. Automatic planning, with undo
+
+`src/lib/autoplan/`, migration `…_autoplan.sql`, `test/autoplan.test.mjs`.
+
+A notice the student uploads is always reviewed by them. A notice that
+**arrives on its own** — a watched board today; Gmail and WhatsApp next — goes
+through `autoPlan(db, userId, circularId, { trusted, via })`, which runs the
+same review a student would (`buildReviewItems`, `scheduleItems`, the audience
+and eligibility verdicts) and then `decideAutoPlan` (pure):
+
+| It waits for review when… | Shown as |
+|---|---|
+| automatic adding is off | "Automatic adding is turned off." |
+| it revises an earlier notice | "This changes an earlier notice…" |
+| the source is not one the student chose | "…a sender you have not marked as trusted." |
+| it is for someone else, or that cannot be checked | "It does not look like it is for you." / "It may not apply to you…" |
+| the student is not eligible (strict: or eligibility needs checking) | "You may not be eligible." |
+| there is nothing to schedule, or no date at all | "Nothing to schedule…" / "No clear date…" |
+| a step was read with confidence under 0.8 (strict: 0.9) | "A step was hard to read: …" |
+| a deadline has already passed | "A deadline in it has already passed." |
+| no free slot fits before the deadline | "There is no free time before the deadline…" |
+| it has more than 8 steps | "It has N steps. Check the list…" |
+| 10 notices (the student's own limit) were added in the last 24 h | "Today's limit…" |
+
+Otherwise its steps are committed exactly as the review screen would
+(`buildCommitPayload`), and the student gets an `auto_added` notification. The
+reason a notice waits is stored in `circulars.auto_reason` and shown in the
+Inbox ("Waiting for you: …") and on the notice.
+
+**In the database.** `commit_circular_as(p_user, …)` is the one place a notice
+becomes a goal, tasks and checklist; only the service role may call it.
+`commit_circular()` is the signed-in wrapper the review screen uses. Every
+commit stamps what it creates with an `import_batch_id`, and
+`undo_import(batch)` takes exactly that batch out again — tasks, checklist and
+goal — returning the notice to review. Undo is all or nothing: once a task
+from the batch has been completed or skipped it is refused, and a goal the
+student has added their own tasks to is kept. `autoPlan` claims a notice
+(`auto_checked_at`) before planning it, so a cron overlapping a retry never
+plans it twice.
+
+**In the app.** Inbox tabs *To review · Added automatically · All*; an
+"Added automatically — Undo" banner on the notice; Settings → Automation
+(on/off, balanced or strict, the daily limit, trusted mail senders and
+WhatsApp contacts — stored in `profiles.automation`, read through
+`parseAutomation`).
+
+**Not using up the free AI tier.** Reads nobody asked for stop for the day
+once a student's AI use passes `AUTO_AI_CEILING` attempts
+(`src/lib/ai/budget.ts`, counted from `ai_events`); the board is tried again
+later. Uploads, the coach and capture are never held back by it.

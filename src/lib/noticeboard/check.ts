@@ -55,7 +55,7 @@ async function importLink(db: Db, source: NoticeSource, link: BoardLink, abortSi
     const path = `${source.user_id}/board-${link.hash}-${crypto.randomUUID()}.pdf`;
     const { error } = await db.storage.from(BUCKET).upload(path, fetched.body, { contentType: 'application/pdf', upsert: false });
     if (error) throw new Error(`could not store the PDF: ${error.message}`);
-    const created = await createCircular(db, source.user_id, { paths: [path], text: null, source: 'notice_board' }, { abortSignal });
+    const created = await createCircular(db, source.user_id, { paths: [path], text: null, source: 'notice_board', origin: originOf(source, link) }, { abortSignal });
     return created.id;
   }
 
@@ -63,10 +63,26 @@ async function importLink(db: Db, source: NoticeSource, link: BoardLink, abortSi
     const text = pageText(new TextDecoder().decode(fetched.body));
     // A link page with no notice on it (a menu, a gallery) is not worth reading.
     if (text.length < 200) return null;
-    const created = await createCircular(db, source.user_id, { paths: [], text: `${link.text}\n\n${text}`, source: 'notice_board' }, { abortSignal });
+    const created = await createCircular(
+      db,
+      source.user_id,
+      { paths: [], text: `${link.text}\n\n${text}`, source: 'notice_board', origin: originOf(source, link) },
+      { abortSignal },
+    );
     return created.id;
   }
   return null;
+}
+
+/** Which board a notice came from and the link it was read at, for the Inbox. */
+function originOf(source: NoticeSource, link: BoardLink) {
+  let sender: string | undefined;
+  try {
+    sender = new URL(source.url).hostname.replace(/^www\./, '');
+  } catch {
+    sender = undefined;
+  }
+  return { sender, url: link.url.slice(0, 1000) };
 }
 
 /** Below this much time left, a new import (fetch plus an AI read) is not started. */

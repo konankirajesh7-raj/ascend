@@ -9,8 +9,8 @@ const PROGRAMS = ['B.Tech', 'B.E.', 'B.Sc', 'B.Com', 'B.A.', 'BBA', 'BCA', 'B.Ph
 const BRANCHES = ['CSE', 'CSE (AI & ML)', 'CSE (Data Science)', 'IT', 'ECE', 'EEE', 'Mechanical', 'Civil', 'Chemical', 'AI & DS'];
 
 export const inputClass =
-  'w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/30 focus:border-[#64FFDA]/50 focus:ring-1 focus:ring-[#64FFDA]/30';
-export const labelClass = 'mb-1.5 block text-xs font-medium text-white/60';
+  'w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-fg outline-none placeholder:text-subtle focus:border-primary/50 focus:ring-1 focus:ring-primary/30';
+export const labelClass = 'mb-1.5 block text-xs font-medium text-muted';
 
 interface AcademicFormProps {
   profile: AcademicProfile | null;
@@ -37,6 +37,9 @@ export default function AcademicForm({ profile, onSave, compact = false, submitL
   const [residence, setResidence] = useState<Residence | ''>(profile?.residence ?? '');
   const [scholarship, setScholarship] = useState(profile?.scholarship ?? '');
   const [language, setLanguage] = useState<SummaryLanguage>(profile?.summary_language ?? 'en');
+  const [termStart, setTermStart] = useState(profile?.term_start ?? '');
+  const [termEnd, setTermEnd] = useState(profile?.term_end ?? '');
+  const [attendanceThreshold, setAttendanceThreshold] = useState(String(profile?.attendance_threshold ?? 75));
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (event: FormEvent) => {
@@ -46,9 +49,22 @@ export default function AcademicForm({ profile, onSave, compact = false, submitL
       toastError('CGPA must be between 0 and 10.');
       return;
     }
+    if (!compact && Boolean(termStart) !== Boolean(termEnd)) {
+      toastError('Enter both term dates, or leave both empty.');
+      return;
+    }
+    if (!compact && termStart && termEnd && termEnd < termStart) {
+      toastError('The term end date must be on or after the start date.');
+      return;
+    }
+    const threshold = Number(attendanceThreshold);
+    if (!compact && (!Number.isInteger(threshold) || threshold < 1 || threshold > 100)) {
+      toastError('Attendance threshold must be a whole number from 1 to 100.');
+      return;
+    }
     setSaving(true);
     try {
-      await onSave({
+      const input: AcademicProfileInput = {
         college: text(college),
         university: text(university),
         program: text(program),
@@ -61,7 +77,13 @@ export default function AcademicForm({ profile, onSave, compact = false, submitL
         residence: residence || null,
         scholarship: text(scholarship),
         summary_language: language,
-      });
+      };
+      if (!compact) {
+        input.term_start = termStart || null;
+        input.term_end = termEnd || null;
+        input.attendance_threshold = threshold;
+      }
+      await onSave(input);
       toastSuccess('Profile saved.');
     } catch (error) {
       toastError(error instanceof Error ? error.message : 'Could not save your profile.');
@@ -72,8 +94,8 @@ export default function AcademicForm({ profile, onSave, compact = false, submitL
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <p className="flex items-start gap-2 text-xs text-white/50">
-        <GraduationCap size={14} className="mt-0.5 flex-shrink-0 text-[#64FFDA]" />
+      <p className="flex items-start gap-2 text-xs text-muted">
+        <GraduationCap size={14} className="mt-0.5 flex-shrink-0 text-primary-ink" />
         Used to tell which college notices apply to you and whether you are eligible. Every field is optional and
         only you can see it.
       </p>
@@ -131,6 +153,18 @@ export default function AcademicForm({ profile, onSave, compact = false, submitL
               <label className={labelClass} htmlFor="scholarship">Scholarship</label>
               <input id="scholarship" className={inputClass} value={scholarship} onChange={(e) => setScholarship(e.target.value)} maxLength={200} placeholder="e.g. state fee reimbursement, merit scholarship" />
             </div>
+            <div>
+              <label className={labelClass} htmlFor="term-start">Term starts</label>
+              <input id="term-start" className={inputClass} type="date" value={termStart} onChange={(e) => setTermStart(e.target.value)} />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="term-end">Term ends</label>
+              <input id="term-end" className={inputClass} type="date" value={termEnd} onChange={(e) => setTermEnd(e.target.value)} />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="attendance-threshold">Attendance goal (%)</label>
+              <input id="attendance-threshold" className={inputClass} type="number" min={1} max={100} step={1} value={attendanceThreshold} onChange={(e) => setAttendanceThreshold(e.target.value)} />
+            </div>
           </>
         )}
       </div>
@@ -144,7 +178,7 @@ export default function AcademicForm({ profile, onSave, compact = false, submitL
               type="button"
               onClick={() => setResidence(value)}
               aria-pressed={residence === value}
-              className={`min-h-10 rounded-xl border px-3 text-sm transition ${residence === value ? 'border-[#64FFDA]/50 bg-[#64FFDA]/15 text-[#64FFDA]' : 'border-white/10 bg-white/5 text-white/70 hover:text-white'}`}
+              className={`min-h-10 rounded-xl border px-3 text-sm transition ${residence === value ? 'border-primary/50 bg-primary/15 text-primary-ink' : 'border-border bg-surface text-fg-soft hover:text-fg'}`}
             >
               {label}
             </button>
@@ -161,7 +195,7 @@ export default function AcademicForm({ profile, onSave, compact = false, submitL
               type="button"
               onClick={() => setLanguage(value)}
               aria-pressed={language === value}
-              className={`min-h-10 rounded-xl border px-3 text-sm transition ${language === value ? 'border-[#64FFDA]/50 bg-[#64FFDA]/15 text-[#64FFDA]' : 'border-white/10 bg-white/5 text-white/70 hover:text-white'}`}
+              className={`min-h-10 rounded-xl border px-3 text-sm transition ${language === value ? 'border-primary/50 bg-primary/15 text-primary-ink' : 'border-border bg-surface text-fg-soft hover:text-fg'}`}
             >
               {label}
             </button>
@@ -172,7 +206,7 @@ export default function AcademicForm({ profile, onSave, compact = false, submitL
       <button
         type="submit"
         disabled={saving}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#64FFDA] px-5 text-sm font-semibold text-[#0A192F] transition hover:bg-[#8affe3] disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:opacity-60"
       >
         {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
         {submitLabel}

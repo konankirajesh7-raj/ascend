@@ -1,5 +1,7 @@
 'use client';
 
+import { inkOf } from '@/lib/utils/tint';
+import { resolveGoalColor } from '@/styles/theme';
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -70,7 +72,7 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
   const setEditDescription = setEnteredDescription;
   const editCategory = enteredCategory ?? goal?.category ?? 'custom';
   const setEditCategory = (v: GoalCategory) => setEnteredCategory(v);
-  const editColor = enteredColor ?? goal?.color ?? '#A855F7';
+  const editColor = enteredColor ?? resolveGoalColor(goal?.color);
   const setEditColor = setEnteredColor;
   const editTargetDate = enteredTargetDate ?? goal?.target_date ?? '';
   const setEditTargetDate = setEnteredTargetDate;
@@ -178,14 +180,14 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
   };
 
   if (goalsLoading) {
-    return <div className="py-12 text-center text-sm text-white/50">Loading goal details...</div>;
+    return <div className="py-12 text-center text-sm text-muted">Loading goal details...</div>;
   }
 
   if (!goal) {
     return (
       <GlassCard className="p-10 text-center">
-        <p className="text-white/70">Goal not found.</p>
-        <Link href="/goals" className="mt-4 inline-block text-sm text-primary hover:underline">
+        <p className="text-fg-soft">Goal not found.</p>
+        <Link href="/goals" className="mt-4 inline-block text-sm text-primary-ink hover:underline">
           Return to all goals
         </Link>
       </GlassCard>
@@ -210,42 +212,42 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
       {/* Header Card with 3D Progress Ring */}
       <GlassCard
         className="p-6 md:p-8"
-        style={{ borderTopColor: goal.color, borderTopWidth: 4 }}
+        style={{ borderTopColor: resolveGoalColor(goal.color), borderTopWidth: 4 }}
       >
         <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-6">
           <div className="flex-1 text-center md:text-left">
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-2">
               <span
-                className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/10"
-                style={{ color: goal.color }}
+                className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-surface-3"
+                style={{ color: inkOf(resolveGoalColor(goal.color)) }}
               >
                 {goal.category}
               </span>
-              <span className="text-xs capitalize px-2 py-0.5 rounded-full bg-white/5 text-white/60">
+              <span className="text-xs capitalize px-2 py-0.5 rounded-full bg-surface-2 text-muted">
                 {goal.status}
               </span>
             </div>
 
-            <h1 className="text-2xl md:text-4xl font-extrabold text-white">{goal.title}</h1>
-            <p className="mt-2 text-sm text-white/70 max-w-xl leading-relaxed">
+            <h1 className="text-2xl md:text-4xl font-extrabold text-fg">{goal.title}</h1>
+            <p className="mt-2 text-sm text-fg-soft max-w-xl leading-relaxed">
               {goal.description || 'No detailed description.'}
             </p>
 
             {goal.target_date && (
-              <div className="mt-4 flex items-center justify-center md:justify-start gap-1.5 text-xs text-white/50">
+              <div className="mt-4 flex items-center justify-center md:justify-start gap-1.5 text-xs text-muted">
                 <Calendar size={14} />
                 <span>Target completion: {goal.target_date}</span>
               </div>
             )}
 
             {/* Quick Action Controls: Edit, Pause/Resume, Complete, Archive, Delete */}
-            <div className="mt-6 flex flex-wrap items-center justify-center md:justify-start gap-2 pt-4 border-t border-white/10">
+            <div className="mt-6 flex flex-wrap items-center justify-center md:justify-start gap-2 pt-4 border-t border-border">
               {/* Edit Button */}
               <button
                 type="button"
                 disabled={isUpdatingStatus}
                 onClick={() => setIsEditOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-fg-soft hover:bg-surface-3 hover:text-fg transition-colors"
               >
                 <Edit3 size={13} /> Edit Goal
               </button>
@@ -256,7 +258,7 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
                   type="button"
                   disabled={isUpdatingStatus}
                   onClick={() => handleStatusChange('paused')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-fg-soft hover:bg-surface-3 transition-colors"
                 >
                   <Pause size={13} /> Pause Goal
                 </button>
@@ -267,7 +269,7 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
                   type="button"
                   disabled={isUpdatingStatus}
                   onClick={() => handleStatusChange('active')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/20 px-3 py-1.5 text-xs text-white hover:bg-primary/30 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/20 px-3 py-1.5 text-xs text-fg hover:bg-primary/30 transition-colors"
                 >
                   <Play size={13} /> Resume Goal
                 </button>
@@ -279,7 +281,7 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
                   type="button"
                   disabled={isUpdatingStatus}
                   onClick={() => handleStatusChange('completed')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/20 px-3 py-1.5 text-xs text-emerald-300 hover:bg-emerald-500/30 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-success/30 bg-success/20 px-3 py-1.5 text-xs text-success-ink hover:bg-success/30 transition-colors"
                 >
                   <CheckCircle2 size={13} /> Mark Completed
                 </button>
@@ -291,7 +293,7 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
                   type="button"
                   disabled={isUpdatingStatus}
                   onClick={handleArchive}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/50 hover:text-amber-300 hover:border-amber-500/30 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-muted hover:text-warning-ink hover:border-warning/30 transition-colors"
                 >
                   <Archive size={13} /> Archive
                 </button>
@@ -300,7 +302,7 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
                   type="button"
                   disabled={isUpdatingStatus}
                   onClick={() => handleStatusChange('active')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/20 px-3 py-1.5 text-xs text-primary hover:bg-primary/30 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/20 px-3 py-1.5 text-xs text-primary-ink hover:bg-primary/30 transition-colors"
                 >
                   <RotateCcw size={13} /> Restore Goal
                 </button>
@@ -311,7 +313,7 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
                 type="button"
                 disabled={isUpdatingStatus}
                 onClick={() => setIsDeleteOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-1.5 text-xs text-red-300/80 hover:bg-red-500/25 hover:text-red-200 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-danger/20 bg-danger/10 px-3 py-1.5 text-xs text-danger-ink hover:bg-danger/25 hover:text-danger-ink transition-colors"
               >
                 <Trash2 size={13} /> Delete
               </button>
@@ -322,10 +324,10 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
           <div className="flex flex-col items-center justify-center p-4">
             <ProgressRing3D
               percentage={currentProgress}
-              color={goal.color}
+              color={resolveGoalColor(goal.color)}
               size={160}
             />
-            <span className="mt-2 text-xs font-semibold text-white/70">
+            <span className="mt-2 text-xs font-semibold text-fg-soft">
               {currentProgress}% Completed
             </span>
           </div>
@@ -333,29 +335,29 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
       </GlassCard>
 
       {/* AI Coach Commentary Section */}
-      <GlassCard className="p-5 border border-[#64FFDA]/25 bg-[#0A192F]/60">
+      <GlassCard className="p-5 border border-primary/25 bg-bg/60">
         <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-[#64FFDA]/15 p-2 text-[#64FFDA] mt-0.5 flex-shrink-0">
+          <div className="rounded-xl bg-primary/15 p-2 text-primary-ink mt-0.5 flex-shrink-0">
             <Sparkles size={18} />
           </div>
           <div className="flex-1">
             <div className="flex items-center justify-between gap-2 mb-1">
-              <h3 className="text-sm font-semibold text-white">Coach Insight on this Goal</h3>
+              <h3 className="text-sm font-semibold text-fg">Coach Insight on this Goal</h3>
               <Link
                 href="/coach"
-                className="inline-flex items-center gap-1 text-xs text-[#64FFDA] hover:underline"
+                className="inline-flex items-center gap-1 text-xs text-primary-ink hover:underline"
               >
                 Discuss with coach <ArrowRight size={12} />
               </Link>
             </div>
-            <p className="text-xs md:text-sm text-white/80 leading-relaxed">{coachInsight}</p>
+            <p className="text-xs md:text-sm text-fg-soft leading-relaxed">{coachInsight}</p>
           </div>
         </div>
       </GlassCard>
 
       {/* Tasks Section with Tabs, Quick Add & Skip Modal */}
       <div className="space-y-4">
-        <h2 className="text-xl font-bold text-white">Action Schedule & Tasks</h2>
+        <h2 className="text-xl font-bold text-fg">Action Schedule & Tasks</h2>
         <TaskList
           tasks={goalTasks}
           goalColor={goal.color}
@@ -371,7 +373,7 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
       <Modal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} title="Edit Goal">
         <form onSubmit={handleEditSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-fg-soft mb-1">
               Goal Title
             </label>
             <input
@@ -379,12 +381,12 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
               required
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-primary focus:outline-none"
+              className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-fg-soft mb-1">
               Description
             </label>
             <textarea
@@ -392,19 +394,19 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
               value={editDescription}
               onChange={(e) => setEditDescription(e.target.value)}
               placeholder="What are you trying to accomplish?"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-primary focus:outline-none"
+              className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-fg-soft mb-1">
                 Category
               </label>
               <select
                 value={editCategory}
                 onChange={(e) => setEditCategory(e.target.value as GoalCategory)}
-                className="w-full rounded-xl border border-white/10 bg-[#151b27] px-3 py-2 text-sm text-white focus:border-primary focus:outline-none"
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat.value} value={cat.value}>
@@ -415,21 +417,21 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-fg-soft mb-1">
                 Target Date
               </label>
               <input
                 type="date"
                 value={editTargetDate}
                 onChange={(e) => setEditTargetDate(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-primary focus:outline-none"
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none"
               >
               </input>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-fg-soft mb-1">
               Accent Color
             </label>
             <div className="flex items-center gap-3">
@@ -437,18 +439,18 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
                 type="color"
                 value={editColor}
                 onChange={(e) => setEditColor(e.target.value)}
-                className="h-9 w-14 cursor-pointer rounded-lg border border-white/10 bg-transparent"
+                className="h-9 w-14 cursor-pointer rounded-lg border border-border bg-transparent"
               />
-              <span className="text-xs text-white/50">{editColor}</span>
+              <span className="text-xs text-muted">{editColor}</span>
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
             <button
               type="button"
               onClick={() => setIsEditOpen(false)}
               disabled={isSavingEdit}
-              className="rounded-xl border border-white/10 px-4 py-2 text-xs text-white/60 hover:bg-white/5 hover:text-white"
+              className="rounded-xl border border-border px-4 py-2 text-xs text-muted hover:bg-surface-2 hover:text-fg"
             >
               Cancel
             </button>
@@ -462,10 +464,10 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
       {/* Delete Confirmation Modal */}
       <Modal isOpen={isDeleteOpen} onClose={() => setIsDeleteOpen(false)} title="Delete Goal">
         <div className="space-y-4">
-          <div className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-red-200">
-            <AlertTriangle size={18} className="mt-0.5 flex-shrink-0 text-red-400" />
+          <div className="flex items-start gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3 text-danger-ink">
+            <AlertTriangle size={18} className="mt-0.5 flex-shrink-0 text-danger-ink" />
             <div className="text-xs leading-relaxed">
-              <p className="font-semibold text-red-300">Are you sure you want to delete this goal?</p>
+              <p className="font-semibold text-danger-ink">Are you sure you want to delete this goal?</p>
               <p className="mt-1">
                 &ldquo;{goal.title}&rdquo; and all its scheduled tasks will be permanently removed. This action cannot be undone.
               </p>
@@ -477,7 +479,7 @@ export function GoalDetail({ goalId }: GoalDetailProps) {
               type="button"
               onClick={() => setIsDeleteOpen(false)}
               disabled={isDeleting}
-              className="rounded-xl border border-white/10 px-4 py-2 text-xs text-white/60 hover:bg-white/5 hover:text-white"
+              className="rounded-xl border border-border px-4 py-2 text-xs text-muted hover:bg-surface-2 hover:text-fg"
             >
               Cancel
             </button>

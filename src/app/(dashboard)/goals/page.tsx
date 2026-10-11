@@ -29,11 +29,11 @@ export default function GoalsPage() {
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold">
-            <GradientText from="#A855F7" to="#34D399">
+            <GradientText>
               Your Goals
             </GradientText>
           </h1>
-          <p className="mt-1 text-sm text-white/60">
+          <p className="mt-1 text-sm text-muted">
             Keep every daily routine visibly anchored to the big aspiration it serves.
           </p>
         </div>
@@ -48,7 +48,7 @@ export default function GoalsPage() {
 
       {/* Filter and Sort bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5 rounded-xl bg-white/5 p-1 border border-white/10">
+        <div className="flex flex-wrap gap-1.5 rounded-xl bg-surface p-1 border border-border">
           {(['all', 'active', 'completed', 'paused', 'archived'] as const).map((value) => (
             <button
               key={value}
@@ -57,7 +57,7 @@ export default function GoalsPage() {
               className={`rounded-lg px-3 py-1 text-xs font-medium capitalize transition-colors ${
                 status === value
                   ? 'bg-primary text-white shadow-sm'
-                  : 'text-white/60 hover:text-white'
+                  : 'text-muted hover:text-fg'
               }`}
             >
               {value}
@@ -68,7 +68,7 @@ export default function GoalsPage() {
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value)}
-          className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white focus:border-primary focus:outline-none"
+          className="rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-fg focus:border-primary focus:outline-none"
         >
           <option value="recent">Most recent</option>
           <option value="progress">Highest progress</option>
@@ -78,12 +78,12 @@ export default function GoalsPage() {
 
       {/* Content */}
       {isLoading ? (
-        <div className="py-12 text-center text-sm text-white/50">Loading your goals...</div>
+        <div className="py-12 text-center text-sm text-muted">Loading your goals...</div>
       ) : visibleGoals.length === 0 ? (
         <GlassCard className="p-12 text-center border-dashed">
           <Target className="mx-auto mb-3 text-primary/60" size={36} />
-          <h3 className="font-semibold text-white">No goals found</h3>
-          <p className="mt-1 text-xs text-white/60">
+          <h3 className="font-semibold text-fg">No goals found</h3>
+          <p className="mt-1 text-xs text-muted">
             {status === 'all'
               ? 'Start by creating your first ambitious goal.'
               : `No goals currently marked as "${status}".`}

@@ -107,33 +107,33 @@ export default function NoticeBoards({ onImported }: { onImported: () => void })
   if (boards === null) return null;
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.03]">
+    <section className="rounded-2xl border border-border bg-surface">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         className="flex w-full items-center gap-3 px-4 py-3 text-left"
       >
-        <Radar size={17} className="flex-shrink-0 text-[#64FFDA]" />
+        <Radar size={17} className="flex-shrink-0 text-primary-ink" />
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-white">College notice board</span>
-          <span className="block text-xs text-white/50">
+          <span className="block text-sm font-semibold text-fg">College notice board</span>
+          <span className="block text-xs text-muted">
             {boards.length ? `Watching ${boards.length} ${boards.length === 1 ? 'page' : 'pages'} — new notices arrive here` : 'Watch your college’s notices page — new notices arrive here by themselves'}
           </span>
         </span>
-        <ChevronDown size={16} className={`flex-shrink-0 text-white/40 transition ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown size={16} className={`flex-shrink-0 text-subtle transition ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
-        <div className="space-y-3 border-t border-white/10 px-4 py-3">
+        <div className="space-y-3 border-t border-border px-4 py-3">
           {boards.map((board) => (
-            <div key={board.id} className="flex flex-wrap items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+            <div key={board.id} className="flex flex-wrap items-start gap-2 rounded-xl border border-border bg-surface p-3">
               <div className="min-w-0 flex-1">
-                <a href={board.url} target="_blank" rel="noopener noreferrer nofollow" className="block truncate text-sm text-white hover:underline">
+                <a href={board.url} target="_blank" rel="noopener noreferrer nofollow" className="block truncate text-sm text-fg hover:underline">
                   {board.label ?? board.url}
                 </a>
-                <p className="text-xs text-white/55">{board.last_status ?? 'Not checked yet.'}</p>
-                <p className="text-[11px] text-white/35">
+                <p className="text-xs text-muted">{board.last_status ?? 'Not checked yet.'}</p>
+                <p className="text-[11px] text-subtle">
                   {ago(board.last_checked_at)} · {board.imported_count} imported
                 </p>
               </div>
@@ -141,14 +141,14 @@ export default function NoticeBoards({ onImported }: { onImported: () => void })
                 type="button"
                 onClick={() => void checkNow(board)}
                 disabled={checking !== null}
-                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#64FFDA]/40 px-2.5 text-xs font-medium text-[#64FFDA] hover:bg-[#64FFDA]/10 disabled:opacity-50"
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-primary/40 px-2.5 text-xs font-medium text-primary-ink hover:bg-primary/10 disabled:opacity-50"
               >
                 {checking === board.id ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />} Check now
               </button>
               <button
                 type="button"
                 onClick={() => void remove(board)}
-                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-white/40 hover:bg-white/10 hover:text-red-200"
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-subtle hover:bg-surface-3 hover:text-danger-ink"
                 aria-label={`Stop watching ${board.label ?? board.url}`}
               >
                 <Trash2 size={14} />
@@ -170,24 +170,24 @@ export default function NoticeBoards({ onImported }: { onImported: () => void })
                 inputMode="url"
                 placeholder="https://yourcollege.ac.in/notices"
                 maxLength={500}
-                className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-[#64FFDA]/60"
+                className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-sm text-fg outline-none placeholder:text-subtle focus:border-primary/60"
                 aria-label="Notice board address"
               />
               <button
                 type="submit"
                 disabled={adding || !url.trim()}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#64FFDA] px-4 text-sm font-bold text-[#0A192F] hover:bg-[#64FFDA]/90 disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary/90 disabled:opacity-50"
               >
                 {adding && <Loader2 size={14} className="animate-spin" />} Watch
               </button>
             </form>
           )}
           {error && (
-            <p role="alert" className="text-xs text-red-200">
+            <p role="alert" className="text-xs text-danger-ink">
               {error}
             </p>
           )}
-          <p className="text-[11px] text-white/35">
+          <p className="text-[11px] text-subtle">
             Public pages only. Checked every 6 hours; robots.txt is respected. The first check just notes the notices already there.
             {boards.length < 3 && (
               <>
@@ -196,7 +196,7 @@ export default function NoticeBoards({ onImported }: { onImported: () => void })
                   type="button"
                   onClick={() => setUrl(`${window.location.origin}/samples/notice-board.html`)}
                   style={{ minHeight: 0 }}
-                  className="text-[#64FFDA]/80 underline-offset-2 hover:underline"
+                  className="text-primary-ink underline-offset-2 hover:underline"
                 >
                   Try the sample board
                 </button>

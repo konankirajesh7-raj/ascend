@@ -6,6 +6,7 @@ import { AIUnavailableError } from '@/lib/ai/run';
 import { appliesToMe } from '@/lib/circulars/logic';
 import { getLocalTime } from '@/lib/notifications/time';
 import { sniffFileType } from '@/lib/utils/fileType';
+import type { CircularOrigin, CircularSource } from '@/types/circulars';
 import type { AcademicProfile } from '@/types/profile';
 
 /**
@@ -205,7 +206,7 @@ export interface CreateResult {
 export async function createCircular(
   db: Db,
   userId: string,
-  input: { paths: string[]; text: string | null; source: 'upload' | 'paste' | 'sample' | 'whatsapp' | 'notice_board' },
+  input: { paths: string[]; text: string | null; source: CircularSource; origin?: CircularOrigin | null },
   options: { background?: boolean; abortSignal?: AbortSignal } = {},
 ): Promise<CreateResult> {
   const files = await loadFiles(db, input.paths);
@@ -242,6 +243,7 @@ export async function createCircular(
       file_paths: input.paths,
       raw_text: text,
       content_hash: hash,
+      origin: input.origin ?? null,
     })
     .select('id')
     .single();

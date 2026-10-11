@@ -91,10 +91,10 @@ export default function NewNotice() {
 
   if (busy) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#64FFDA]/30 bg-[#64FFDA]/5 px-6 py-10 text-center" role="status">
-        <Loader2 size={28} className="animate-spin text-[#64FFDA]" />
-        <p className="text-base font-semibold text-white">{stage === 'uploading' ? 'Uploading…' : 'Reading your notice…'}</p>
-        <p className="max-w-sm text-xs text-white/55">
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 px-6 py-10 text-center" role="status">
+        <Loader2 size={28} className="animate-spin text-primary-ink" />
+        <p className="text-base font-semibold text-fg">{stage === 'uploading' ? 'Uploading…' : 'Reading your notice…'}</p>
+        <p className="max-w-sm text-xs text-muted">
           {stage === 'uploading'
             ? 'Sending the pages to your private storage.'
             : 'Finding deadlines, documents, fees and what you need to do. This usually takes 15–40 seconds.'}
@@ -104,13 +104,13 @@ export default function NewNotice() {
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 md:p-5">
+    <div className="space-y-4 rounded-2xl border border-border bg-surface p-4 md:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-base font-semibold text-white">Add a college notice</p>
-          <p className="text-xs text-white/50">PDF, photos of each page, or text copied from WhatsApp.</p>
+          <p className="text-base font-semibold text-fg">Add a college notice</p>
+          <p className="text-xs text-muted">PDF, photos of each page, or text copied from WhatsApp.</p>
         </div>
-        <div role="tablist" aria-label="How to add the notice" className="flex rounded-xl border border-white/10 bg-black/20 p-1">
+        <div role="tablist" aria-label="How to add the notice" className="flex rounded-xl border border-border bg-surface-2 p-1">
           {([['files', 'Upload', FileUp], ['paste', 'Paste text', ClipboardPaste]] as const).map(([value, label, Icon]) => (
             <button
               key={value}
@@ -118,7 +118,7 @@ export default function NewNotice() {
               type="button"
               aria-selected={mode === value}
               onClick={() => setMode(value)}
-              className={`flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium ${mode === value ? 'bg-[#64FFDA]/15 text-[#64FFDA]' : 'text-white/60'}`}
+              className={`flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium ${mode === value ? 'bg-primary/15 text-primary-ink' : 'text-muted'}`}
             >
               <Icon size={14} /> {label}
             </button>
@@ -136,11 +136,11 @@ export default function NewNotice() {
               event.preventDefault();
               addFiles(event.dataTransfer.files);
             }}
-            className="flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-white/20 px-4 py-8 text-center hover:border-[#64FFDA]/50 hover:bg-[#64FFDA]/5"
+            className="flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-border-strong px-4 py-8 text-center hover:border-primary/50 hover:bg-primary/5"
           >
-            <FileUp size={26} className="text-[#64FFDA]" />
-            <span className="text-sm font-medium text-white">Choose files or take photos</span>
-            <span className="text-xs text-white/45">Up to {MAX_FILES} pages · PDF, JPG, PNG, WebP</span>
+            <FileUp size={26} className="text-primary-ink" />
+            <span className="text-sm font-medium text-fg">Choose files or take photos</span>
+            <span className="text-xs text-muted">Up to {MAX_FILES} pages · PDF, JPG, PNG, WebP</span>
           </button>
           <input
             ref={inputRef}
@@ -156,10 +156,10 @@ export default function NewNotice() {
           {files.length > 0 && (
             <ul className="space-y-1.5">
               {files.map((file, index) => (
-                <li key={`${file.name}-${index}`} className="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-xs text-white/80">
-                  <span className="w-12 text-white/40">Page {index + 1}</span>
+                <li key={`${file.name}-${index}`} className="flex items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 text-xs text-fg-soft">
+                  <span className="w-12 text-subtle">Page {index + 1}</span>
                   <span className="min-w-0 flex-1 truncate">{file.name}</span>
-                  <button type="button" onClick={() => setFiles((current) => current.filter((_, i) => i !== index))} className="rounded p-1 text-white/40 hover:text-white" aria-label={`Remove ${file.name}`}>
+                  <button type="button" onClick={() => setFiles((current) => current.filter((_, i) => i !== index))} className="rounded p-1 text-subtle hover:text-fg" aria-label={`Remove ${file.name}`}>
                     <X size={14} />
                   </button>
                 </li>
@@ -170,7 +170,7 @@ export default function NewNotice() {
             type="button"
             disabled={!files.length}
             onClick={() => void submit({ files, source: 'upload' })}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#64FFDA] px-5 text-sm font-semibold text-[#0A192F] disabled:opacity-40 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:opacity-40 sm:w-auto"
           >
             Read {files.length > 1 ? `these ${files.length} pages` : 'this notice'}
           </button>
@@ -183,13 +183,13 @@ export default function NewNotice() {
             rows={7}
             maxLength={30_000}
             placeholder="Paste the notice here — for example a message forwarded in your class WhatsApp group."
-            className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-[#64FFDA]/50"
+            className="w-full rounded-xl border border-border bg-surface p-3 text-sm text-fg outline-none placeholder:text-subtle focus:border-primary/50"
           />
           <button
             type="button"
             disabled={text.trim().length < 20}
             onClick={() => void submit({ text, source: 'paste' })}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#64FFDA] px-5 text-sm font-semibold text-[#0A192F] disabled:opacity-40 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:opacity-40 sm:w-auto"
           >
             Read this text
           </button>
@@ -197,15 +197,15 @@ export default function NewNotice() {
       )}
 
       {error && (
-        <p role="alert" className="flex items-start gap-2 text-xs text-red-300">
+        <p role="alert" className="flex items-start gap-2 text-xs text-danger-ink">
           <AlertTriangle size={14} className="mt-px flex-shrink-0" /> {error}
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3 text-xs text-white/50">
-        <Sparkles size={14} className="text-amber-300" />
+      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3 text-xs text-muted">
+        <Sparkles size={14} className="text-warning-ink" />
         No notice handy?
-        <button type="button" onClick={() => void trySample()} className="font-semibold text-[#64FFDA] underline-offset-2 hover:underline">
+        <button type="button" onClick={() => void trySample()} className="font-semibold text-primary-ink underline-offset-2 hover:underline">
           Try a sample 4-page scholarship circular
         </button>
       </div>

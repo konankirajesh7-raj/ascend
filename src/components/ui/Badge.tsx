@@ -10,11 +10,10 @@ interface BadgeProps {
 }
 
 const variantStyles = {
-  common: 'bg-gradient-to-r from-[#3B82F6] to-[#6366F1] shadow-[0_0_12px_rgba(59,130,246,0.3)]',
-  rare: 'bg-gradient-to-r from-[#8B5CF6] to-[#A855F7] shadow-[0_0_12px_rgba(139,92,246,0.3)]',
-  epic: 'bg-gradient-to-r from-[#F59E0B] to-[#EF4444] shadow-[0_0_12px_rgba(245,158,11,0.3)]',
-  legendary:
-    'bg-gradient-to-r from-[#FFD700] via-[#FF6B6B] to-[#A855F7] shadow-[0_0_16px_rgba(255,215,0,0.4)] animate-pulse-glow',
+  common: 'bg-info',
+  rare: 'bg-primary',
+  epic: 'bg-accent',
+  legendary: 'bg-gradient-to-r from-warning via-accent to-primary',
 };
 
 const sizeStyles = {

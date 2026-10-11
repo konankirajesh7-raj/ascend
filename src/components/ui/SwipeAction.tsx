@@ -68,7 +68,7 @@ export default function SwipeAction({
       <motion.div
         aria-hidden="true"
         style={{ opacity: completeOpacity }}
-        className="pointer-events-none absolute inset-0 flex items-center justify-start rounded-xl bg-emerald-500/25 pl-5 text-sm font-semibold text-emerald-200"
+        className="pointer-events-none absolute inset-0 flex items-center justify-start rounded-xl bg-success/25 pl-5 text-sm font-semibold text-success-ink"
       >
         <Check size={18} className="mr-2" />
         {rightLabel}
@@ -77,7 +77,7 @@ export default function SwipeAction({
       <motion.div
         aria-hidden="true"
         style={{ opacity: skipOpacity }}
-        className="pointer-events-none absolute inset-0 flex items-center justify-end rounded-xl bg-rose-500/25 pr-5 text-sm font-semibold text-rose-200"
+        className="pointer-events-none absolute inset-0 flex items-center justify-end rounded-xl bg-danger/25 pr-5 text-sm font-semibold text-danger-ink"
       >
         {leftLabel}
         <X size={18} className="ml-2" />

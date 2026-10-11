@@ -111,14 +111,14 @@ export default function PixVerseBackground({
   return (
     <div
       ref={containerRef}
-      className={cn('absolute inset-0 overflow-hidden bg-[#0A0A1A] pointer-events-none', className)}
+      className={cn('absolute inset-0 overflow-hidden bg-bg pointer-events-none', className)}
     >
       <div className="absolute inset-0" style={{ background: gradient }} />
       {showVideo && (
         <video
           ref={videoRef}
           key={webmSrc}
-          className="absolute inset-0 h-full w-full object-cover opacity-45 mix-blend-screen"
+          className="absolute inset-0 h-full w-full object-cover opacity-45 mix-blend-multiply dark:mix-blend-screen"
           autoPlay
           muted
           loop

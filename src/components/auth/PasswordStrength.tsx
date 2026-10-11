@@ -21,11 +21,11 @@ function getPasswordStrength(password: string): {
   if (/\d/.test(password)) score++;
   if (/[^a-zA-Z0-9]/.test(password)) score++;
 
-  if (score <= 1) return { score, label: 'Weak', color: '#F43F5E' };
-  if (score <= 2) return { score, label: 'Fair', color: '#F59E0B' };
-  if (score <= 3) return { score, label: 'Good', color: '#3B82F6' };
-  if (score <= 4) return { score, label: 'Strong', color: '#10B981' };
-  return { score, label: 'Very Strong', color: '#6C63FF' };
+  if (score <= 1) return { score, label: 'Weak', color: 'var(--danger-ink)' };
+  if (score <= 2) return { score, label: 'Fair', color: 'var(--warning-ink)' };
+  if (score <= 3) return { score, label: 'Good', color: 'var(--info-ink)' };
+  if (score <= 4) return { score, label: 'Strong', color: 'var(--success-ink)' };
+  return { score, label: 'Very Strong', color: 'var(--primary-ink)' };
 }
 
 export default function PasswordStrength({ password, className }: PasswordStrengthProps) {
@@ -44,7 +44,7 @@ export default function PasswordStrength({ password, className }: PasswordStreng
               backgroundColor:
                 level <= strength.score
                   ? strength.color
-                  : 'rgba(255, 255, 255, 0.1)',
+                  : 'var(--surface-3)',
             }}
           />
         ))}

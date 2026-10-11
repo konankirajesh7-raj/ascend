@@ -4,18 +4,14 @@ import { useRef, useMemo, useEffect, useState, useCallback } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useVisualPreferences } from '@/lib/hooks/useVisualPreferences';
+import Portal from '@/components/ui/Portal';
+import { rarityColors } from '@/styles/theme';
 
 const randomValue = (seed: number) => {
   const value = Math.sin(seed * 12.9898) * 43758.5453;
   return value - Math.floor(value);
 };
 
-const rarityColors: Record<string, string[]> = {
-  common: ['#3B82F6', '#6366F1'],
-  rare: ['#8B5CF6', '#A855F7'],
-  epic: ['#F59E0B', '#EF4444'],
-  legendary: ['#FFD700', '#FF6B6B', '#A855F7'],
-};
 
 function ExplosionParticles({
   rarity = 'common',
@@ -170,11 +166,12 @@ export default function BadgeExplosion({
   const count = rarity === 'legendary' ? 200 : rarity === 'epic' ? 150 : 120;
 
   return (
+    <Portal>
     <div
       className={`fixed inset-0 pointer-events-none z-50 ${className || ''}`}
     >
       {mounted && reducedMotion && (
-        <div className="absolute inset-0 animate-ping bg-[radial-gradient(circle,rgba(255,215,0,0.35),transparent_45%)]" onAnimationEnd={handleComplete} />
+        <div className="absolute inset-0 animate-ping bg-[radial-gradient(circle,color-mix(in_srgb,var(--gold)_35%,transparent),transparent_45%)]" onAnimationEnd={handleComplete} />
       )}
       {mounted && !reducedMotion && <Canvas
         key={key}
@@ -193,5 +190,6 @@ export default function BadgeExplosion({
         />
       </Canvas>}
     </div>
+    </Portal>
   );
 }

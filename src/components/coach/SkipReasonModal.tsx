@@ -55,8 +55,8 @@ export function SkipReasonModal({
     <Modal isOpen={isOpen} onClose={onClose} title="Why are you skipping this task?">
       <div className="space-y-4">
         <div>
-          <p className="text-sm font-medium text-white/90">{task.title}</p>
-          <p className="text-xs text-white/50">
+          <p className="text-sm font-medium text-fg-soft">{task.title}</p>
+          <p className="text-xs text-muted">
             {task.scheduled_time ? `Scheduled at ${task.scheduled_time}` : 'Scheduled for today'} ·{' '}
             {task.duration_minutes} min
           </p>
@@ -64,10 +64,10 @@ export function SkipReasonModal({
 
         {/* AI Pattern Alert */}
         {skipPatternAlert && (
-          <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-200">
-            <AlertCircle size={18} className="mt-0.5 flex-shrink-0 text-amber-400" />
+          <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-3 text-warning-ink">
+            <AlertCircle size={18} className="mt-0.5 flex-shrink-0 text-warning-ink" />
             <div className="text-xs leading-relaxed">
-              <p className="font-semibold text-amber-300">Coach Pattern Alert</p>
+              <p className="font-semibold text-warning-ink">Coach Pattern Alert</p>
               <p className="mt-0.5">{skipPatternAlert}</p>
             </div>
           </div>
@@ -75,7 +75,7 @@ export function SkipReasonModal({
 
         {/* Preset Reason Chips */}
         <div>
-          <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-white/60">
+          <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted">
             Select a common reason
           </label>
           <div className="flex flex-wrap gap-2">
@@ -91,8 +91,8 @@ export function SkipReasonModal({
                   }}
                   className={`rounded-lg border px-3 py-1.5 text-xs transition-colors ${
                     isSelected
-                      ? 'border-[#64FFDA] bg-[#64FFDA]/20 text-white shadow-[0_0_12px_rgba(100,255,218,0.2)]'
-                      : 'border-white/10 bg-white/5 text-white/70 hover:border-white/20 hover:bg-white/10'
+                      ? 'border-primary bg-primary/20 text-fg '
+                      : 'border-border bg-surface text-fg-soft hover:border-border-strong hover:bg-surface-3'
                   }`}
                 >
                   {reason}
@@ -104,7 +104,7 @@ export function SkipReasonModal({
 
         {/* Custom text option */}
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-white/60">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted">
             Or type a specific reason
           </label>
           <textarea
@@ -116,7 +116,7 @@ export function SkipReasonModal({
             placeholder="e.g. Had an unexpected meeting with client..."
             rows={2}
             maxLength={250}
-            className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-[#64FFDA]/50 focus:outline-none"
+            className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-subtle focus:border-primary/50 focus:outline-none"
           />
         </div>
 
@@ -126,7 +126,7 @@ export function SkipReasonModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="rounded-xl border border-white/10 px-4 py-2 text-xs text-white/60 hover:bg-white/5 hover:text-white"
+            className="rounded-xl border border-border px-4 py-2 text-xs text-muted hover:bg-surface-2 hover:text-fg"
           >
             Cancel
           </button>

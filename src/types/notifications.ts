@@ -7,7 +7,10 @@ export type NotificationType =
   | 'streak_warning'
   | 'deadline_reminder'
   | 'daily_plan'
-  | 'new_notice';
+  | 'new_notice'
+  | 'integration_issue'
+  /** The planner added a notice's tasks on its own; data carries circular_id and batch_id for Undo. */
+  | 'auto_added';
 
 export const NOTIFICATION_TYPES = [
   'task_reminder',
@@ -19,6 +22,8 @@ export const NOTIFICATION_TYPES = [
   'deadline_reminder',
   'daily_plan',
   'new_notice',
+  'integration_issue',
+  'auto_added',
 ] as const satisfies readonly NotificationType[];
 
 export type NudgeFrequency = 'minimal' | 'normal' | 'aggressive';

@@ -67,23 +67,23 @@ export function RecentActivity() {
   }, [tasks, earned]);
 
   const iconFor = (kind: ActivityEntry['kind']) => {
-    if (kind === 'completed') return <CheckCircle2 size={15} className="text-emerald-400" />;
-    if (kind === 'skipped') return <SkipForward size={15} className="text-amber-400" />;
-    return <Award size={15} className="text-[#FFD93D]" />;
+    if (kind === 'completed') return <CheckCircle2 size={15} className="text-success-ink" />;
+    if (kind === 'skipped') return <SkipForward size={15} className="text-warning-ink" />;
+    return <Award size={15} className="text-gold-ink" />;
   };
 
   return (
     <GlassCard className="p-6">
-      <h2 className="mb-4 text-lg font-semibold text-white">Recent activity</h2>
+      <h2 className="mb-4 text-lg font-semibold text-fg">Recent activity</h2>
 
       {isLoading || badgesLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((item) => (
-            <div key={item} className="h-10 animate-pulse rounded-lg bg-white/5" />
+            <div key={item} className="h-10 animate-pulse rounded-lg bg-surface-2" />
           ))}
         </div>
       ) : entries.length === 0 ? (
-        <p className="text-sm text-white/60">
+        <p className="text-sm text-muted">
           Nothing logged yet. Complete a routine and it shows up here.
         </p>
       ) : (
@@ -92,12 +92,12 @@ export function RecentActivity() {
             <li key={entry.id}>
               <Link
                 href={entry.href}
-                className="flex items-start gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-white/5"
+                className="flex items-start gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-2"
               >
                 <span className="mt-0.5 shrink-0">{iconFor(entry.kind)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm text-white">{entry.title}</span>
-                  <span className="block text-[11px] text-white/45">
+                  <span className="block truncate text-sm text-fg">{entry.title}</span>
+                  <span className="block text-[11px] text-muted">
                     {formatDistanceToNow(new Date(entry.at), { addSuffix: true })}
                     {entry.detail ? ` · ${entry.detail}` : ''}
                   </span>

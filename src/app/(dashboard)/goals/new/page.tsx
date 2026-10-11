@@ -29,18 +29,18 @@ export default function NewGoalPage() {
       <div className="mx-auto max-w-3xl space-y-6">
         <Link
           href="/goals"
-          className="inline-flex items-center gap-2 text-sm text-white/60 hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 text-sm text-muted hover:text-fg transition-colors"
         >
           <ArrowLeft size={16} /> Back to goals
         </Link>
 
         <div>
           <h1 className="text-3xl font-bold">
-            <GradientText from="#A855F7" to="#34D399">
+            <GradientText>
               Create New Goal
             </GradientText>
           </h1>
-          <p className="text-white/60 text-sm mt-1">
+          <p className="text-muted text-sm mt-1">
             Turn your aspiration into daily action backed by intelligent AI scheduling.
           </p>
         </div>

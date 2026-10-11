@@ -1,15 +1,15 @@
 'use client';
 
+import { categoryColors } from '@/styles/theme';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { ArrowLeft, ArrowRight, Bell, Check, Loader2, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Loader2, RefreshCw } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { resolveUserFast } from '@/lib/supabase/currentUser';
 import { useGoals } from '@/lib/hooks/useGoals';
-import { usePushNotifications } from '@/lib/hooks/usePushNotifications';
 import GlassCard from '@/components/ui/GlassCard';
 import GlowButton from '@/components/ui/GlowButton';
 import GradientText from '@/components/ui/GradientText';
@@ -123,9 +123,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const supabase = createClient();
   const { createGoal } = useGoals();
-  const { permission, subscribed, isPending: isPushPending, subscribe } = usePushNotifications();
-
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState('');
   const [goal, setGoal] = useState('');
   const [tone, setTone] = useState<Tone>('balanced');
@@ -208,12 +206,6 @@ export default function OnboardingPage() {
     }
   };
 
-  const enableReminders = async () => {
-    const result = await subscribe();
-    if (result.ok) toast.success('Reminders on.');
-    else toast.error(result.reason);
-  };
-
   const finish = async (skip = false) => {
     setBusy(true);
     setError('');
@@ -276,7 +268,7 @@ export default function OnboardingPage() {
             title: goal.trim(),
             description: null,
             category: 'custom',
-            color: '#6C63FF',
+            color: categoryColors.custom,
             icon: 'target',
             target_date: null,
             ai_generated_plan: plan
@@ -303,22 +295,22 @@ export default function OnboardingPage() {
   const canContinue = step !== 2 || !planning;
 
   return (
-    <main className="relative min-h-screen bg-[#0A0A1A] px-4 py-10 text-white">
+    <main className="relative min-h-screen bg-bg px-4 py-10 text-fg">
       <AuthBackground colorShift="cyan" />
 
       <div className="relative z-10 mx-auto max-w-xl">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex flex-1 gap-2">
-            {[1, 2, 3].map((n) => (
+            {[1, 2].map((n) => (
               <div
                 key={n}
                 className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-                  n <= step ? 'bg-[#00D4FF]' : 'bg-white/10'
+                  n <= step ? 'bg-primary' : 'bg-surface-3'
                 }`}
               />
             ))}
           </div>
-          <p className="text-xs text-white/50">Step {step} of 3</p>
+          <p className="text-xs text-muted">Step {step} of 2</p>
         </div>
 
         <GlassCard className="p-8" hoverLift={false}>
@@ -333,27 +325,27 @@ export default function OnboardingPage() {
                 transition={{ duration: 0.25 }}
               >
                 <h1 className="text-3xl font-bold">
-                  Welcome to <GradientText from="#00D4FF" to="#6C63FF">ASCEND</GradientText>
+                  Welcome to <GradientText>ASCEND</GradientText>
                 </h1>
-                <p className="mt-4 text-white/60">
+                <p className="mt-4 text-muted">
                   It works in three moves: you name a goal, ASCEND turns it into a schedule, and
                   the coach tells you the truth about what you actually did.
                 </p>
-                <label className="mt-8 block text-sm text-white/70">
+                <label className="mt-8 block text-sm text-fg-soft">
                   What should we call you?
                   <input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     maxLength={120}
                     autoFocus
-                    className="mt-2 w-full rounded-lg border border-white/10 bg-white/5 p-3 text-white placeholder-white/30 focus:border-[#00D4FF] focus:outline-none"
+                    className="mt-2 w-full rounded-lg border border-border bg-surface p-3 text-fg placeholder:text-subtle focus:border-primary focus:outline-none"
                     placeholder="Your name"
                   />
                 </label>
 
                 <fieldset className="mt-8">
-                  <legend className="text-sm text-white/70">Are you a student? (optional)</legend>
-                  <p className="mt-1 text-xs text-white/40">
+                  <legend className="text-sm text-fg-soft">Are you a student? (optional)</legend>
+                  <p className="mt-1 text-xs text-subtle">
                     Helps ASCEND tell which college notices are meant for you. Your timetable and
                     documents can be added later in My profile.
                   </p>
@@ -364,7 +356,7 @@ export default function OnboardingPage() {
                       onChange={(e) => setCollege(e.target.value)}
                       maxLength={200}
                       placeholder="College"
-                      className="w-full rounded-lg border border-white/10 bg-white/5 p-3 text-white placeholder-white/30 focus:border-[#00D4FF] focus:outline-none sm:col-span-2"
+                      className="w-full rounded-lg border border-border bg-surface p-3 text-fg placeholder:text-subtle focus:border-primary focus:outline-none sm:col-span-2"
                     />
                     <input
                       aria-label="Program"
@@ -372,7 +364,7 @@ export default function OnboardingPage() {
                       onChange={(e) => setProgram(e.target.value)}
                       maxLength={100}
                       placeholder="Program, e.g. B.Tech"
-                      className="w-full rounded-lg border border-white/10 bg-white/5 p-3 text-white placeholder-white/30 focus:border-[#00D4FF] focus:outline-none"
+                      className="w-full rounded-lg border border-border bg-surface p-3 text-fg placeholder:text-subtle focus:border-primary focus:outline-none"
                     />
                     <input
                       aria-label="Branch"
@@ -380,13 +372,13 @@ export default function OnboardingPage() {
                       onChange={(e) => setBranch(e.target.value)}
                       maxLength={100}
                       placeholder="Branch, e.g. CSE"
-                      className="w-full rounded-lg border border-white/10 bg-white/5 p-3 text-white placeholder-white/30 focus:border-[#00D4FF] focus:outline-none"
+                      className="w-full rounded-lg border border-border bg-surface p-3 text-fg placeholder:text-subtle focus:border-primary focus:outline-none"
                     />
                     <select
                       aria-label="Year of study"
                       value={yearOfStudy}
                       onChange={(e) => setYearOfStudy(e.target.value)}
-                      className="w-full rounded-lg border border-white/10 bg-[#0A0A1A] p-3 text-white focus:border-[#00D4FF] focus:outline-none"
+                      className="w-full rounded-lg border border-border bg-bg p-3 text-fg focus:border-primary focus:outline-none"
                     >
                       <option value="">Year of study</option>
                       {[1, 2, 3, 4, 5, 6].map((value) => (
@@ -410,7 +402,7 @@ export default function OnboardingPage() {
                 transition={{ duration: 0.25 }}
               >
                 <h1 className="text-3xl font-bold">Your first goal</h1>
-                <p className="mt-3 text-white/60">
+                <p className="mt-3 text-muted">
                   Start with one. A goal you half-mean is a goal you will skip.
                 </p>
 
@@ -424,7 +416,7 @@ export default function OnboardingPage() {
                   }}
                   placeholder="e.g. Run a 5K"
                   maxLength={120}
-                  className="mt-6 w-full rounded-lg border border-white/10 bg-white/5 p-3 text-white placeholder-white/30 focus:border-[#00D4FF] focus:outline-none"
+                  className="mt-6 w-full rounded-lg border border-border bg-surface p-3 text-fg placeholder:text-subtle focus:border-primary focus:outline-none"
                 />
 
                 {!plan && (
@@ -432,7 +424,7 @@ export default function OnboardingPage() {
                     type="button"
                     onClick={() => void buildPlan()}
                     disabled={planning || !goal.trim()}
-                    className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm text-white hover:bg-white/10 disabled:opacity-50"
+                    className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm text-fg hover:bg-surface-3 disabled:opacity-50"
                   >
                     {planning ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
                     {planning ? 'Building your schedule…' : 'Build my schedule'}
@@ -441,34 +433,34 @@ export default function OnboardingPage() {
 
                 {plan && (
                   <div className="mt-6">
-                    <p className="text-xs uppercase tracking-wider text-white/40">
+                    <p className="text-xs uppercase tracking-wider text-subtle">
                       {planSource === 'ai' ? 'Proposed schedule' : 'Starting rhythm'}
                     </p>
                     <ul className="mt-3 space-y-2">
                       {plan.map((task, index) => (
                         <li
                           key={`${task.title}-${index}`}
-                          className="rounded-lg border border-white/10 bg-white/5 p-3"
+                          className="rounded-lg border border-border bg-surface p-3"
                         >
-                          <p className="text-sm font-medium text-white">{task.title}</p>
-                          <p className="mt-1 text-xs text-white/50">
+                          <p className="text-sm font-medium text-fg">{task.title}</p>
+                          <p className="mt-1 text-xs text-muted">
                             {task.scheduled_time} · {task.duration_minutes} min · {task.recurrence}
                           </p>
                           {task.description && (
-                            <p className="mt-1 text-xs text-white/60">{task.description}</p>
+                            <p className="mt-1 text-xs text-muted">{task.description}</p>
                           )}
                         </li>
                       ))}
                     </ul>
                     <div className="mt-4 flex flex-wrap gap-3">
-                      <span className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#00D4FF]/30 bg-[#00D4FF]/10 px-4 py-2 text-sm text-[#00D4FF]">
+                      <span className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-sm text-primary-ink">
                         <Check size={16} /> Looks good — it saves when you finish
                       </span>
                       <button
                         type="button"
                         onClick={() => void buildPlan()}
                         disabled={planning}
-                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 px-4 py-2 text-sm text-white/70 hover:bg-white/5 disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm text-fg-soft hover:bg-surface-2 disabled:opacity-50"
                       >
                         <RefreshCw size={16} className={planning ? 'animate-spin' : ''} />
                         Regenerate
@@ -476,95 +468,57 @@ export default function OnboardingPage() {
                     </div>
                   </div>
                 )}
-              </motion.section>
-            )}
 
-            {step === 3 && (
-              <motion.section
-                key="step-3"
-                variants={stepVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ duration: 0.25 }}
-              >
-                <h1 className="text-3xl font-bold">Make ASCEND yours</h1>
-
-                <label htmlFor="onboarding-timezone" className="mt-8 block text-sm text-white/70">
-                  Your timezone
-                  <input
-                    id="onboarding-timezone"
-                    list="onboarding-timezone-options"
-                    value={timezone}
-                    onChange={(e) => setTimezone(e.target.value)}
-                    className="mt-2 w-full rounded-lg border border-white/10 bg-white/5 p-3 text-white focus:border-[#00D4FF] focus:outline-none"
-                  />
-                  <datalist id="onboarding-timezone-options">
-                    {timezones.map((tz) => (
-                      <option key={tz} value={tz} />
-                    ))}
-                  </datalist>
-                </label>
-                <p className="mt-1 text-xs text-white/40">
-                  Detected from your browser. Change it if that is wrong — every reminder time
-                  depends on it.
-                </p>
-
-                <div className="mt-8">
-                  <label htmlFor="onboarding-tone" className="block text-sm text-white/70">
-                    Coaching tone
-                  </label>
-                  <input
-                    id="onboarding-tone"
-                    type="range"
-                    min={0}
-                    max={2}
-                    step={1}
-                    value={TONE_SCALE.indexOf(tone)}
-                    onChange={(e) => setTone(TONE_SCALE[Number(e.target.value)])}
-                    className="mt-3 w-full accent-[#00D4FF]"
-                  />
-                  <div className="mt-1 flex justify-between text-xs text-white/40">
-                    <span>Blunt</span>
-                    <span>Balanced</span>
-                    <span>Gentle</span>
+                <div className="mt-8 grid gap-6 border-t border-border pt-6 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="onboarding-timezone" className="block text-sm text-fg-soft">
+                      Timezone
+                      <input
+                        id="onboarding-timezone"
+                        list="onboarding-timezone-options"
+                        value={timezone}
+                        onChange={(e) => setTimezone(e.target.value)}
+                        className="mt-2 w-full rounded-lg border border-border bg-surface p-3 text-fg focus:border-primary focus:outline-none"
+                      />
+                      <datalist id="onboarding-timezone-options">
+                        {timezones.map((tz) => (
+                          <option key={tz} value={tz} />
+                        ))}
+                      </datalist>
+                    </label>
+                    <p className="mt-1 text-xs text-subtle">Detected from your browser. Used for dates and reminders.</p>
                   </div>
-                  <div className="mt-3 rounded-lg border border-white/10 bg-white/5 p-3">
-                    <p className="text-sm italic leading-relaxed text-white/80">
+
+                  <div>
+                    <label htmlFor="onboarding-tone" className="block text-sm text-fg-soft">
+                      Coaching tone
+                    </label>
+                    <input
+                      id="onboarding-tone"
+                      type="range"
+                      min={0}
+                      max={2}
+                      step={1}
+                      value={TONE_SCALE.indexOf(tone)}
+                      onChange={(e) => setTone(TONE_SCALE[Number(e.target.value)])}
+                      className="mt-3 w-full accent-primary"
+                    />
+                    <div className="mt-1 flex justify-between text-xs text-subtle">
+                      <span>Blunt</span>
+                      <span>Balanced</span>
+                      <span>Gentle</span>
+                    </div>
+                    <p className="mt-2 rounded-lg border border-border bg-surface p-3 text-sm italic leading-relaxed text-fg-soft">
                       {TONE_PREVIEWS[tone]}
                     </p>
                   </div>
-                </div>
-
-                <div className="mt-8">
-                  <p className="text-sm text-white/70">Reminders</p>
-                  <p className="mt-1 text-xs text-white/40">
-                    A nudge when a block is due. Nothing else.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => void enableReminders()}
-                    // Left enabled when unsupported so an iPhone user can tap it
-                    // and get the Add-to-Home-Screen instructions.
-                    disabled={subscribed || isPushPending}
-                    className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm text-white hover:bg-white/10 disabled:opacity-50"
-                  >
-                    <Bell size={16} />
-                    {subscribed
-                      ? 'Reminders are on'
-                      : isPushPending
-                        ? 'Turning on…'
-                        : permission === 'unsupported'
-                          ? 'How to get reminders here'
-                          : 'Enable reminders'}
-                  </button>
                 </div>
               </motion.section>
             )}
           </AnimatePresence>
 
           {error && (
-            <p role="alert" className="mt-6 text-sm text-[#F43F5E]">
+            <p role="alert" className="mt-6 text-sm text-danger-ink">
               {error}
             </p>
           )}
@@ -575,7 +529,7 @@ export default function OnboardingPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => setStep((step - 1) as 1 | 2)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm text-white/60 hover:text-white disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm text-muted hover:text-fg disabled:opacity-50"
               >
                 <ArrowLeft size={16} /> Back
               </button>
@@ -584,10 +538,10 @@ export default function OnboardingPage() {
             <GlowButton
               loading={busy}
               disabled={!canContinue}
-              onClick={() => (step < 3 ? setStep((step + 1) as 2 | 3) : void finish())}
-              className="!bg-gradient-to-r !from-[#00D4FF] !to-[#6C63FF]"
+              onClick={() => (step < 2 ? setStep(2) : void finish())}
+              className="!bg-gradient-to-r !from-info !to-primary"
             >
-              {step < 3 ? 'Continue' : "Let's go"}
+              {step < 2 ? 'Continue' : "Let's go"}
               <ArrowRight size={16} />
             </GlowButton>
 
@@ -595,7 +549,7 @@ export default function OnboardingPage() {
               type="button"
               disabled={busy}
               onClick={() => void finish(true)}
-              className="inline-flex min-h-11 items-center rounded-lg px-4 py-2 text-sm text-white/50 hover:text-white disabled:opacity-50"
+              className="inline-flex min-h-11 items-center rounded-lg px-4 py-2 text-sm text-muted hover:text-fg disabled:opacity-50"
             >
               Skip for now
             </button>

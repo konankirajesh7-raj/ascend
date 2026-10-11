@@ -21,9 +21,9 @@ interface EmptyStateProps {
 }
 
 const toneRing: Record<NonNullable<EmptyStateProps['tone']>, string> = {
-  neutral: 'from-[#6C63FF]/25 to-[#00D4FF]/10 text-[#8B85FF]',
-  done: 'from-emerald-400/25 to-emerald-400/5 text-emerald-300',
-  muted: 'from-white/10 to-white/0 text-white/40',
+  neutral: 'from-primary/25 to-info/10 text-primary-ink',
+  done: 'from-success/25 to-success/5 text-success-ink',
+  muted: 'from-surface-3 to-surface-2 text-subtle',
 };
 
 export default function EmptyState({
@@ -46,7 +46,7 @@ export default function EmptyState({
         <div
           className={cn(
             'relative flex h-16 w-16 items-center justify-center rounded-2xl',
-            'bg-gradient-to-br ring-1 ring-inset ring-white/10',
+            'bg-gradient-to-br ring-1 ring-inset ring-border',
             toneRing[tone]
           )}
           aria-hidden="true"
@@ -56,10 +56,10 @@ export default function EmptyState({
         </div>
       )}
 
-      <h3 className="text-base font-semibold text-white">{title}</h3>
+      <h3 className="text-base font-semibold text-fg">{title}</h3>
 
       {description && (
-        <p className="max-w-sm text-sm leading-relaxed text-white/55">{description}</p>
+        <p className="max-w-sm text-sm leading-relaxed text-muted">{description}</p>
       )}
 
       {action && <div className="pt-2">{action}</div>}

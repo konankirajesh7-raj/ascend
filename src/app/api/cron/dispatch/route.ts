@@ -12,6 +12,9 @@ import { GET as weeklySummary } from '../weekly-summary/route';
 import { GET as circularReminders } from '../circular-reminders/route';
 import { GET as morningPlan } from '../morning-plan/route';
 import { GET as noticeBoards } from '../notice-boards/route';
+import { GET as gmailSync } from '../gmail/route';
+import { GET as whatsappRetention } from '../whatsapp-retention/route';
+import { GET as whatsappReplay } from '../whatsapp-replay/route';
 
 /**
  * Runs background jobs in one pass, grouped into tiers.
@@ -37,6 +40,9 @@ type Tier = 'frequent' | 'hourly';
 
 const JOBS = [
   ['task-reminder', taskReminder, 'frequent'],
+  ['gmail-sync', gmailSync, 'frequent'],
+  ['whatsapp-replay', whatsappReplay, 'frequent'],
+  ['whatsapp-retention', whatsappRetention, 'hourly'],
   ['missed-tasks', missedTasks, 'hourly'],
   ['streak-check', streakCheck, 'hourly'],
   ['nudge', nudge, 'hourly'],

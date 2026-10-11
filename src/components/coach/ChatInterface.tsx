@@ -144,25 +144,25 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
 
   return (
     <div
-      className={`flex flex-col h-[calc(100dvh-9rem)] min-h-[26rem] md:h-[calc(100dvh-6rem)] max-w-4xl mx-auto overflow-hidden rounded-3xl border border-white/10 bg-[#0A192F]/80 backdrop-blur-xl shadow-2xl ${
+      className={`flex flex-col h-[calc(100dvh-9rem)] min-h-[26rem] md:h-[calc(100dvh-6rem)] max-w-4xl mx-auto overflow-hidden rounded-3xl border border-border bg-bg/80 backdrop-blur-xl shadow-2xl ${
         className || ''
       }`}
     >
       {/* Header */}
-      <header className="flex items-center justify-between border-b border-white/10 px-6 py-4 bg-black/20">
+      <header className="flex items-center justify-between border-b border-border px-6 py-4 bg-surface-2">
         <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-[#64FFDA]/15 p-2.5 text-[#64FFDA] ring-1 ring-[#64FFDA]/30">
+          <div className="rounded-xl bg-primary/15 p-2.5 text-primary-ink ring-1 ring-primary/30">
             <Sparkles size={20} />
           </div>
           <div>
-            <h1 className="font-semibold text-white tracking-wide">ASCEND Coach</h1>
-            <p className="text-xs text-[#64FFDA]/80">
+            <h1 className="font-semibold text-fg tracking-wide">ASCEND Coach</h1>
+            <p className="text-xs text-primary-ink">
               Direct, data-grounded feedback with no sugar-coating
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/60">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+        <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs text-muted">
+          <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
           <span>Active</span>
         </div>
       </header>
@@ -170,9 +170,9 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
       {/* Messages list */}
       <main className="flex-1 space-y-4 overflow-y-auto p-5 md:p-6">
         {isLoading && rows.length === 0 && (
-          <div className="flex items-center justify-center py-12 text-sm text-white/50">
+          <div className="flex items-center justify-center py-12 text-sm text-muted">
             <div className="flex items-center gap-2">
-              <Bot className="animate-spin text-[#64FFDA]" size={18} />
+              <Bot className="animate-spin text-primary-ink" size={18} />
               <span>Connecting with your coach...</span>
             </div>
           </div>
@@ -180,11 +180,11 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
 
         {!isLoading && rows.length === 0 && (
           <div className="mx-auto mt-12 max-w-md text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#64FFDA]/10 text-[#64FFDA]">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary-ink">
               <Bot size={32} />
             </div>
-            <h2 className="text-lg font-semibold text-white">Your Personal Accountability Coach</h2>
-            <p className="mt-1 text-xs text-white/60 leading-relaxed">
+            <h2 className="text-lg font-semibold text-fg">Your Personal Accountability Coach</h2>
+            <p className="mt-1 text-xs text-muted leading-relaxed">
               I track what you planned against what you actually completed. Ask for an honest review,
               or let me analyze why certain tasks keep slipping.
             </p>
@@ -199,7 +199,7 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
                     setInput('');
                     send(prompt);
                   }}
-                  className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/70 hover:border-[#64FFDA]/40 hover:bg-[#64FFDA]/10 hover:text-white transition-all disabled:opacity-50"
+                  className="rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-fg-soft hover:border-primary/40 hover:bg-primary/10 hover:text-fg transition-all disabled:opacity-50"
                 >
                   {prompt}
                 </button>
@@ -225,11 +225,11 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
         ))}
 
         {waiting && (
-          <div className="flex items-center gap-2 text-xs text-[#64FFDA] bg-[#64FFDA]/10 border border-[#64FFDA]/20 rounded-2xl px-4 py-2.5 w-fit">
+          <div className="flex items-center gap-2 text-xs text-primary-ink bg-primary/10 border border-primary/20 rounded-2xl px-4 py-2.5 w-fit">
             <span className="flex gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#64FFDA] animate-bounce" />
-              <span className="h-1.5 w-1.5 rounded-full bg-[#64FFDA] animate-bounce [animation-delay:0.2s]" />
-              <span className="h-1.5 w-1.5 rounded-full bg-[#64FFDA] animate-bounce [animation-delay:0.4s]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce" />
+              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce [animation-delay:0.2s]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce [animation-delay:0.4s]" />
             </span>
             <span>Coach is reading your week...</span>
           </div>
@@ -240,18 +240,18 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
 
       {/* Repeated-skip banner: the patterns the coach is already tracking */}
       {showPatterns && (
-        <div className="border-t border-amber-500/20 bg-amber-500/10 px-5 py-3 text-amber-100">
+        <div className="border-t border-warning/20 bg-warning/10 px-5 py-3 text-warning-ink">
           <div className="flex items-start gap-3">
-            <AlertTriangle size={16} className="mt-0.5 flex-shrink-0 text-amber-400" />
+            <AlertTriangle size={16} className="mt-0.5 flex-shrink-0 text-warning-ink" />
             <div className="min-w-0 flex-1 text-xs leading-relaxed">
-              <p className="font-semibold text-amber-300">What keeps slipping</p>
+              <p className="font-semibold text-warning-ink">What keeps slipping</p>
               <ul className="mt-1 space-y-1">
                 {shownPatterns.map((pattern) => (
                   <li key={`${pattern.kind}:${pattern.key}`}>{pattern.message}</li>
                 ))}
               </ul>
               {hiddenPatternCount > 0 && (
-                <p className="mt-1 text-amber-200/70">
+                <p className="mt-1 text-warning-ink">
                   {hiddenPatternCount} more {hiddenPatternCount === 1 ? 'pattern' : 'patterns'} in
                   your last 7 days.
                 </p>
@@ -260,7 +260,7 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
             <button
               type="button"
               onClick={() => setPatternsDismissed(true)}
-              className="rounded p-1 text-amber-300/70 hover:text-amber-100"
+              className="rounded p-1 text-warning-ink hover:text-warning-ink"
               aria-label="Dismiss pattern alert"
             >
               <X size={14} />
@@ -273,21 +273,21 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
       {error && !busy && (
         <div
           role="alert"
-          className="flex items-center gap-2 border-t border-red-500/20 bg-red-500/10 px-5 py-2.5 text-xs text-red-200"
+          className="flex items-center gap-2 border-t border-danger/20 bg-danger/10 px-5 py-2.5 text-xs text-danger-ink"
         >
-          <AlertTriangle size={14} className="flex-shrink-0 text-red-400" />
+          <AlertTriangle size={14} className="flex-shrink-0 text-danger-ink" />
           <span className="min-w-0 flex-1">{error}</span>
           <button
             type="button"
             onClick={retry}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-red-300/30 px-3 font-medium text-red-100 hover:bg-red-500/20"
+            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-danger/30 px-3 font-medium text-danger-ink hover:bg-danger/20"
           >
             <RotateCcw size={12} /> Retry
           </button>
           <button
             type="button"
             onClick={clearError}
-            className="rounded p-1.5 text-red-300/70 hover:text-red-100"
+            className="rounded p-1.5 text-danger-ink hover:text-danger-ink"
             aria-label="Dismiss error"
           >
             <X size={14} />
@@ -297,19 +297,19 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
 
       {/* Attached photo / voice problems */}
       {(photo || mediaError) && (
-        <div className="flex items-center gap-2 border-t border-white/10 bg-black/20 px-4 py-2 text-xs">
+        <div className="flex items-center gap-2 border-t border-border bg-surface-2 px-4 py-2 text-xs">
           {photo?.status === 'reading' && (
-            <span className="inline-flex items-center gap-1.5 text-white/70">
-              <Loader2 size={13} className="animate-spin text-[#64FFDA]" /> Reading your photo…
+            <span className="inline-flex items-center gap-1.5 text-fg-soft">
+              <Loader2 size={13} className="animate-spin text-primary-ink" /> Reading your photo…
             </span>
           )}
           {photo?.status === 'ready' && (
-            <span className="inline-flex min-w-0 items-center gap-1.5 text-[#64FFDA]">
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-primary-ink">
               <Camera size={13} className="flex-shrink-0" />
               <span className="truncate">Photo read: “{photo.text.replace(/\s+/g, ' ').slice(0, 70)}…”</span>
             </span>
           )}
-          {mediaError && <span className="min-w-0 flex-1 text-red-200">{mediaError}</span>}
+          {mediaError && <span className="min-w-0 flex-1 text-danger-ink">{mediaError}</span>}
           {photo?.status === 'ready' && (
             <button
               type="button"
@@ -318,7 +318,7 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
                 showCapture('type', photo.text);
                 setPhoto(null);
               }}
-              className="ml-auto inline-flex min-h-9 flex-shrink-0 items-center gap-1 rounded-lg border border-[#64FFDA]/40 px-2.5 font-medium text-[#64FFDA] hover:bg-[#64FFDA]/10"
+              className="ml-auto inline-flex min-h-9 flex-shrink-0 items-center gap-1 rounded-lg border border-primary/40 px-2.5 font-medium text-primary-ink hover:bg-primary/10"
             >
               <Sparkles size={12} /> Make tasks
             </button>
@@ -329,7 +329,7 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
               setPhoto(null);
               setMediaError(null);
             }}
-            className={`${photo?.status === 'ready' ? '' : 'ml-auto '}rounded p-1 text-white/50 hover:text-white`}
+            className={`${photo?.status === 'ready' ? '' : 'ml-auto '}rounded p-1 text-muted hover:text-fg`}
             aria-label="Remove attachment"
           >
             <X size={14} />
@@ -340,7 +340,7 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
       {/* Input form */}
       <form
         onSubmit={handleSubmit}
-        className="flex items-center gap-2 border-t border-white/10 bg-black/30 p-4"
+        className="flex items-center gap-2 border-t border-border bg-surface-2 p-4"
       >
         <input
           ref={picker}
@@ -356,7 +356,7 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
           type="button"
           onClick={() => picker.current?.click()}
           disabled={busy || photo?.status === 'reading'}
-          className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-white/10 text-white/70 hover:bg-white/10 hover:text-white disabled:opacity-40"
+          className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-border text-fg-soft hover:bg-surface-3 hover:text-fg disabled:opacity-40"
           aria-label="Attach a photo"
         >
           <Camera size={17} />
@@ -371,7 +371,7 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
             }}
             disabled={busy || speech.status === 'transcribing'}
             className={`inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border ${
-              listening ? 'border-red-400/60 bg-red-500/20 text-red-100' : 'border-white/10 text-white/70 hover:bg-white/10 hover:text-white'
+              listening ? 'border-danger/60 bg-danger/20 text-danger-ink' : 'border-border text-fg-soft hover:bg-surface-3 hover:text-fg'
             } disabled:opacity-40`}
             aria-label={listening ? 'Stop listening' : 'Speak your message'}
             aria-pressed={listening}
@@ -385,13 +385,13 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
           readOnly={listening}
           placeholder={listening ? 'Listening…' : photo?.status === 'ready' ? 'Ask about the photo, or just send it' : 'Ask for feedback, report a blocker, or check your streak...'}
           maxLength={4000}
-          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-[#64FFDA]/50 focus:ring-1 focus:ring-[#64FFDA]/30"
+          className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-fg outline-none placeholder:text-subtle focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
         />
         {busy ? (
           <button
             type="button"
             onClick={() => stop()}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 text-sm font-medium text-white hover:bg-white/15"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface-3 px-4 text-sm font-medium text-fg hover:bg-surface-3"
             aria-label="Stop the reply"
           >
             <Square size={14} className="fill-current" /> Stop
@@ -401,7 +401,6 @@ export function ChatInterface({ className, initialPrompt }: ChatInterfaceProps) 
             type="submit"
             disabled={(!input.trim() && photo?.status !== 'ready') || listening || photo?.status === 'reading'}
             className="px-5 py-3"
-            glowColor="rgba(100, 255, 218, 0.3)"
             aria-label="Send message"
           >
             <Send size={16} />

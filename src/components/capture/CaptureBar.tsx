@@ -27,7 +27,7 @@ import type { Task } from '@/types/tasks';
 
 const LANGUAGE_KEY = 'ascend.voice-language';
 const field =
-  'rounded-lg border border-white/10 bg-white/[0.06] px-2 text-xs text-white outline-none focus:border-[#64FFDA]/60 [color-scheme:dark]';
+  'rounded-lg border border-border bg-surface px-2 text-xs text-fg outline-none focus:border-primary/60 [color-scheme:dark]';
 
 type Stage = 'input' | 'reading' | 'review' | 'saving';
 
@@ -55,7 +55,7 @@ function Title({ value, onChange }: { value: string; onChange: (value: string) =
       maxLength={120}
       onChange={(event) => onChange(event.target.value.replace(/\n/g, ' '))}
       style={{ minHeight: 0 }}
-      className="min-w-0 flex-1 resize-none overflow-hidden rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-sm font-semibold leading-snug text-white outline-none hover:border-white/10 focus:border-[#64FFDA]/50"
+      className="min-w-0 flex-1 resize-none overflow-hidden rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-sm font-semibold leading-snug text-fg outline-none hover:border-border focus:border-primary/50"
       aria-label="Task title"
     />
   );
@@ -239,9 +239,9 @@ function CapturePanel({ mode, initialText, onClose }: { mode: CaptureMode; initi
   if (stage === 'reading') {
     return (
       <div className="flex flex-col items-center gap-3 py-10 text-center" role="status">
-        <Loader2 size={28} className="animate-spin text-[#64FFDA]" />
-        <p className="font-semibold text-white">Reading your tasks…</p>
-        <p className="text-xs text-white/50">Fitting them around your routine.</p>
+        <Loader2 size={28} className="animate-spin text-primary-ink" />
+        <p className="font-semibold text-fg">Reading your tasks…</p>
+        <p className="text-xs text-muted">Fitting them around your routine.</p>
       </div>
     );
   }
@@ -250,15 +250,15 @@ function CapturePanel({ mode, initialText, onClose }: { mode: CaptureMode; initi
     return (
       <div className="space-y-4">
         <div>
-          <h3 className="text-2xl font-extrabold text-white">
-            You have <span className="text-[#64FFDA]">{chosen.length}</span> {chosen.length === 1 ? 'task' : 'tasks'}
+          <h3 className="text-2xl font-extrabold text-fg">
+            You have <span className="text-primary-ink">{chosen.length}</span> {chosen.length === 1 ? 'task' : 'tasks'}
           </h3>
-          <p className="text-xs text-white/50">Planned in your free time. Change anything before adding.</p>
+          <p className="text-xs text-muted">Planned in your free time. Change anything before adding.</p>
         </div>
 
         {transcript && (
-          <details className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-white/60">
-            <summary className="cursor-pointer select-none text-white/70">What the photo says</summary>
+          <details className="rounded-xl border border-border bg-surface px-3 py-2 text-xs text-muted">
+            <summary className="cursor-pointer select-none text-fg-soft">What the photo says</summary>
             <p className="mt-2 whitespace-pre-line">{transcript}</p>
           </details>
         )}
@@ -267,14 +267,14 @@ function CapturePanel({ mode, initialText, onClose }: { mode: CaptureMode; initi
           {drafts.map((draft) => {
             const on = included[draft.key] !== false;
             return (
-              <li key={draft.key} className={`rounded-2xl border p-3 transition ${on ? 'border-white/12 bg-white/[0.05]' : 'border-white/5 opacity-50'}`}>
+              <li key={draft.key} className={`rounded-2xl border p-3 transition ${on ? 'border-border bg-surface' : 'border-border opacity-50'}`}>
                 <div className="flex items-start gap-2">
                   <label className="-m-2 flex h-11 w-11 flex-shrink-0 cursor-pointer items-center justify-center">
                     <input
                       type="checkbox"
                       checked={on}
                       onChange={(event) => setIncluded((current) => ({ ...current, [draft.key]: event.target.checked }))}
-                      className="h-5 w-5 accent-[#64FFDA]"
+                      className="h-5 w-5 accent-primary"
                       style={{ minHeight: 0 }}
                       aria-label={`Include ${draft.title}`}
                     />
@@ -296,8 +296,8 @@ function CapturePanel({ mode, initialText, onClose }: { mode: CaptureMode; initi
                       </select>
                     </div>
                     {on && (
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-white/70">
-                        <CalendarClock size={13} className="text-[#64FFDA]" />
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-fg-soft">
+                        <CalendarClock size={13} className="text-primary-ink" />
                         <input type="date" value={draft.date} min={today ?? undefined} onChange={(event) => event.target.value && update(draft.key, { date: event.target.value })} className={field} aria-label="Date" />
                         <input type="time" value={draft.time ?? ''} onChange={(event) => update(draft.key, { time: event.target.value || null })} className={field} aria-label="Time" />
                         <select value={draft.minutes} onChange={(event) => update(draft.key, { minutes: Number(event.target.value) })} className={field} aria-label="Duration">
@@ -318,20 +318,20 @@ function CapturePanel({ mode, initialText, onClose }: { mode: CaptureMode; initi
                       </div>
                     )}
                     {on && (
-                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-white/50">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
                         {draft.due_date && (
-                          <span className="text-amber-200">
+                          <span className="text-warning-ink">
                             Due {formatDay(draft.due_date)}
                             {draft.due_time ? `, ${draft.due_time}` : ''}
                           </span>
                         )}
-                        {draft.recurrence !== 'once' && <span className="text-[#64FFDA]">Repeats {draft.recurrence}</span>}
+                        {draft.recurrence !== 'once' && <span className="text-primary-ink">Repeats {draft.recurrence}</span>}
                         {draft.when_text && draft.when_text.length <= 40 && <span>“{draft.when_text}”</span>}
                         {!draft.tight && <span>{draft.note}</span>}
                       </p>
                     )}
                     {on && draft.tight && (
-                      <p className="flex items-center gap-1.5 text-xs text-amber-200">
+                      <p className="flex items-center gap-1.5 text-xs text-warning-ink">
                         <AlertTriangle size={12} /> {draft.note}
                       </p>
                     )}
@@ -343,20 +343,20 @@ function CapturePanel({ mode, initialText, onClose }: { mode: CaptureMode; initi
         </ul>
 
         {error && (
-          <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-100">
+          <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger-ink">
             {error}
           </p>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" onClick={() => setStage('input')} disabled={stage === 'saving'} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm text-white/70 hover:bg-white/10">
+          <button type="button" onClick={() => setStage('input')} disabled={stage === 'saving'} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm text-fg-soft hover:bg-surface-3">
             <ArrowLeft size={15} /> Back
           </button>
           <button
             type="button"
             onClick={() => void save()}
             disabled={!chosen.length || stage === 'saving' || chosen.some((draft) => !draft.title.trim())}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#64FFDA] px-5 text-sm font-bold text-[#0A192F] hover:bg-[#64FFDA]/90 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white hover:bg-primary/90 disabled:opacity-50"
           >
             {stage === 'saving' && <Loader2 size={15} className="animate-spin" />}
             Add {chosen.length} {chosen.length === 1 ? 'task' : 'tasks'} to my plan
@@ -384,22 +384,22 @@ function CapturePanel({ mode, initialText, onClose }: { mode: CaptureMode; initi
         maxLength={4000}
         readOnly={listening}
         placeholder={listening ? 'Listening… say what to do and when.' : 'e.g. Submit DSP record by Friday 5pm, pay bus fee before 30th'}
-        className="w-full resize-none rounded-2xl border border-white/15 bg-white/[0.05] p-3 text-base text-white outline-none placeholder:text-white/35 focus:border-[#64FFDA]/60"
+        className="w-full resize-none rounded-2xl border border-border bg-surface p-3 text-base text-fg outline-none placeholder:text-subtle focus:border-primary/60"
         aria-label="What do you need to do?"
       />
 
       {preview && (
-        <p className="flex flex-wrap items-center gap-1.5 text-xs text-white/60">
+        <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
           {preview.ai ? (
             <>
-              <Sparkles size={13} className="text-[#64FFDA]" /> The AI will split this into separate tasks.
+              <Sparkles size={13} className="text-primary-ink" /> The AI will split this into separate tasks.
             </>
           ) : (
             <>
-              <CalendarClock size={13} className="text-[#64FFDA]" />
-              <b className="text-white/85">{preview.task.title || '…'}</b>
+              <CalendarClock size={13} className="text-primary-ink" />
+              <b className="text-fg-soft">{preview.task.title || '…'}</b>
               {preview.task.date ? (
-                <span className="rounded-full bg-[#64FFDA]/10 px-2 py-0.5 text-[#64FFDA]">
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary-ink">
                   {preview.task.deadline ? 'due ' : ''}
                   {formatDay(preview.task.date)}
                   {preview.task.time ? ` · ${preview.task.time}` : ''}
@@ -413,18 +413,18 @@ function CapturePanel({ mode, initialText, onClose }: { mode: CaptureMode; initi
       )}
 
       {error && (
-        <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-100">
+        <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger-ink">
           {error}
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
         {listening ? (
-          <button type="button" onClick={speech.stop} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-red-500/20 px-4 text-sm font-semibold text-red-100 ring-1 ring-red-400/50 hover:bg-red-500/30">
+          <button type="button" onClick={speech.stop} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-danger/20 px-4 text-sm font-semibold text-danger-ink ring-1 ring-danger/50 hover:bg-danger/30">
             <Square size={14} className="fill-current" /> Done speaking
           </button>
         ) : speech.status === 'transcribing' ? (
-          <span className="inline-flex min-h-11 items-center gap-2 px-2 text-sm text-white/70">
+          <span className="inline-flex min-h-11 items-center gap-2 px-2 text-sm text-fg-soft">
             <Loader2 size={15} className="animate-spin" /> Listening back…
           </span>
         ) : (
@@ -436,14 +436,14 @@ function CapturePanel({ mode, initialText, onClose }: { mode: CaptureMode; initi
                 setText('');
                 speech.start();
               }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3 text-sm text-white/85 hover:bg-white/10"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-sm text-fg-soft hover:bg-surface-3"
             >
               <Mic size={16} /> Speak
             </button>
           )
         )}
 
-        <div className="inline-flex rounded-xl border border-white/10 p-0.5 text-xs" role="group" aria-label="Voice language">
+        <div className="inline-flex rounded-xl border border-border p-0.5 text-xs" role="group" aria-label="Voice language">
           {(['en', 'te'] as const).map((code) => (
             <button
               key={code}
@@ -452,14 +452,14 @@ function CapturePanel({ mode, initialText, onClose }: { mode: CaptureMode; initi
               disabled={listening}
               aria-pressed={language === code}
               style={{ minHeight: 0 }}
-              className={`h-9 rounded-lg px-2.5 ${language === code ? 'bg-white/15 text-white' : 'text-white/55 hover:text-white'}`}
+              className={`h-9 rounded-lg px-2.5 ${language === code ? 'bg-surface-3 text-fg' : 'text-muted hover:text-fg'}`}
             >
               {code === 'en' ? 'English' : 'తెలుగు'}
             </button>
           ))}
         </div>
 
-        <button type="button" onClick={() => photo.current?.click()} disabled={listening} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3 text-sm text-white/85 hover:bg-white/10">
+        <button type="button" onClick={() => photo.current?.click()} disabled={listening} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-sm text-fg-soft hover:bg-surface-3">
           <Camera size={16} /> Photo
         </button>
         <input
@@ -477,12 +477,12 @@ function CapturePanel({ mode, initialText, onClose }: { mode: CaptureMode; initi
           type="button"
           onClick={() => void read({ text })}
           disabled={!text.trim() || listening}
-          className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#64FFDA] px-5 text-sm font-bold text-[#0A192F] hover:bg-[#64FFDA]/90 disabled:opacity-40"
+          className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white hover:bg-primary/90 disabled:opacity-40"
         >
           Plan it
         </button>
       </div>
-      <p className="text-[11px] text-white/35">Enter to plan · Shift+Enter for a new line · a photo of a list or whiteboard works too</p>
+      <p className="text-[11px] text-subtle">Enter to plan · Shift+Enter for a new line · a photo of a list or whiteboard works too</p>
     </div>
   );
 }

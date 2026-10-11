@@ -12,9 +12,9 @@ interface Result {
 }
 
 const VERDICT: Record<Verdict, { label: string; tone: string; Icon: typeof CheckCircle2 }> = {
-  confirmed: { label: 'Matches what is published online', tone: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-100', Icon: CheckCircle2 },
-  differs: { label: 'Something differs from what is published online', tone: 'border-amber-400/40 bg-amber-500/10 text-amber-100', Icon: AlertTriangle },
-  not_found: { label: 'Nothing about it was found online', tone: 'border-white/15 bg-white/[0.04] text-white/80', Icon: HelpCircle },
+  confirmed: { label: 'Matches what is published online', tone: 'border-success/30 bg-success/10 text-success-ink', Icon: CheckCircle2 },
+  differs: { label: 'Something differs from what is published online', tone: 'border-warning/40 bg-warning/10 text-warning-ink', Icon: AlertTriangle },
+  not_found: { label: 'Nothing about it was found online', tone: 'border-border bg-surface text-fg-soft', Icon: HelpCircle },
 };
 
 /**
@@ -43,20 +43,20 @@ export default function VerifyOnline({ circularId }: { circularId: string }) {
 
   if (state !== 'done' || !result) {
     return (
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-        <Globe size={16} className="text-[#64FFDA]" />
-        <p className="min-w-0 flex-1 text-xs text-white/60">Not sure it is genuine, or the dates are current? Check it against official sites.</p>
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface p-3">
+        <Globe size={16} className="text-primary-ink" />
+        <p className="min-w-0 flex-1 text-xs text-muted">Not sure it is genuine, or the dates are current? Check it against official sites.</p>
         <button
           type="button"
           onClick={() => void check()}
           disabled={state === 'checking'}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#64FFDA]/40 px-3 text-xs font-semibold text-[#64FFDA] hover:bg-[#64FFDA]/10 disabled:opacity-60"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-primary/40 px-3 text-xs font-semibold text-primary-ink hover:bg-primary/10 disabled:opacity-60"
         >
           {state === 'checking' ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />}
           {state === 'checking' ? 'Checking…' : 'Check online'}
         </button>
         {error && (
-          <p role="alert" className="w-full text-xs text-red-200">
+          <p role="alert" className="w-full text-xs text-danger-ink">
             {error}
           </p>
         )}
@@ -86,9 +86,9 @@ export default function VerifyOnline({ circularId }: { circularId: string }) {
                 href={source.url}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
-                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/20 px-2.5 py-1 text-xs text-white/80 hover:border-white/35"
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-xs text-fg-soft hover:border-border-strong"
               >
-                {isOfficial(source.domain) && <ShieldCheck size={11} className="text-emerald-300" aria-label="Official site" />}
+                {isOfficial(source.domain) && <ShieldCheck size={11} className="text-success-ink" aria-label="Official site" />}
                 {source.domain}
                 <ExternalLink size={10} className="opacity-50" />
               </a>

@@ -66,10 +66,10 @@ export function WeeklyChart({ className, tasks: tasksProp }: WeeklyChartProps) {
     <GlassCard className={`p-5 ${className || ''}`}>
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h3 className="font-semibold text-white">7-Day Consistency</h3>
-          <p className="text-xs text-white/50">Completion rate over the last week</p>
+          <h3 className="font-semibold text-fg">7-Day Consistency</h3>
+          <p className="text-xs text-muted">Completion rate over the last week</p>
         </div>
-        <span className="text-xs font-semibold text-emerald-400">{weekPct}% this week</span>
+        <span className="text-xs font-semibold text-success-ink">{weekPct}% this week</span>
       </div>
 
       {use3D ? (
@@ -80,33 +80,33 @@ export function WeeklyChart({ className, tasks: tasksProp }: WeeklyChartProps) {
             const barHeight = Math.max(item.pct, 8);
             const barColor =
               item.pct >= 80
-                ? 'from-amber-400 to-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.4)]'
+                ? 'bg-success'
                 : item.pct >= 50
-                ? 'from-emerald-400 to-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]'
+                ? 'bg-primary'
                 : item.total > 0
-                ? 'from-purple-500/70 to-purple-600/70'
-                : 'from-white/10 to-white/10';
+                ? 'bg-warning'
+                : 'bg-surface-3';
 
             return (
               <div
                 key={item.dateStr}
                 className="group relative flex h-full flex-1 flex-col items-center justify-end"
               >
-                <div className="pointer-events-none absolute -top-9 z-20 hidden whitespace-nowrap rounded-md border border-white/20 bg-black/90 px-2 py-1 text-[10px] text-white shadow-lg group-hover:block">
+                <div className="pointer-events-none absolute -top-9 z-20 hidden whitespace-nowrap rounded-md border border-border bg-surface px-2 py-1 text-[10px] text-fg shadow-pop group-hover:block">
                   {item.total > 0
                     ? `${item.completed}/${item.total} tasks (${item.pct}%)`
                     : 'No tasks scheduled'}
                 </div>
 
                 <div
-                  className={`w-full rounded-t-lg bg-gradient-to-t ${barColor} transition-all duration-500 group-hover:brightness-125`}
+                  className={`w-full rounded-t-lg ${barColor} transition-all duration-500 group-hover:brightness-110`}
                   style={{ height: `${barHeight}%` }}
                 />
 
-                <span className="mt-2 text-[10px] font-medium text-white/60">{item.dayName}</span>
+                <span className="mt-2 text-[10px] font-medium text-muted">{item.dayName}</span>
                 {/* Touch screens can't hover, so the tooltip above never shows
                     there; print the count under the bar instead. */}
-                <span className="text-[9px] tabular-nums text-white/45 [@media(hover:hover)]:hidden">
+                <span className="text-[9px] tabular-nums text-muted [@media(hover:hover)]:hidden">
                   {item.total > 0 ? `${item.completed}/${item.total}` : '–'}
                 </span>
               </div>
@@ -115,7 +115,7 @@ export function WeeklyChart({ className, tasks: tasksProp }: WeeklyChartProps) {
         </div>
       )}
 
-      <div className="mt-4 flex items-center justify-center gap-3 border-t border-white/10 pt-3 text-[10px] text-white/45">
+      <div className="mt-4 flex items-center justify-center gap-3 border-t border-border pt-3 text-[10px] text-muted">
         {[
           { label: 'None', pct: 0, total: 0 },
           { label: 'Partial', pct: 20, total: 1 },
@@ -125,7 +125,7 @@ export function WeeklyChart({ className, tasks: tasksProp }: WeeklyChartProps) {
           <span key={entry.label} className="flex items-center gap-1">
             <span
               className="inline-block h-2 w-2 rounded-sm"
-              style={{ backgroundColor: heatmapColor(entry.pct, entry.total) }}
+              style={{ backgroundColor: heatmapColor(entry.pct, entry.total) ?? 'var(--surface-3)' }}
             />
             {entry.label}
           </span>

@@ -10,8 +10,11 @@ import type { PerGoalRollup, SummaryTaskLine } from '@/lib/ai/summary';
 import type { Goal } from '@/types/goals';
 import type { Task } from '@/types/tasks';
 import type { AcademicProfile, RoutineBlock } from '@/types/profile';
+import { attendanceBySubject, type AttendanceMark, type RoutineException, type TermDates, type TimetableClass } from '@/lib/attendance/logic';
 import { describeRoutine } from '@/lib/profile/routine';
 import { getLocalTime } from '@/lib/notifications/time';
+import { loadDayPlan } from '@/lib/plan/load';
+import { nowNext, type DayPlan, type TimelineEntry } from '@/lib/plan/today';
 
 export const messageSchema = z.object({
   message: z.string().trim().min(1).max(4000),
@@ -85,6 +88,10 @@ export interface AIContext {
   student?: string | null;
   /** Today's fixed routine, e.g. "Thu: 09:00–10:00 DBMS (class), …", or null. */
   routineToday?: string | null;
+  /** Current and next class/task, derived by the shared day-plan builder. */
+  nowNext?: string | null;
+  /** Attendance rates and threshold guidance, one line per subject. */
+  attendance?: string[];
   /** One line per live college notice: progress, next due, missing papers, unpaid fees. */
   notices?: string[];
 }
@@ -105,6 +112,38 @@ export function describeStudent(profile: AcademicProfile | null): string | null 
     profile.scholarship ? `scholarship: ${profile.scholarship}` : null,
   ].filter((part): part is string => Boolean(part && part.trim()));
   return parts.length ? parts.join(', ') : null;
+}
+
+function describeTimelineEntry(entry: TimelineEntry | null): string | null {
+  if (!entry) return null;
+  if (entry.type === 'class') {
+    return `${entry.label} ${entry.start.slice(0, 5)}–${entry.end.slice(0, 5)}${entry.location ? ` at ${entry.location}` : ''}`;
+  }
+  if (entry.type === 'task') return `${entry.label} ${entry.start.slice(0, 5)}–${entry.end.slice(0, 5)}`;
+  if (entry.type === 'free') return `open until ${entry.end.slice(0, 5)} (${entry.suggestion.toLowerCase()})`;
+  return null;
+}
+
+function dayPlanNowNext(plan: DayPlan | null): string | null {
+  if (!plan) return null;
+  const { now, next } = nowNext(plan);
+  const current = describeTimelineEntry(now) ?? 'no class or task in progress';
+  const upcoming = describeTimelineEntry(next) ?? 'nothing else scheduled today';
+  return `Now: ${current}. Next: ${upcoming}.`;
+}
+
+function attendanceLines(summary: ReturnType<typeof attendanceBySubject>): string[] {
+  return summary.map((subject) => {
+    const rate = subject.percent === null
+      ? `${subject.attended} attended, none held yet`
+      : `${subject.percent}% (${subject.attended}/${subject.held})`;
+    const guidance = subject.canMissMore !== null
+      ? `can miss ${subject.canMissMore} more and stay at or above ${subject.threshold}%`
+      : subject.attendNext !== null
+        ? `attend the next ${subject.attendNext} to reach ${subject.threshold}%`
+        : `cannot reach ${subject.threshold}% with the remaining classes`;
+    return `${subject.subject}: ${rate}; ${guidance}.`;
+  });
 }
 
 /**
@@ -144,7 +183,7 @@ export async function loadContext(
       supabase.from('user_stats').select('*').eq('user_id', userId).maybeSingle(),
       supabase.from('profiles').select('coaching_tone, timezone').eq('id', userId).maybeSingle(),
       supabase.from('academic_profiles').select('*').eq('user_id', userId).maybeSingle(),
-      supabase.from('routine_blocks').select('weekday, start_time, end_time, label, kind').eq('user_id', userId),
+      supabase.from('routine_blocks').select('id, weekday, start_time, end_time, label, kind, location').eq('user_id', userId),
       supabase
         .from('circulars')
         .select('id, title, status')
@@ -156,23 +195,64 @@ export async function loadContext(
     const timezone = (profile.data?.timezone as string | undefined) ?? 'UTC';
     const local = getLocalTime(new Date(), timezone);
     const weekday = local.weekday;
+    const academicProfile = (academic.data as (AcademicProfile & TermDates) | null) ?? null;
+    const term: TermDates = {
+      term_start: academicProfile?.term_start ?? null,
+      term_end: academicProfile?.term_end ?? null,
+    };
+    const hasTerm = Boolean(term.term_start && term.term_end);
     const notices = (circulars.data ?? []) as InsightNotice[];
-    const { data: items } = notices.length
-      ? await supabase
-          .from('circular_items')
-          .select('id, circular_id, kind, title, details, due_date, amount, done, task_id')
-          .eq('user_id', userId)
-          .in('circular_id', notices.map((notice) => notice.id))
-      : { data: [] };
+    const [itemsResult, dayPlan, exceptionsResult, marksResult] = await Promise.all([
+      notices.length
+        ? supabase
+            .from('circular_items')
+            .select('id, circular_id, kind, title, details, due_date, amount, done, task_id')
+            .eq('user_id', userId)
+            .in('circular_id', notices.map((notice) => notice.id))
+        : Promise.resolve({ data: [] }),
+      bounded(loadDayPlan(supabase, userId, local.date, local.minutesOfDay), 900, null),
+      hasTerm
+        ? supabase
+            .from('routine_exceptions')
+            .select('id, exception_date, kind, routine_block_id, label, start_time, end_time, location')
+            .eq('user_id', userId)
+            .gte('exception_date', term.term_start!)
+            .lte('exception_date', term.term_end!)
+            .limit(1000)
+        : Promise.resolve({ data: [] }),
+      hasTerm
+        ? supabase
+            .from('attendance')
+            .select('routine_block_id, exception_id, class_date, status')
+            .eq('user_id', userId)
+            .gte('class_date', term.term_start!)
+            .lte('class_date', local.date < term.term_end! ? local.date : term.term_end!)
+            .limit(2000)
+        : Promise.resolve({ data: [] }),
+    ]);
+    const exceptions = (exceptionsResult.data ?? []) as RoutineException[];
+    const attendance = hasTerm
+      ? attendanceLines(attendanceBySubject({
+          today: local.date,
+          nowMinutes: local.minutesOfDay,
+          threshold: academicProfile?.attendance_threshold ?? 75,
+          term,
+          routine: (routine.data ?? []) as TimetableClass[],
+          exceptions,
+          marks: (marksResult.data ?? []) as AttendanceMark[],
+        }))
+      : [];
     return {
       goals: (goals.data ?? []) as Goal[],
       tasks: (tasks.data ?? []) as Task[],
       stats: (stats.data ?? {}) as CoachStats,
       tone: (profile.data?.coaching_tone as string | undefined) ?? 'balanced',
       timezone,
-      student: describeStudent((academic.data as AcademicProfile | null) ?? null),
+      student: describeStudent(academicProfile),
       routineToday: describeRoutine((routine.data ?? []) as RoutineBlock[], weekday) || null,
-      notices: noticeLines(notices, (items ?? []) as InsightItem[], local.date),
+      nowNext: dayPlanNowNext(dayPlan),
+      attendance,
+      notices: noticeLines(notices, (itemsResult.data ?? []) as InsightItem[], local.date),
     };
   } catch {
     return emptyContext();

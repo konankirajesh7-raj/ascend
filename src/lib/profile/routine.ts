@@ -23,15 +23,15 @@ export const ROUTINE_KIND_LABEL: Record<RoutineKind, string> = {
 };
 
 export const ROUTINE_KIND_COLOUR: Record<RoutineKind, string> = {
-  class: '#6C63FF',
-  lab: '#A855F7',
-  commute: '#94A3B8',
-  meal: '#F59E0B',
-  sleep: '#334155',
-  study: '#64FFDA',
-  work: '#00D4FF',
-  exercise: '#10B981',
-  other: '#EC4899',
+  class: '#4F46E5',
+  lab: '#9333EA',
+  commute: '#71717A',
+  meal: '#D97706',
+  sleep: '#52525B',
+  study: '#0D9488',
+  work: '#0284C7',
+  exercise: '#16A34A',
+  other: '#DB2777',
 };
 
 export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {

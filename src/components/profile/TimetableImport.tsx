@@ -48,17 +48,17 @@ export default function TimetableImport({ onImport }: TimetableImportProps) {
   const chosen = found?.filter((_, index) => keep[index]) ?? [];
 
   return (
-    <div className="rounded-2xl border border-dashed border-[#64FFDA]/30 bg-[#64FFDA]/5 p-4">
+    <div className="rounded-2xl border border-dashed border-primary/30 bg-primary/5 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-white">Fill it from your timetable</p>
-          <p className="text-xs text-white/50">Upload a photo or PDF. You review every block before anything is saved.</p>
+          <p className="text-sm font-semibold text-fg">Fill it from your timetable</p>
+          <p className="text-xs text-muted">Upload a photo or PDF. You review every block before anything is saved.</p>
         </div>
         <button
           type="button"
           disabled={busy}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#64FFDA]/40 px-4 text-sm font-medium text-[#64FFDA] hover:bg-[#64FFDA]/10 disabled:opacity-60"
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-primary/40 px-4 text-sm font-medium text-primary-ink hover:bg-primary/10 disabled:opacity-60"
         >
           {busy ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />}
           {busy ? 'Reading… (up to a minute)' : 'Upload timetable'}
@@ -76,31 +76,31 @@ export default function TimetableImport({ onImport }: TimetableImportProps) {
       </div>
 
       {error && (
-        <p role="alert" className="mt-3 flex items-start gap-2 text-xs text-red-300">
+        <p role="alert" className="mt-3 flex items-start gap-2 text-xs text-danger-ink">
           <AlertTriangle size={14} className="mt-px flex-shrink-0" /> {error}
         </p>
       )}
 
       {found && (
         <div className="mt-4 space-y-3">
-          <p className="text-xs text-white/70">
+          <p className="text-xs text-fg-soft">
             Found {found.length} {found.length === 1 ? 'block' : 'blocks'}. Untick anything that is wrong.
           </p>
-          {notes && <p className="text-xs text-amber-200">Note: {notes}</p>}
+          {notes && <p className="text-xs text-warning-ink">Note: {notes}</p>}
           <ul className="max-h-72 space-y-1 overflow-y-auto pr-1">
             {found.map((block, index) => (
               <li key={`${block.weekday}-${block.start_time}-${index}`}>
-                <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm text-white/80 hover:bg-white/5">
+                <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm text-fg-soft hover:bg-surface-2">
                   <input
                     type="checkbox"
                     checked={keep[index] ?? false}
                     onChange={(event) => setKeep((current) => current.map((value, i) => (i === index ? event.target.checked : value)))}
-                    className="h-4 w-4 accent-[#64FFDA]"
+                    className="h-4 w-4 accent-primary"
                   />
-                  <span className="w-10 text-white/50">{WEEKDAY_SHORT[block.weekday]}</span>
-                  <span className="w-24 tabular-nums text-white/60">{hhmm(block.start_time)}–{hhmm(block.end_time)}</span>
+                  <span className="w-10 text-muted">{WEEKDAY_SHORT[block.weekday]}</span>
+                  <span className="w-24 tabular-nums text-muted">{hhmm(block.start_time)}–{hhmm(block.end_time)}</span>
                   <span className="min-w-0 flex-1 truncate">{block.label}</span>
-                  <span className="text-xs text-white/40">{block.kind}</span>
+                  <span className="text-xs text-subtle">{block.kind}</span>
                 </label>
               </li>
             ))}
@@ -113,7 +113,7 @@ export default function TimetableImport({ onImport }: TimetableImportProps) {
                 onImport(chosen, 'replace');
                 setFound(null);
               }}
-              className="min-h-10 rounded-xl bg-[#64FFDA] px-4 text-sm font-semibold text-[#0A192F] disabled:opacity-50"
+              className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white disabled:opacity-50"
             >
               Use these ({chosen.length}) instead of my routine
             </button>
@@ -124,11 +124,11 @@ export default function TimetableImport({ onImport }: TimetableImportProps) {
                 onImport(chosen, 'add');
                 setFound(null);
               }}
-              className="min-h-10 rounded-xl border border-white/15 px-4 text-sm text-white/80 hover:bg-white/10 disabled:opacity-50"
+              className="min-h-10 rounded-xl border border-border px-4 text-sm text-fg-soft hover:bg-surface-3 disabled:opacity-50"
             >
               Add to my routine
             </button>
-            <button type="button" onClick={() => setFound(null)} className="min-h-10 px-3 text-sm text-white/50 hover:text-white">
+            <button type="button" onClick={() => setFound(null)} className="min-h-10 px-3 text-sm text-muted hover:text-fg">
               Discard
             </button>
           </div>

@@ -19,12 +19,12 @@ interface SummaryCardProps {
 
 /** Grey when nothing was planned, through green, to gold for a clean sweep. */
 function heatClass(day: SummaryPerDay) {
-  if (day.planned === 0) return 'bg-white/5';
+  if (day.planned === 0) return 'bg-surface-2';
   const pct = (day.completed / day.planned) * 100;
-  if (pct === 0) return 'bg-white/10';
-  if (pct < 50) return 'bg-emerald-500/25';
-  if (pct < 100) return 'bg-emerald-500/60';
-  return 'bg-amber-400/80';
+  if (pct === 0) return 'bg-surface-3';
+  if (pct < 50) return 'bg-success/25';
+  if (pct < 100) return 'bg-success/60';
+  return 'bg-warning/80';
 }
 
 function dayLabel(date: string) {
@@ -44,27 +44,27 @@ export function SummaryCard({ summary }: SummaryCardProps) {
   const suggestions = summary.suggestions ?? [];
 
   return (
-    <GlassCard className="p-5 border border-white/10 hover:border-white/20 transition-all">
+    <GlassCard className="p-5 border border-border hover:border-border-strong transition-all">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <div
             className={`rounded-xl p-2.5 ${
-              isWeekly ? 'bg-purple-500/20 text-purple-300' : 'bg-cyan-500/20 text-cyan-300'
+              isWeekly ? 'bg-primary/20 text-primary-ink' : 'bg-info/20 text-info-ink'
             }`}
           >
             {isWeekly ? <TrendingUp size={20} /> : <FileText size={20} />}
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-white/50">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                 {isWeekly ? 'Weekly Review' : 'Daily Summary'}
               </span>
-              <span className="text-[11px] text-white/40">
+              <span className="text-[11px] text-subtle">
                 {summary.period_start}
                 {isWeekly && summary.period_end ? ` to ${summary.period_end}` : ''}
               </span>
             </div>
-            <h4 className="font-semibold text-white mt-0.5">
+            <h4 className="font-semibold text-fg mt-0.5">
               {isWeekly ? 'Consistency & Pattern Analysis' : "Day's Honest Assessment"}
             </h4>
           </div>
@@ -73,7 +73,7 @@ export function SummaryCard({ summary }: SummaryCardProps) {
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className="rounded-lg bg-white/5 p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+          className="rounded-lg bg-surface-2 p-1.5 text-muted hover:bg-surface-3 hover:text-fg"
           aria-label={expanded ? 'Collapse summary' : 'Expand summary'}
         >
           {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -82,24 +82,24 @@ export function SummaryCard({ summary }: SummaryCardProps) {
 
       {/* Stat strip, keyed to what the summary routes actually write */}
       {stats && (
-        <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-black/20 p-3 text-center sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-surface-2 p-3 text-center sm:grid-cols-4">
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-white/50">Completed</p>
-            <p className="text-base font-bold text-white">
+            <p className="text-[10px] uppercase tracking-wider text-muted">Completed</p>
+            <p className="text-base font-bold text-fg">
               {stats.completed} / {stats.total}
             </p>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-white/50">Points</p>
-            <p className="text-base font-bold text-amber-300">+{stats.points}</p>
+            <p className="text-[10px] uppercase tracking-wider text-muted">Points</p>
+            <p className="text-base font-bold text-warning-ink">+{stats.points}</p>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-white/50">Consistency</p>
-            <p className="text-base font-bold text-emerald-400">{stats.consistency_pct}%</p>
+            <p className="text-[10px] uppercase tracking-wider text-muted">Consistency</p>
+            <p className="text-base font-bold text-success-ink">{stats.consistency_pct}%</p>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-white/50">Streak</p>
-            <p className="text-base font-bold text-white">
+            <p className="text-[10px] uppercase tracking-wider text-muted">Streak</p>
+            <p className="text-base font-bold text-fg">
               {stats.streak} {stats.streak === 1 ? 'day' : 'days'}
             </p>
           </div>
@@ -109,7 +109,7 @@ export function SummaryCard({ summary }: SummaryCardProps) {
       {/* Weekly heatmap */}
       {isWeekly && perDay.length > 0 && (
         <div className="mt-3">
-          <p className="text-[10px] uppercase tracking-wider text-white/50">Day by day</p>
+          <p className="text-[10px] uppercase tracking-wider text-muted">Day by day</p>
           <div className="mt-1.5 flex gap-1.5">
             {perDay.map((day) => (
               <div key={day.date} className="flex flex-1 flex-col items-center gap-1">
@@ -117,7 +117,7 @@ export function SummaryCard({ summary }: SummaryCardProps) {
                   className={`h-8 w-full rounded-md ${heatClass(day)}`}
                   title={`${day.date}: ${day.completed} of ${day.planned} completed`}
                 />
-                <span className="text-[10px] text-white/40">{dayLabel(day.date)}</span>
+                <span className="text-[10px] text-subtle">{dayLabel(day.date)}</span>
               </div>
             ))}
           </div>
@@ -125,7 +125,7 @@ export function SummaryCard({ summary }: SummaryCardProps) {
       )}
 
       {/* Summary narrative */}
-      <div className="mt-4 text-sm leading-relaxed text-white/80">
+      <div className="mt-4 text-sm leading-relaxed text-fg-soft">
         <p className={expanded ? 'whitespace-pre-wrap' : 'line-clamp-3'}>{summary.content}</p>
       </div>
 
@@ -133,8 +133,8 @@ export function SummaryCard({ summary }: SummaryCardProps) {
         <>
           {/* Per-goal breakdown, each linking to the goal it describes */}
           {perGoal.length > 0 && (
-            <div className="mt-4 border-t border-white/10 pt-3">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-white/70">
+            <div className="mt-4 border-t border-border pt-3">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-soft">
                 <Target size={14} /> Goals in this period
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -142,10 +142,10 @@ export function SummaryCard({ summary }: SummaryCardProps) {
                   <Link
                     key={goal.goal_id}
                     href={`/goals/${goal.goal_id}`}
-                    className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-white/70 transition-colors hover:border-[#64FFDA]/40 hover:text-white"
+                    className="rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] text-fg-soft transition-colors hover:border-primary/40 hover:text-fg"
                   >
                     {goal.title}
-                    <span className="ml-1.5 text-white/40">
+                    <span className="ml-1.5 text-subtle">
                       {goal.completed}/{goal.planned} - {goal.consistency_pct}%
                     </span>
                   </Link>
@@ -155,14 +155,14 @@ export function SummaryCard({ summary }: SummaryCardProps) {
           )}
 
           {suggestions.length > 0 && (
-            <div className="mt-4 border-t border-white/10 pt-3">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-[#64FFDA]">
+            <div className="mt-4 border-t border-border pt-3">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-primary-ink">
                 <Sparkles size={14} /> What the coach would change
               </p>
-              <ul className="mt-2 space-y-1.5 text-xs text-white/70">
+              <ul className="mt-2 space-y-1.5 text-xs text-fg-soft">
                 {suggestions.map((suggestion, index) => (
                   <li key={index} className="flex items-start gap-2">
-                    <span className="mt-0.5 text-[#64FFDA]">-</span>
+                    <span className="mt-0.5 text-primary-ink">-</span>
                     <span>{suggestion}</span>
                   </li>
                 ))}
@@ -175,7 +175,7 @@ export function SummaryCard({ summary }: SummaryCardProps) {
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
-        className="mt-3 text-xs font-medium text-[#64FFDA] hover:underline"
+        className="mt-3 text-xs font-medium text-primary-ink hover:underline"
       >
         {expanded ? 'Show less' : 'Read full feedback'}
       </button>

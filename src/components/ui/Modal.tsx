@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils/cn';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useEffect, useCallback } from 'react';
+import Portal from '@/components/ui/Portal';
 
 interface ModalProps {
   isOpen: boolean;
@@ -47,16 +48,19 @@ export default function Modal({
   }, [isOpen, handleEscape]);
 
   return (
+    // In a portal: a dialog opened from inside a card (a task's "skip" form)
+    // was positioned against that card whenever the card had a transform.
+    <Portal>
     <AnimatePresence>
       {isOpen && (
         // The overlay scrolls, not the page behind it. It used to be a
         // flex-centred fixed box with no overflow, so a panel taller than the
         // viewport — any form once a phone keyboard opens — was clipped at
         // both ends and its Save/Confirm button became unreachable.
-        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain">
+        <div className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain">
           {/* Backdrop */}
           <motion.div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-overlay"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -72,9 +76,9 @@ export default function Modal({
             className={cn(
               'relative w-full',
               sizeClasses[size],
-              'bg-[#0D1117]/95 backdrop-blur-xl',
-              'border border-white/10 rounded-2xl',
-              'shadow-[0_20px_60px_rgba(0,0,0,0.5)]',
+              'bg-surface text-fg',
+              'border border-border rounded-2xl',
+              'shadow-pop',
               'p-6',
               className
             )}
@@ -86,12 +90,12 @@ export default function Modal({
             {/* Header */}
             {title && (
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold text-white">{title}</h2>
+                <h2 className="text-xl font-semibold text-fg">{title}</h2>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close dialog"
-                  className="flex h-11 w-11 items-center justify-center rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg text-subtle hover:text-fg hover:bg-surface-3 transition-colors"
                 >
                   <X size={20} />
                 </button>
@@ -104,7 +108,7 @@ export default function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close dialog"
-                className="absolute top-2 right-2 flex h-11 w-11 items-center justify-center rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+                className="absolute top-2 right-2 flex h-11 w-11 items-center justify-center rounded-lg text-subtle hover:text-fg hover:bg-surface-3 transition-colors"
               >
                 <X size={20} />
               </button>
@@ -116,5 +120,6 @@ export default function Modal({
         </div>
       )}
     </AnimatePresence>
+    </Portal>
   );
 }

@@ -142,6 +142,61 @@ export function cleanExtraction(raw: CircularExtraction): CircularExtraction {
 /* Does it apply to me? Am I eligible?                                         */
 /* -------------------------------------------------------------------------- */
 
+export interface HolidayProposal {
+  date: string;
+  title: string;
+  quote: string;
+  page: number | null;
+}
+
+const HOLIDAY_EVIDENCE = /\bholiday\b|\bno classes?\b|\bclasses?\s+(?:are\s+)?suspended\b|\bclasses?\s+will\s+not\s+be\s+held\b|\b(?:college|campus|university|institution)\s+(?:(?:will|shall)\s+)?(?:remain|be)\s+closed\b/i;
+const MONTH_NAMES = ['jan(?:uary)?', 'feb(?:ruary)?', 'mar(?:ch)?', 'apr(?:il)?', 'may', 'jun(?:e)?', 'jul(?:y)?', 'aug(?:ust)?', 'sep(?:tember)?', 'oct(?:ober)?', 'nov(?:ember)?', 'dec(?:ember)?'];
+
+function quoteContainsFullDate(quote: string, date: string) {
+  const [year, monthText, dayText] = date.split('-');
+  const month = Number(monthText);
+  const day = Number(dayText);
+  if (!year || !month || !day) return false;
+  if (quote.includes(date)) return true;
+
+  const monthPattern = MONTH_NAMES[month - 1];
+  const dayPattern = `0?${day}(?:st|nd|rd|th)?`;
+  const yearPattern = year.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const namedDate = new RegExp(`\\b(?:${dayPattern}[\\s,./-]+${monthPattern}|${monthPattern}[\\s,./-]+${dayPattern})[\\s,./-]+${yearPattern}\\b`, 'i');
+  if (namedDate.test(quote)) return true;
+
+  // A numeric day/month order can be ambiguous; accept it only when the day
+  // cannot be mistaken for the month in the opposite locale convention.
+  if (day > 12) {
+    const numericDayFirst = new RegExp(`\\b${String(day).padStart(2, '0')}[./-]${String(month).padStart(2, '0')}[./-]${yearPattern}\\b`);
+    if (numericDayFirst.test(quote)) return true;
+  }
+  return false;
+}
+
+/**
+ * Return only clearly cited holiday events. An event must have a high-confidence
+ * holiday signal and its exact full date must appear in the source quote.
+ */
+export function holidayProposals(extraction: CircularExtraction): HolidayProposal[] {
+  const byDate = new Map<string, HolidayProposal>();
+  for (const event of extraction.events) {
+    if (!event.date || event.confidence < 0.9 || !/^\d{4}-\d{2}-\d{2}$/.test(event.date)) continue;
+    if (!HOLIDAY_EVIDENCE.test(event.quote) || !quoteContainsFullDate(event.quote, event.date)) continue;
+    const parsed = new Date(`${event.date}T00:00:00Z`);
+    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== event.date) continue;
+    if (!byDate.has(event.date)) {
+      byDate.set(event.date, {
+        date: event.date,
+        title: event.title.trim().slice(0, 120) || 'College holiday',
+        quote: event.quote.trim(),
+        page: event.page,
+      });
+    }
+  }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 const BRANCH_SYNONYMS: Record<string, string> = {
   COMPUTERSCIENCEANDENGINEERING: 'CSE',
   COMPUTERSCIENCE: 'CSE',

@@ -1,11 +1,16 @@
 import type { Metadata, Viewport } from 'next';
-import { Toaster } from 'sonner';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import ThemeProvider from '@/components/theme/ThemeProvider';
+import AppToaster from '@/components/theme/AppToaster';
 import './globals.css';
 
 export const viewport: Viewport = {
-  themeColor: '#0A0A1A',
+  // The browser bar follows the device setting; the in-app switch cannot reach it.
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F7F7F8' },
+    { media: '(prefers-color-scheme: dark)', color: '#0B0B0E' },
+  ],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -69,8 +74,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-[#0A0A1A] text-white antialiased">
+    // next-themes sets the theme class on <html> before hydration, so React
+    // must not treat that attribute as a mismatch.
+    <html lang="en" suppressHydrationWarning>
+      <body className="min-h-screen bg-bg text-fg antialiased">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify({
@@ -82,18 +89,10 @@ export default function RootLayout({
             url: process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
           }) }}
         />
-        {children}
-        <Toaster
-          position="bottom-right"
-          toastOptions={{
-            style: {
-              background: 'rgba(255, 255, 255, 0.05)',
-              backdropFilter: 'blur(16px)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              color: '#FFFFFF',
-            },
-          }}
-        />
+        <ThemeProvider>
+          {children}
+          <AppToaster />
+        </ThemeProvider>
         {/* Page views and Core Web Vitals (plan P8-10). Both no-op outside
             Vercel, so local development is unaffected. */}
         <Analytics />

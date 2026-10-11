@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#0A0A1A',
-    theme_color: '#0A0A1A',
+    background_color: '#F7F7F8',
+    theme_color: '#F7F7F8',
     categories: ['productivity', 'education'],
     // "Share → ASCEND" from WhatsApp, the gallery or a PDF viewer (Android).
     share_target: {

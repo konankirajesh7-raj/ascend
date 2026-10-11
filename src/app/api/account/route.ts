@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/utils/rate-limit';
+import { decryptIntegrationSecret } from '@/lib/crypto/secretbox';
+import { revokeGoogleToken } from '@/lib/gmail/google';
+import { whatsappServerConfig } from '@/app/api/integrations/whatsapp/_shared';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 type QueryError = { code?: string; message?: string } | null;
@@ -41,6 +44,10 @@ const USER_TABLES = [
   { table: 'circular_items', column: 'user_id' },
   { table: 'reminder_log', column: 'user_id' },
   { table: 'notice_sources', column: 'user_id' },
+  { table: 'routine_exceptions', column: 'user_id' },
+  { table: 'attendance', column: 'user_id' },
+  { table: 'wa_contacts', column: 'user_id' },
+  { table: 'wa_messages', column: 'user_id' },
 ] as const;
 
 /**
@@ -50,6 +57,15 @@ const USER_TABLES = [
  * survive the account deletion with the user's IP address still attached.
  */
 const DELETE_ORDER = [
+  'email_messages',
+  'email_accounts',
+  'wa_webhook_events',
+  'wa_messages',
+  'wa_contacts',
+  'wa_numbers',
+  'kb_entries',
+  'attendance',
+  'routine_exceptions',
   'reminder_log',
   'circular_items',
   'notice_sources',
@@ -91,7 +107,7 @@ async function fetchGoalIds(admin: AdminClient, userId: string) {
 }
 
 /** Buckets whose objects live under a `<user id>/` folder (see migration 006). */
-const USER_BUCKETS = ['avatars', 'circulars', 'documents'] as const;
+const USER_BUCKETS = ['avatars', 'circulars', 'documents', 'whatsapp-media'] as const;
 
 /**
  * Recursively lists and removes everything under `<userId>/` in each bucket.
@@ -160,6 +176,45 @@ export async function GET() {
       data[table] = result.data;
     }
 
+    // Gmail exports deliberately select metadata columns one by one so the
+    // encrypted refresh token and its key id can never enter the download.
+    const gmailAccounts = await admin.from('email_accounts')
+      .select('id,user_id,email,history_id,filter,status,last_sync_at,last_sync_attempt_at,last_error,created_at,updated_at')
+      .eq('user_id', user.id);
+    if (gmailAccounts.error && !isMissingRelation(gmailAccounts.error)) {
+      return NextResponse.json({ error: 'Could not export email_accounts.' }, { status: 500 });
+    }
+    data.email_accounts = gmailAccounts.data ?? [];
+
+    const gmailMessages = await admin.from('email_messages')
+      .select('id,account_id,user_id,gmail_message_id,thread_id,sender_email,sender_name,subject,received_at,label_ids,is_unread,has_attachments,verdict,processing_started_at,notice_id,triaged_at,last_error,synced_at')
+      .eq('user_id', user.id)
+      .order('received_at', { ascending: false });
+    if (gmailMessages.error && !isMissingRelation(gmailMessages.error)) {
+      return NextResponse.json({ error: 'Could not export email_messages.' }, { status: 500 });
+    }
+    data.email_messages = gmailMessages.data ?? [];
+
+    // WhatsApp numbers and FAQs, again column by column: the encrypted
+    // business token and the unused embedding never enter the download. Raw
+    // webhook events are a server-side retry queue, not the student's data —
+    // the messages they carried are exported from wa_messages above.
+    const waNumbers = await admin.from('wa_numbers')
+      .select('id,user_id,waba_id,phone_number_id,display_phone_number,status,api_messages_sent_month,api_messages_month_start,default_mode,persona,share_free_busy,share_class_task_names,human_takeover_minutes,assistant_signature,created_at,updated_at')
+      .eq('user_id', user.id);
+    if (waNumbers.error && !isMissingRelation(waNumbers.error)) {
+      return NextResponse.json({ error: 'Could not export wa_numbers.' }, { status: 500 });
+    }
+    data.wa_numbers = waNumbers.data ?? [];
+
+    const faqs = await admin.from('kb_entries')
+      .select('id,user_id,question,answer,language,tags,created_at,updated_at')
+      .eq('user_id', user.id);
+    if (faqs.error && !isMissingRelation(faqs.error)) {
+      return NextResponse.json({ error: 'Could not export kb_entries.' }, { status: 500 });
+    }
+    data.kb_entries = faqs.data ?? [];
+
     // The links seen on a watched notice board belong to the board, not
     // directly to the user.
     const sources = (data.notice_sources as { id: string }[] | undefined) ?? [];
@@ -212,6 +267,57 @@ export async function DELETE(request: Request) {
 
     const admin = createAdminClient();
 
+    // Ask Google to revoke each refresh token before removing the encrypted
+    // copy. Local deletion still proceeds if Google is unavailable; in that
+    // case the response warns the caller to remove access in Google Account.
+    const { data: gmailAccounts, error: gmailLookupError } = await admin.from('email_accounts')
+      .select('encrypted_refresh_token')
+      .eq('user_id', user.id);
+    if (gmailLookupError && !isMissingRelation(gmailLookupError)) {
+      return NextResponse.json({ error: 'Account deletion failed. Please try again.' }, { status: 500 });
+    }
+    let googleRevocationsSucceeded = true;
+    await Promise.all((gmailAccounts ?? []).map(async (account) => {
+      try {
+        const token = decryptIntegrationSecret(account.encrypted_refresh_token as string);
+        if (!(await revokeGoogleToken(token))) googleRevocationsSucceeded = false;
+      } catch {
+        googleRevocationsSucceeded = false;
+      }
+    }));
+
+    // Stop Meta sending this user's WhatsApp messages to the app. Best effort,
+    // like the Google revocation: deletion goes ahead either way, and the
+    // response says so when Meta could not be reached.
+    let whatsappUnsubscribed = true;
+    const { data: waNumbers, error: waLookupError } = await admin.from('wa_numbers')
+      .select('waba_id,encrypted_business_token')
+      .eq('user_id', user.id);
+    if (waLookupError && !isMissingRelation(waLookupError)) {
+      return NextResponse.json({ error: 'Account deletion failed. Please try again.' }, { status: 500 });
+    }
+    const waConfig = whatsappServerConfig();
+    const seenWabas = new Set<string>();
+    for (const number of waNumbers ?? []) {
+      const wabaId = number.waba_id as string;
+      if (seenWabas.has(wabaId)) continue;
+      seenWabas.add(wabaId);
+      try {
+        if (!waConfig) throw new Error('WhatsApp is not configured.');
+        const token = decryptIntegrationSecret(number.encrypted_business_token as string);
+        const response = await fetch(new URL(`https://graph.facebook.com/${waConfig.graphApiVersion}/${encodeURIComponent(wabaId)}/subscribed_apps`), {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+          redirect: 'error',
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (!response.ok) whatsappUnsubscribed = false;
+      } catch {
+        whatsappUnsubscribed = false;
+      }
+    }
+
     // Files first: once the rows are gone nothing records which objects were
     // this user's, and uploaded circulars and documents are personal data.
     const storageError = await removeUserFiles(admin, user.id);
@@ -250,7 +356,11 @@ export async function DELETE(request: Request) {
     } catch {
       // The account is already gone; clearing the local cookie is best-effort.
     }
-    return NextResponse.json({ success: true });
+    return NextResponse.json({
+      success: true,
+      google_revocation_warning: !googleRevocationsSucceeded,
+      whatsapp_disconnect_warning: !whatsappUnsubscribed,
+    });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Account deletion failed' }, { status: 500 });
   }

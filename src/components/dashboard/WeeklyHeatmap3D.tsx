@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useThemeColors } from '@/lib/hooks/useThemeColors';
 
 export interface HeatmapDay {
   dateStr: string;
@@ -12,12 +13,16 @@ export interface HeatmapDay {
   pct: number;
 }
 
-/** Same thresholds as the CSS fallback bars so the two readings never disagree. */
-export function heatmapColor(pct: number, total: number) {
-  if (pct >= 80) return '#F59E0B';
-  if (pct >= 50) return '#10B981';
-  if (total > 0) return '#8B5CF6';
-  return '#2A3140';
+/**
+ * Same thresholds as the CSS fallback bars so the two readings never disagree:
+ * green for a strong day, indigo for half done, amber for started. `null` is a
+ * day with nothing scheduled — the caller draws it in the theme's quiet grey.
+ */
+export function heatmapColor(pct: number, total: number): string | null {
+  if (pct >= 80) return '#16A34A';
+  if (pct >= 50) return '#4F46E5';
+  if (total > 0) return '#D97706';
+  return null;
 }
 
 const COLUMN_WIDTH = 0.52;
@@ -29,15 +34,17 @@ function Column({
   index,
   count,
   onHover,
+  emptyColor,
 }: {
   day: HeatmapDay;
   index: number;
   count: number;
   onHover: (index: number | null) => void;
+  emptyColor: string;
 }) {
   const meshRef = useRef<THREE.Mesh>(null!);
   const [hovered, setHovered] = useState(false);
-  const color = useMemo(() => new THREE.Color(heatmapColor(day.pct, day.total)), [day.pct, day.total]);
+  const color = useMemo(() => new THREE.Color(heatmapColor(day.pct, day.total) ?? emptyColor), [day.pct, day.total, emptyColor]);
 
   // An empty day still needs a visible plinth, otherwise the week reads as a gap.
   const targetHeight = Math.max((day.pct / 100) * MAX_HEIGHT, 0.12);
@@ -85,12 +92,12 @@ function Column({
   );
 }
 
-function Scene({ days, onHover }: { days: HeatmapDay[]; onHover: (index: number | null) => void }) {
+function Scene({ days, onHover, emptyColor }: { days: HeatmapDay[]; onHover: (index: number | null) => void; emptyColor: string }) {
   return (
     <>
       <ambientLight intensity={0.5} />
       <directionalLight position={[3, 6, 5]} intensity={1.1} />
-      <pointLight position={[-4, 2, 3]} intensity={0.5} color="#6C63FF" />
+      <pointLight position={[-4, 2, 3]} intensity={0.5} color="#4F46E5" />
       {days.map((day, index) => (
         <Column
           key={day.dateStr}
@@ -98,6 +105,7 @@ function Scene({ days, onHover }: { days: HeatmapDay[]; onHover: (index: number 
           index={index}
           count={days.length}
           onHover={onHover}
+          emptyColor={emptyColor}
         />
       ))}
     </>
@@ -121,6 +129,8 @@ export default function WeeklyHeatmap3D({
 }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const hovered = hoveredIndex === null ? null : days[hoveredIndex];
+  // Read here, not inside the canvas: React context does not cross into it.
+  const { border } = useThemeColors();
 
   return (
     <div className="relative h-40 w-full">
@@ -130,12 +140,12 @@ export default function WeeklyHeatmap3D({
         gl={{ antialias: true, alpha: true }}
         style={{ background: 'transparent' }}
       >
-        <Scene days={days} onHover={setHoveredIndex} />
+        <Scene days={days} onHover={setHoveredIndex} emptyColor={border} />
       </Canvas>
 
       {hovered && (
         <div
-          className="pointer-events-none absolute top-1 z-20 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/20 bg-black/90 px-2 py-1 text-[10px] text-white shadow-lg"
+          className="pointer-events-none absolute top-1 z-20 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-surface px-2 py-1 text-[10px] text-fg shadow-pop"
           style={{ left: `${((hoveredIndex! + 0.5) / days.length) * 100}%` }}
         >
           <span className="font-semibold">{hovered.dayName}</span>{' '}
@@ -149,7 +159,7 @@ export default function WeeklyHeatmap3D({
         {days.map((day) => (
           <span
             key={day.dateStr}
-            className="flex-1 text-center text-[10px] font-medium text-white/60"
+            className="flex-1 text-center text-[10px] font-medium text-muted"
           >
             {day.dayName}
           </span>

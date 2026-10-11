@@ -139,19 +139,19 @@ export default function CircularTracker({ circular, items, onToggle, onOpenFiles
 
   return (
     <div className="space-y-5">
-      <section className="flex flex-wrap items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 md:p-5">
+      <section className="flex flex-wrap items-start gap-4 rounded-2xl border border-border bg-surface p-4 md:p-5">
         <ProgressRing done={done} total={trackable.length} size={64} />
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <PriorityBadge priority={circular.priority} />
-            {circular.status === 'superseded' && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60">Replaced by a revised notice</span>}
+            {circular.status === 'superseded' && <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] text-muted">Replaced by a revised notice</span>}
           </div>
-          <h2 className="text-xl font-bold text-white">{circular.title}</h2>
-          <p className="text-sm text-white/60">
+          <h2 className="text-xl font-bold text-fg">{circular.title}</h2>
+          <p className="text-sm text-muted">
             {done} of {trackable.length} done
             {next?.due_date && (
               <>
-                {' · '}next: <b className="text-white/85">{next.title}</b> — {dueLabel(next.due_date, today)}
+                {' · '}next: <b className="text-fg-soft">{next.title}</b> — {dueLabel(next.due_date, today)}
               </>
             )}
           </p>
@@ -159,29 +159,29 @@ export default function CircularTracker({ circular, items, onToggle, onOpenFiles
       </section>
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => void share()} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 px-3 text-sm text-white/85 hover:bg-white/10">
+        <button type="button" onClick={() => void share()} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-3 text-sm text-fg-soft hover:bg-surface-3">
           <Share2 size={15} /> Share with class
         </button>
-        <button type="button" onClick={exportCalendar} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 px-3 text-sm text-white/85 hover:bg-white/10">
+        <button type="button" onClick={exportCalendar} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-3 text-sm text-fg-soft hover:bg-surface-3">
           <CalendarPlus size={15} /> Add to Google/Apple Calendar
         </button>
         {circular.file_paths.length > 0 && (
-          <button type="button" onClick={() => void openOriginal()} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 px-3 text-sm text-white/85 hover:bg-white/10">
+          <button type="button" onClick={() => void openOriginal()} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-3 text-sm text-fg-soft hover:bg-surface-3">
             <ExternalLink size={15} /> Original notice
           </button>
         )}
         {circular.goal_id && (
-          <Link href={`/goals/${circular.goal_id}`} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 px-3 text-sm text-white/85 hover:bg-white/10">
+          <Link href={`/goals/${circular.goal_id}`} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-3 text-sm text-fg-soft hover:bg-surface-3">
             <Target size={15} /> Tasks in your plan
           </Link>
         )}
       </div>
 
       {(circular.summary_en || circular.summary_te) && (
-        <section className="rounded-2xl bg-white/[0.03] p-4 text-sm leading-relaxed text-white/75">
+        <section className="rounded-2xl bg-surface-2 p-4 text-sm leading-relaxed text-fg-soft">
           <p lang={telugu ? 'te' : 'en'}>{telugu && circular.summary_te ? circular.summary_te : circular.summary_en}</p>
           {circular.summary_te && (
-            <button type="button" onClick={() => setTelugu((value) => !value)} className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#64FFDA]">
+            <button type="button" onClick={() => setTelugu((value) => !value)} className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-primary-ink">
               <Languages size={14} /> {telugu ? 'Read in English' : 'తెలుగులో చదవండి'}
             </button>
           )}
@@ -193,13 +193,13 @@ export default function CircularTracker({ circular, items, onToggle, onOpenFiles
         if (!list.length) return null;
         return (
           <section key={group.label} className="space-y-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-white/60">{group.label}</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">{group.label}</h3>
             <ul className="space-y-1.5">
               {list.map((item) => {
                 const label = !item.done ? dueLabel(item.due_date, today) : null;
                 const late = label?.includes('late');
                 return (
-                  <li key={item.id} className={`flex items-start gap-3 rounded-xl border px-3 py-2.5 ${item.done ? 'border-emerald-400/20 bg-emerald-500/5' : 'border-white/10 bg-white/[0.04]'}`}>
+                  <li key={item.id} className={`flex items-start gap-3 rounded-xl border px-3 py-2.5 ${item.done ? 'border-success/20 bg-success/5' : 'border-border bg-surface'}`}>
                     {/* A 44px tap target around a 24px box. */}
                     <button
                       type="button"
@@ -209,19 +209,19 @@ export default function CircularTracker({ circular, items, onToggle, onOpenFiles
                       aria-label={item.done ? `Mark ${item.title} as not done` : `Mark ${item.title} as done`}
                       className="-m-2.5 flex h-11 w-11 flex-shrink-0 items-center justify-center"
                     >
-                      <span className={`flex h-6 w-6 items-center justify-center rounded-md border ${item.done ? 'border-emerald-400 bg-emerald-400 text-[#0A192F]' : 'border-white/30 hover:border-[#64FFDA]'}`}>
+                      <span className={`flex h-6 w-6 items-center justify-center rounded-md border ${item.done ? 'border-success bg-success text-white' : 'border-border-strong hover:border-primary'}`}>
                         {busyId === item.id ? <Loader2 size={13} className="animate-spin" /> : item.done ? <Check size={14} /> : null}
                       </span>
                     </button>
                     <div className="min-w-0 flex-1">
-                      <p className={`text-sm ${item.done ? 'text-white/50 line-through' : 'text-white'}`}>{item.title}</p>
-                      <p className="text-xs text-white/45">
+                      <p className={`text-sm ${item.done ? 'text-muted line-through' : 'text-fg'}`}>{item.title}</p>
+                      <p className="text-xs text-muted">
                         {item.due_date && `${formatDay(item.due_date)}${item.due_time ? `, ${item.due_time.slice(0, 5)}` : ''}`}
-                        {label && <span className={late ? ' font-semibold text-red-300' : ' text-amber-200'}> · {label}</span>}
+                        {label && <span className={late ? ' font-semibold text-danger-ink' : ' text-warning-ink'}> · {label}</span>}
                         {item.details && ` · ${item.details}`}
                       </p>
                       {item.source_quote && (
-                        <p className="mt-0.5 flex items-start gap-1 text-[11px] italic text-white/35">
+                        <p className="mt-0.5 flex items-start gap-1 text-[11px] italic text-subtle">
                           <Quote size={10} className="mt-0.5 flex-shrink-0" />
                           {item.source_page ? `p. ${item.source_page}: ` : ''}“{item.source_quote}”
                         </p>
@@ -237,13 +237,13 @@ export default function CircularTracker({ circular, items, onToggle, onOpenFiles
 
       {notes.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-white/60">Key dates and notes</h3>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Key dates and notes</h3>
           <ul className="space-y-1.5">
             {notes.map((item) => (
-              <li key={item.id} className={`rounded-xl px-3 py-2 text-sm ${isPenalty(item) ? 'bg-red-500/10 text-red-100' : 'bg-white/[0.03] text-white/80'}`}>
+              <li key={item.id} className={`rounded-xl px-3 py-2 text-sm ${isPenalty(item) ? 'bg-danger/10 text-danger-ink' : 'bg-surface-2 text-fg-soft'}`}>
                 {item.title}
                 {item.due_date && (
-                  <span className="text-white/50">
+                  <span className="text-muted">
                     {' '}— {formatDay(item.due_date)}
                     {item.due_time ? `, ${item.due_time.slice(0, 5)}` : ''}
                   </span>
@@ -255,9 +255,9 @@ export default function CircularTracker({ circular, items, onToggle, onOpenFiles
         </section>
       )}
 
-      <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
-          <MessageCircleQuestion size={16} className="text-[#64FFDA]" /> Ask this notice
+      <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-fg">
+          <MessageCircleQuestion size={16} className="text-primary-ink" /> Ask this notice
         </h3>
         <form onSubmit={ask} className="flex gap-2">
           <input
@@ -265,16 +265,16 @@ export default function CircularTracker({ circular, items, onToggle, onOpenFiles
             onChange={(event) => setQuestion(event.target.value)}
             maxLength={500}
             placeholder="e.g. Do I need attested copies? Where do I submit?"
-            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/30 focus:border-[#64FFDA]/50"
+            className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-fg outline-none placeholder:text-subtle focus:border-primary/50"
           />
-          <button type="submit" disabled={asking || question.trim().length < 3} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#64FFDA] px-4 text-sm font-semibold text-[#0A192F] disabled:opacity-50" aria-label="Ask">
+          <button type="submit" disabled={asking || question.trim().length < 3} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white disabled:opacity-50" aria-label="Ask">
             {asking ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
           </button>
         </form>
         {answers.map((entry) => (
-          <div key={entry.question} className="space-y-1 rounded-xl bg-black/20 p-3">
-            <p className="text-xs font-semibold text-white/60">{entry.question}</p>
-            <div className="text-sm text-white/85">
+          <div key={entry.question} className="space-y-1 rounded-xl bg-surface-2 p-3">
+            <p className="text-xs font-semibold text-muted">{entry.question}</p>
+            <div className="text-sm text-fg-soft">
               <Markdown content={entry.answer} />
             </div>
           </div>

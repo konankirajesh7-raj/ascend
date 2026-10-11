@@ -14,6 +14,15 @@ const CANDIDATE_SUFFIXES = ['', '.ts', '.tsx', '.mjs', '.js', '/index.ts', '/ind
  * spec while the tests stayed green.
  */
 export function resolve(specifier, context, nextResolve) {
+  // Next.js treats this package as a framework boundary marker. Unit tests run
+  // outside Next's resolver, so replace the marker only in the test loader.
+  if (specifier === 'server-only') {
+    return {
+      url: pathToFileURL(path.join(projectRoot, 'test-support/server-only.mjs')).href,
+      shortCircuit: true,
+    };
+  }
+
   if (specifier.startsWith('@/')) {
     const base = path.join(srcRoot, specifier.slice(2));
     for (const suffix of CANDIDATE_SUFFIXES) {

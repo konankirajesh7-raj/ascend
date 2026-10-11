@@ -23,7 +23,7 @@ export default function ProgressBar({
   max = 100,
   className,
   barClassName,
-  color = '#6C63FF',
+  color = 'var(--primary)',
   showLabel = false,
   size = 'md',
 }: ProgressBarProps) {
@@ -33,12 +33,12 @@ export default function ProgressBar({
     <div className={cn('w-full', className)}>
       {showLabel && (
         <div className="flex justify-between mb-1">
-          <span className="text-xs text-white/60">{Math.round(percentage)}%</span>
+          <span className="text-xs text-muted">{Math.round(percentage)}%</span>
         </div>
       )}
       <div
         className={cn(
-          'w-full rounded-full bg-white/10 overflow-hidden',
+          'w-full rounded-full bg-surface-3 overflow-hidden',
           sizeClasses[size]
         )}
       >
@@ -49,8 +49,7 @@ export default function ProgressBar({
           )}
           style={{
             width: `${percentage}%`,
-            background: `linear-gradient(90deg, ${color}, ${color}dd)`,
-            boxShadow: `0 0 8px ${color}66`,
+            background: color,
           }}
         />
       </div>

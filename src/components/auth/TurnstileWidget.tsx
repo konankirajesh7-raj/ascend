@@ -138,8 +138,8 @@ export default function TurnstileWidget({
   if (loadError) {
     return (
       <div className={className}>
-        <div className="p-3 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/20">
-          <p className="text-xs text-[#F59E0B]">
+        <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
+          <p className="text-xs text-warning-ink">
             The verification check could not load — an extension or network filter is likely
             blocking it. Allow challenges.cloudflare.com and reload the page.
           </p>

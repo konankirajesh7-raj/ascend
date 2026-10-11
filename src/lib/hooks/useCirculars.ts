@@ -14,7 +14,7 @@ import { isTrackable } from '@/lib/circulars/logic';
  */
 
 const LIST_COLUMNS =
-  'id, user_id, title, source, status, file_paths, issued_on, reference_no, department, summary_en, priority, applies_to_me, supersedes_id, goal_id, error, created_at, updated_at';
+  'id, user_id, title, source, status, file_paths, issued_on, reference_no, department, summary_en, priority, applies_to_me, supersedes_id, goal_id, import_batch_id, auto_added, auto_reason, auto_checked_at, origin, error, created_at, updated_at';
 
 function useUserId() {
   const supabase = useMemo(() => createClient(), []);
@@ -143,10 +143,32 @@ export function useCircular(circularId: string) {
       const { data, error } = await supabase.rpc('commit_circular', { p_circular_id: circularId, p_items: payload });
       if (error) throw new Error('Could not add these to your plan. Try again.');
       await load();
-      return data as { goal_id: string; tasks: number; items: number };
+      return data as { goal_id: string; tasks: number; items: number; batch_id: string | null };
     },
     [circularId, load, supabase],
   );
+
+  /**
+   * Takes what one commit added back out of the plan (the tasks, the
+   * checklist and the goal) and returns the notice to review. Refused once a
+   * task from it has been completed or skipped.
+   */
+  const undo = useCallback(async () => {
+    const batch = circular?.import_batch_id;
+    if (!batch) throw new Error('There is nothing to undo for this notice.');
+    const { data, error } = await supabase.rpc('undo_import', { p_batch: batch });
+    if (error) throw new Error('Could not undo that. Try again.');
+    const result = data as { undone: boolean; reason?: 'started' | 'not_found'; tasks?: number };
+    if (!result.undone) {
+      throw new Error(
+        result.reason === 'started'
+          ? 'You have already started on these tasks, so they stay. Remove the ones you do not want from the goal.'
+          : 'This was already taken out of your plan.',
+      );
+    }
+    await load();
+    return { tasks: result.tasks ?? 0 };
+  }, [circular?.import_batch_id, load, supabase]);
 
   const setDone = useCallback(
     async (item: CircularItem, done: boolean) => {
@@ -171,5 +193,5 @@ export function useCircular(circularId: string) {
       .filter((url): url is string => Boolean(url));
   }, [circular, supabase]);
 
-  return { circular, items, isLoading, missing, stale, reload: load, readAgain, dismiss, commit, setDone, fileLinks };
+  return { circular, items, isLoading, missing, stale, reload: load, readAgain, dismiss, commit, undo, setDone, fileLinks };
 }

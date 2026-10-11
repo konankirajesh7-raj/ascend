@@ -38,8 +38,8 @@ function BokehSpheres({ colorShift = 'violet' }: { colorShift?: 'violet' | 'cyan
     }
   });
 
-  const baseColor = colorShift === 'violet' ? '#6C63FF' : '#00D4FF';
-  const altColor = colorShift === 'violet' ? '#A855F7' : '#64FFDA';
+  const baseColor = colorShift === 'violet' ? '#4F46E5' : '#0284C7';
+  const altColor = colorShift === 'violet' ? '#7C3AED' : '#4F46E5';
 
   return (
     <group ref={groupRef}>
@@ -62,8 +62,8 @@ export default function AuthBackground({ colorShift }: AuthBackgroundProps) {
   const { mounted, isMobile, reducedMotion } = useVisualPreferences();
 
   return (
-    <div className="absolute inset-0 w-full h-full -z-10 bg-[#0A0A1A]">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(108,99,255,0.2),transparent_45%),radial-gradient(circle_at_80%_80%,rgba(0,212,255,0.12),transparent_40%)]" />
+    <div className="absolute inset-0 w-full h-full -z-10 bg-bg">
+      <div className="absolute inset-0 ambient-wash" />
       {mounted && !reducedMotion && (
         <Canvas camera={{ position: [0, 0, 10], fov: 50 }} dpr={isMobile ? [1, 1] : [1, 1.5]}>
           <BokehSpheres colorShift={colorShift} />

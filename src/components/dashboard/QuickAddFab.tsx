@@ -28,7 +28,7 @@ export function QuickAddFab() {
       type="button"
       aria-label="Add tasks by typing, voice or photo"
       onClick={() => showCapture('type')}
-      className="fixed bottom-24 right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#6C63FF] text-white shadow-lg shadow-[#6C63FF]/40 transition-all hover:scale-105 hover:bg-[#5B54E6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6C63FF] md:bottom-8"
+      className="fixed bottom-24 right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg shadow-primary/40 transition-all hover:scale-105 hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:bottom-8"
     >
       <Plus size={24} />
     </button>

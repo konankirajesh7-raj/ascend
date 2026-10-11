@@ -179,12 +179,11 @@ function ResetPasswordContent() {
     <GlassCard
       className="w-full max-w-md p-8"
       glow
-      glowColor="rgba(108, 99, 255, 0.2)"
       hoverLift={false}
     >
       <Link
         href="/login"
-        className="inline-flex items-center gap-1 text-sm text-[#94A3B8] hover:text-white transition-colors mb-6"
+        className="inline-flex items-center gap-1 text-sm text-muted hover:text-fg transition-colors mb-6"
       >
         <ArrowLeft size={16} />
         Back to login
@@ -192,8 +191,8 @@ function ResetPasswordContent() {
 
       {recovery === 'exchanging' ? (
         <div className="text-center py-8">
-          <div className="mx-auto mb-4 h-8 w-8 rounded-full border-2 border-[#6C63FF]/30 border-t-[#6C63FF] animate-spin" />
-          <p className="text-sm text-[#94A3B8]">Checking your reset link…</p>
+          <div className="mx-auto mb-4 h-8 w-8 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
+          <p className="text-sm text-muted">Checking your reset link…</p>
         </div>
       ) : recovery === 'ready' ? (
         <>
@@ -201,41 +200,41 @@ function ResetPasswordContent() {
             <h1 className="text-2xl font-bold mb-2">
               Set New <GradientText>Password</GradientText>
             </h1>
-            <p className="text-[#94A3B8] text-sm">Enter your new password below</p>
+            <p className="text-muted text-sm">Enter your new password below</p>
           </div>
 
           <form onSubmit={handleUpdatePassword} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-white/70 mb-1.5">New Password</label>
+              <label className="block text-sm font-medium text-fg-soft mb-1.5">New Password</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={18} />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" size={18} />
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="New password"
                   autoComplete="new-password"
-                  className={`w-full pl-10 pr-4 py-3 rounded-xl bg-white/5 border ${errors.password ? 'border-[#F43F5E]' : 'border-white/10'} text-white placeholder-white/30 focus:outline-none focus:border-[#6C63FF] focus:ring-1 focus:ring-[#6C63FF]/50 transition-colors`}
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl bg-surface border ${errors.password ? 'border-danger' : 'border-border'} text-fg placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-colors`}
                 />
               </div>
-              {errors.password && <p className="mt-1 text-xs text-[#F43F5E]">{errors.password}</p>}
+              {errors.password && <p className="mt-1 text-xs text-danger-ink">{errors.password}</p>}
               <PasswordStrength password={password} className="mt-2" />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-white/70 mb-1.5">Confirm Password</label>
+              <label className="block text-sm font-medium text-fg-soft mb-1.5">Confirm Password</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={18} />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" size={18} />
                 <input
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Confirm new password"
                   autoComplete="new-password"
-                  className={`w-full pl-10 pr-4 py-3 rounded-xl bg-white/5 border ${errors.confirmPassword ? 'border-[#F43F5E]' : 'border-white/10'} text-white placeholder-white/30 focus:outline-none focus:border-[#6C63FF] focus:ring-1 focus:ring-[#6C63FF]/50 transition-colors`}
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl bg-surface border ${errors.confirmPassword ? 'border-danger' : 'border-border'} text-fg placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-colors`}
                 />
               </div>
-              {errors.confirmPassword && <p className="mt-1 text-xs text-[#F43F5E]">{errors.confirmPassword}</p>}
+              {errors.confirmPassword && <p className="mt-1 text-xs text-danger-ink">{errors.confirmPassword}</p>}
             </div>
 
             <GlowButton type="submit" loading={loading} className="w-full" size="lg">
@@ -247,11 +246,11 @@ function ResetPasswordContent() {
         <div className="text-center">
           <div className="text-5xl mb-4">📧</div>
           <h2 className="text-2xl font-bold mb-2">Check Your Email</h2>
-          <p className="text-[#94A3B8] mb-4">
-            If <span className="text-white font-medium">{email}</span> has an account, a reset
+          <p className="text-muted mb-4">
+            If <span className="text-fg font-medium">{email}</span> has an account, a reset
             link is on its way. The link is good for one use.
           </p>
-          <button onClick={() => setEmailSent(false)} className="text-sm text-[#6C63FF] hover:underline">
+          <button onClick={() => setEmailSent(false)} className="text-sm text-primary-ink hover:underline">
             Try a different email
           </button>
         </div>
@@ -261,26 +260,26 @@ function ResetPasswordContent() {
             <h1 className="text-2xl font-bold mb-2">
               Reset <GradientText>Password</GradientText>
             </h1>
-            <p className="text-[#94A3B8] text-sm">
+            <p className="text-muted text-sm">
               Enter your email and we&apos;ll send you a reset link
             </p>
           </div>
 
           <form onSubmit={handleRequestReset} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-white/70 mb-1.5">Email</label>
+              <label className="block text-sm font-medium text-fg-soft mb-1.5">Email</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={18} />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" size={18} />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   autoComplete="email"
-                  className={`w-full pl-10 pr-4 py-3 rounded-xl bg-white/5 border ${errors.email ? 'border-[#F43F5E]' : 'border-white/10'} text-white placeholder-white/30 focus:outline-none focus:border-[#6C63FF] focus:ring-1 focus:ring-[#6C63FF]/50 transition-colors`}
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl bg-surface border ${errors.email ? 'border-danger' : 'border-border'} text-fg placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-colors`}
                 />
               </div>
-              {errors.email && <p className="mt-1 text-xs text-[#F43F5E]">{errors.email}</p>}
+              {errors.email && <p className="mt-1 text-xs text-danger-ink">{errors.email}</p>}
             </div>
 
             <GlowButton type="submit" loading={loading} className="w-full" size="lg">
@@ -296,17 +295,17 @@ function ResetPasswordContent() {
 export default function ResetPasswordPage() {
   return (
     <div className="relative flex items-center justify-center min-h-screen px-4">
-      <div className="absolute inset-0 bg-gradient-to-br from-[#0A0A1A] via-[#1a1035] to-[#0A0A1A]" />
-      <div className="absolute top-1/3 left-1/3 w-80 h-80 bg-[#6C63FF]/10 rounded-full blur-[120px] animate-pulse-glow" />
+      <div className="absolute inset-0 bg-gradient-to-br from-bg via-bg to-bg" />
+      <div className="absolute top-1/3 left-1/3 w-80 h-80 bg-primary/10 rounded-full blur-[120px] animate-pulse-glow" />
 
       <div className="relative z-10">
         <Suspense fallback={
           <GlassCard className="w-full max-w-md p-8" hoverLift={false}>
             <div className="animate-pulse space-y-4">
-              <div className="h-8 bg-white/10 rounded w-3/4 mx-auto" />
-              <div className="h-4 bg-white/5 rounded w-1/2 mx-auto" />
-              <div className="h-12 bg-white/5 rounded" />
-              <div className="h-12 bg-white/10 rounded" />
+              <div className="h-8 bg-surface-3 rounded w-3/4 mx-auto" />
+              <div className="h-4 bg-surface-2 rounded w-1/2 mx-auto" />
+              <div className="h-12 bg-surface-2 rounded" />
+              <div className="h-12 bg-surface-3 rounded" />
             </div>
           </GlassCard>
         }>

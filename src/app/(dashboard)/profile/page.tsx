@@ -14,7 +14,7 @@ import { useAcademicProfile, useDocuments, useRoutine } from '@/lib/hooks/useStu
 
 const TABS = [
   { value: 'academic', label: 'Academic', Icon: GraduationCap },
-  { value: 'routine', label: 'Routine', Icon: CalendarRange },
+  { value: 'routine', label: 'Timetable', Icon: CalendarRange },
   { value: 'documents', label: 'Documents', Icon: FolderLock },
 ] as const;
 
@@ -38,17 +38,17 @@ function ProfileSections() {
   };
 
   return (
-    <PageTransition className="min-h-screen bg-[#0A192F] p-4 md:p-8">
+    <PageTransition className="min-h-screen bg-bg p-4 md:p-8">
       <div className="mx-auto max-w-5xl space-y-6">
         <header className="space-y-4">
           <div>
-            <h1 className="text-3xl font-extrabold text-white">My profile</h1>
-            <p className="mt-1 text-sm text-white/60">
+            <h1 className="text-3xl font-extrabold text-fg">My profile</h1>
+            <p className="mt-1 text-sm text-muted">
               What ASCEND knows about your studies, your week and your papers — so college notices turn into the
               right tasks at the right time.
             </p>
           </div>
-          <div role="tablist" aria-label="Profile sections" className="flex w-full gap-1 rounded-2xl border border-white/10 bg-white/5 p-1 sm:w-fit">
+          <div role="tablist" aria-label="Profile sections" className="flex w-full gap-1 rounded-2xl border border-border bg-surface p-1 sm:w-fit">
             {TABS.map(({ value, label, Icon }) => (
               <button
                 key={value}
@@ -57,7 +57,7 @@ function ProfileSections() {
                 aria-selected={tab === value}
                 onClick={() => choose(value)}
                 className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition sm:flex-none ${
-                  tab === value ? 'bg-[#64FFDA]/15 text-[#64FFDA]' : 'text-white/60 hover:text-white'
+                  tab === value ? 'bg-primary/15 text-primary-ink' : 'text-muted hover:text-fg'
                 }`}
               >
                 <Icon size={15} />
@@ -105,7 +105,7 @@ function ProfileSections() {
 /** useSearchParams needs a Suspense boundary so the page can still be prerendered. */
 export default function ProfilePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0A192F]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-bg" />}>
       <ProfileSections />
     </Suspense>
   );

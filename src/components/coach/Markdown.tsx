@@ -20,13 +20,13 @@ function renderTokens(tokens: InlineToken[], keyPrefix: string): ReactNode[] {
         return <Fragment key={key}>{token.text}</Fragment>;
       case 'code':
         return (
-          <code key={key} className="rounded bg-black/40 px-1 py-0.5 font-mono text-[0.85em] text-[#64FFDA]">
+          <code key={key} className="rounded bg-surface-2 px-1 py-0.5 font-mono text-[0.85em] text-primary-ink">
             {token.text}
           </code>
         );
       case 'strong':
         return (
-          <strong key={key} className="font-semibold text-white">
+          <strong key={key} className="font-semibold text-fg">
             {renderTokens(token.children, key)}
           </strong>
         );
@@ -49,7 +49,7 @@ function renderTokens(tokens: InlineToken[], keyPrefix: string): ReactNode[] {
             href={token.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#64FFDA] underline underline-offset-2 hover:text-white"
+            className="text-primary-ink underline underline-offset-2 hover:text-fg"
           >
             {token.label}
           </a>
@@ -71,9 +71,9 @@ const QUOTE = /^>\s?(.*)$/;
 const RULE = /^(-{3,}|\*{3,}|_{3,})\s*$/;
 
 const HEADING_CLASS = [
-  'mt-3 mb-1 text-base font-bold text-white',
-  'mt-3 mb-1 text-sm font-bold text-white',
-  'mt-2 mb-1 text-sm font-semibold text-white',
+  'mt-3 mb-1 text-base font-bold text-fg',
+  'mt-3 mb-1 text-sm font-bold text-fg',
+  'mt-2 mb-1 text-sm font-semibold text-fg',
 ];
 
 export function Markdown({ content, className }: { content: string; className?: string }) {
@@ -107,7 +107,7 @@ export function Markdown({ content, className }: { content: string; className?: 
       blocks.push(
         <pre
           key={`c${key++}`}
-          className="mt-2 overflow-x-auto rounded-lg bg-black/40 p-3 font-mono text-xs text-[#64FFDA]"
+          className="mt-2 overflow-x-auto rounded-lg bg-surface-2 p-3 font-mono text-xs text-primary-ink"
         >
           <code>{code.join('\n')}</code>
         </pre>,
@@ -122,7 +122,7 @@ export function Markdown({ content, className }: { content: string; className?: 
 
     if (RULE.test(line)) {
       flushParagraph();
-      blocks.push(<hr key={`r${key++}`} className="my-3 border-white/10" />);
+      blocks.push(<hr key={`r${key++}`} className="my-3 border-border" />);
       continue;
     }
 
@@ -150,7 +150,7 @@ export function Markdown({ content, className }: { content: string; className?: 
       blocks.push(
         <blockquote
           key={`q${key++}`}
-          className="mt-2 border-l-2 border-[#64FFDA]/40 pl-3 italic text-white/70"
+          className="mt-2 border-l-2 border-primary/40 pl-3 italic text-fg-soft"
         >
           {renderInline(quoted.join('\n'), `q${key}`)}
         </blockquote>,
@@ -176,11 +176,11 @@ export function Markdown({ content, className }: { content: string; className?: 
       ));
       blocks.push(
         ordered ? (
-          <ol key={listKey} className="mt-2 list-decimal space-y-1 pl-5 marker:text-[#64FFDA]/70">
+          <ol key={listKey} className="mt-2 list-decimal space-y-1 pl-5 marker:text-primary-ink">
             {rendered}
           </ol>
         ) : (
-          <ul key={listKey} className="mt-2 list-disc space-y-1 pl-5 marker:text-[#64FFDA]/70">
+          <ul key={listKey} className="mt-2 list-disc space-y-1 pl-5 marker:text-primary-ink">
             {rendered}
           </ul>
         ),

@@ -21,9 +21,9 @@ function ParticleField({ count = 500 }: { count?: number }) {
     const col = new Float32Array(count * 3);
 
     const colorPalette = [
-      new THREE.Color('#6C63FF'),
-      new THREE.Color('#00D4FF'),
-      new THREE.Color('#A855F7'),
+      new THREE.Color('#4F46E5'),
+      new THREE.Color('#0284C7'),
+      new THREE.Color('#7C3AED'),
     ];
 
     for (let i = 0; i < count; i++) {
@@ -99,7 +99,7 @@ function FloatingShapes() {
       <Float speed={1.5} rotationIntensity={0.5} floatIntensity={1}>
         <Icosahedron args={[1.2, 1]} position={[-4, 2, -3]}>
           <meshBasicMaterial
-            color="#6C63FF"
+            color="#4F46E5"
             transparent
             opacity={0.15}
             wireframe
@@ -110,7 +110,7 @@ function FloatingShapes() {
       <Float speed={1} rotationIntensity={0.4} floatIntensity={0.8}>
         <Torus args={[1.5, 0.3, 16, 50]} position={[5, -1, -4]}>
           <meshBasicMaterial
-            color="#00D4FF"
+            color="#0284C7"
             transparent
             opacity={0.12}
             wireframe
@@ -121,7 +121,7 @@ function FloatingShapes() {
       <Float speed={2} rotationIntensity={0.6} floatIntensity={1.2}>
         <Octahedron args={[0.8]} position={[2, 3, -2]}>
           <meshBasicMaterial
-            color="#A855F7"
+            color="#7C3AED"
             transparent
             opacity={0.18}
             wireframe
@@ -132,7 +132,7 @@ function FloatingShapes() {
       <Float speed={1.2} rotationIntensity={0.3} floatIntensity={0.6}>
         <Icosahedron args={[0.6, 0]} position={[-3, -3, -5]}>
           <meshBasicMaterial
-            color="#FF6B6B"
+            color="#EA580C"
             transparent
             opacity={0.1}
             wireframe
@@ -187,7 +187,7 @@ export default function HeroScene({ className, particleCount = 500 }: HeroSceneP
   return (
     <div className={`absolute inset-0 pointer-events-none ${className || ''}`} aria-hidden="true">
       {(!mounted || reducedMotion) && (
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(108,99,255,0.24),transparent_42%),radial-gradient(circle_at_80%_20%,rgba(0,212,255,0.12),transparent_35%)]" />
+        <div className="absolute inset-0 ambient-wash" />
       )}
       {mounted && !reducedMotion && (
       <Canvas

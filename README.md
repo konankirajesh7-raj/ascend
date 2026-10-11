@@ -25,6 +25,11 @@ Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 4 · Supabase
 | **Add anything** | Ctrl+K capture bar: type ("submit lab record by Friday 5pm"), speak (English or Telugu), or photograph a to-do list — each task placed in free time. |
 | **Coach** | Streams answers grounded in the student's own tasks, routine and notices; proposes tasks as confirm cards (nothing is written until tapped); reads attached photos. |
 | **Search** | "/" searches notices (including the words inside them), tasks, goals, documents and chats; `/search` adds free study resources (grounded Google search + GitHub) and "Check online" verifies a notice against official sites. |
+| **Today** | One timeline for the day: classes from the timetable, timed tasks, free time and deadlines, with an attendance tick on each class and "can miss N more and stay above 75%". |
+| **Plans itself** | A notice that arrives on its own (a watched board, Gmail, WhatsApp) is added to the plan when its dates are clear and the source is trusted — with Undo — and waits for review otherwise. Settings → Automation. |
+| **Gmail** *(optional)* | Connect one or more mailboxes, read-only. College mail with a deadline becomes a notice. See [docs/GMAIL.md](docs/GMAIL.md). |
+| **WhatsApp** *(optional)* | Meta's official Cloud API on your own number: your 1:1 chats in Messages, AI replies to the contacts you choose (availability, your FAQs, taking a message), drafts for anything sensitive. See [docs/WHATSAPP.md](docs/WHATSAPP.md). |
+| **Light and dark** | Light by default, with a dark option. See [docs/THEME.md](docs/THEME.md). |
 
 ## Quick start
 
@@ -160,7 +165,9 @@ search helpers, the day plan and the fee/radar views.
 
 - [docs/CIRCULARS.md](docs/CIRCULARS.md) — how a notice becomes tasks, and the notice-board watcher
 - [docs/AI.md](docs/AI.md) — providers, failover, budgets, and what each feature asks of the AI
-- [docs/WHATSAPP.md](docs/WHATSAPP.md) — the planned WhatsApp auto-capture bridge (not built yet)
+- [docs/GMAIL.md](docs/GMAIL.md) — the read-only Gmail connection: setup, what is read, what is stored
+- [docs/WHATSAPP.md](docs/WHATSAPP.md) — WhatsApp through Meta's Cloud API: setup, safety limits, what is stored
+- [docs/THEME.md](docs/THEME.md) — colour tokens, light and dark, layering rules
 - [docs/AUTH-SETUP.md](docs/AUTH-SETUP.md) — Google OAuth, email, Turnstile
 - [docs/RATE-LIMITING.md](docs/RATE-LIMITING.md) — limits and the multi-instance caveat
 - [docs/PRODUCTION-READINESS.md](docs/PRODUCTION-READINESS.md) — deployment checklist

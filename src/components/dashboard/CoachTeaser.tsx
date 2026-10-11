@@ -78,17 +78,17 @@ export function CoachTeaser({ completed, total }: CoachTeaserProps) {
   return (
     <Link
       href="/coach"
-      className="group flex items-center gap-3 rounded-2xl border border-[#64FFDA]/30 bg-[#64FFDA]/10 px-4 py-2.5 backdrop-blur-md transition-all hover:border-[#64FFDA]/50 hover:bg-[#64FFDA]/20"
+      className="group flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-2.5 transition-all hover:border-primary/50 hover:bg-primary/20"
     >
-      <div className="rounded-xl bg-[#64FFDA]/20 p-2 text-[#64FFDA]">
+      <div className="rounded-xl bg-primary/20 p-2 text-primary-ink">
         <Sparkles size={18} />
       </div>
       <div className="min-w-0">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#64FFDA]">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-primary-ink">
           <span>Coach Insight</span>
           <ArrowRight size={12} className="transition-transform group-hover:translate-x-1" />
         </div>
-        <p className="line-clamp-1 text-xs text-white/80">{insight ?? fallback}</p>
+        <p className="line-clamp-1 text-xs text-fg-soft">{insight ?? fallback}</p>
       </div>
     </Link>
   );

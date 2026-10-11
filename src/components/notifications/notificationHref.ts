@@ -10,11 +10,11 @@ export const NOTIFICATION_GROUPS: Array<{
   {
     key: 'reminders',
     label: 'Reminders',
-    types: ['task_reminder', 'gentle_nudge', 'streak_warning', 'deadline_reminder', 'daily_plan', 'new_notice'],
+    types: ['task_reminder', 'gentle_nudge', 'streak_warning', 'deadline_reminder', 'daily_plan', 'new_notice', 'auto_added'],
   },
   { key: 'achievements', label: 'Achievements', types: ['achievement'] },
   { key: 'coach', label: 'Coach', types: ['coach_check_in'] },
-  { key: 'system', label: 'System', types: ['summary_ready'] },
+  { key: 'system', label: 'System', types: ['summary_ready', 'integration_issue'] },
 ];
 
 /**
@@ -33,7 +33,9 @@ export function notificationHref(notification: AppNotification): string {
       return goalId ? `/goals/${goalId}` : '/dashboard';
     case 'deadline_reminder':
     case 'new_notice':
-      // Straight to the notice the deadline came from.
+    case 'auto_added':
+      // Straight to the notice the deadline came from (where Undo is, for an
+      // automatic add).
       return typeof data.circular_id === 'string' ? `/inbox/${data.circular_id}` : '/inbox';
     case 'daily_plan':
       return '/dashboard';
@@ -43,6 +45,8 @@ export function notificationHref(notification: AppNotification): string {
       return '/coach';
     case 'summary_ready':
       return '/progress';
+    case 'integration_issue':
+      return '/connections';
     default:
       return '/dashboard';
   }

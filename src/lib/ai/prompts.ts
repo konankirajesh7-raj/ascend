@@ -100,6 +100,13 @@ export interface CoachPromptInput {
   tasks: Task[];
   stats?: CoachStats;
   tone?: CoachingTone | string;
+  /** User-local date and current timetable context for situational coaching. */
+  today?: string;
+  student?: string | null;
+  routineToday?: string | null;
+  nowNext?: string | null;
+  attendance?: string[];
+  notices?: string[];
   streak?: number;
   level?: number;
   levelName?: string;
@@ -116,6 +123,10 @@ export type CoachContextInput = Omit<CoachPromptInput, 'message' | 'history'> & 
   student?: string | null;
   /** Today's fixed routine (classes, travel…) — free time is what is left. */
   routineToday?: string | null;
+  /** Shared day-plan summary of the class/task happening now and next. */
+  nowNext?: string | null;
+  /** Attendance rates and safe-to-miss/recovery counts for each subject. */
+  attendance?: string[];
   /** Live college notices, one line each (see noticeLines). */
   notices?: string[];
 };
@@ -141,7 +152,7 @@ export function calendarLines(today: string) {
 /** The user's data as one block — the part of the prompt that changes every turn. */
 export function coachContextBlock(input: CoachContextInput) {
   return `CONTEXT (the user's own data, current as of this message)
-${input.today ? `${calendarLines(input.today)}\n` : ''}${input.student ? `About the student: ${input.student}\n` : ''}${input.routineToday ? `Today's fixed routine: ${input.routineToday}\n` : ''}Coaching tone: ${input.tone ?? 'balanced'}
+${input.today ? `${calendarLines(input.today)}\n` : ''}${input.student ? `About the student: ${input.student}\n` : ''}${input.routineToday ? `Today's fixed routine: ${input.routineToday}\n` : ''}${input.nowNext ? `Right now and next: ${input.nowNext}\n` : ''}Coaching tone: ${input.tone ?? 'balanced'}
 Active goals:
 ${formatGoals(input.goals, input.withIds)}
 Tasks from the last 7 days:
@@ -151,6 +162,10 @@ Current streak: ${input.streak ?? 0} days
 Recent skip patterns:
 ${formatPatterns(input.skipPatterns)}
 Level: ${input.level ?? 1} (${input.levelName ?? 'Beginner'})${
+    input.attendance?.length
+      ? `\nAttendance this term (only suggest absences or recovery plans using these recorded rates):\n${input.attendance.map((line) => `- ${line}`).join('\n')}`
+      : ''
+  }${
     input.notices?.length
       ? `\nCollege notices (real deadlines from their college — bring them up when they matter: what is due soon, papers still missing, fees unpaid, notices not yet added to the plan):\n${input.notices.join('\n')}`
       : ''

@@ -28,24 +28,24 @@ const rarityOf = (slug: string): BadgeRarity =>
 
 const rarityStyles: Record<BadgeRarity, { border: string; glow: string; text: string }> = {
   common: {
-    border: 'border-blue-500/40',
-    glow: 'shadow-[0_0_15px_rgba(59,130,246,0.2)]',
-    text: 'text-blue-400',
+    border: 'border-info/40',
+    glow: '',
+    text: 'text-info-ink',
   },
   rare: {
-    border: 'border-purple-500/50',
-    glow: 'shadow-[0_0_20px_rgba(168,85,247,0.3)]',
-    text: 'text-purple-400',
+    border: 'border-primary/50',
+    glow: '',
+    text: 'text-primary-ink',
   },
   epic: {
-    border: 'border-orange-500/60',
-    glow: 'shadow-[0_0_25px_rgba(249,115,22,0.35)]',
-    text: 'text-orange-400',
+    border: 'border-accent/60',
+    glow: '',
+    text: 'text-accent-ink',
   },
   legendary: {
-    border: 'border-[#FFD700]',
-    glow: 'shadow-[0_0_30px_rgba(255,215,0,0.5)]',
-    text: 'text-[#FFD700]',
+    border: 'border-gold',
+    glow: '',
+    text: 'text-gold-ink',
   },
 };
 
@@ -76,7 +76,7 @@ function ParticleDrift() {
       {[0, 1, 2, 3].map((index) => (
         <motion.span
           key={index}
-          className="absolute h-1 w-1 rounded-full bg-orange-300"
+          className="absolute h-1 w-1 rounded-full bg-accent"
           style={{ left: `${18 + index * 21}%`, bottom: '12%' }}
           animate={{ y: [0, -38], opacity: [0, 0.9, 0], scale: [0.6, 1, 0.4] }}
           transition={{
@@ -197,18 +197,18 @@ export default function BadgesPage() {
     <main className="space-y-6">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-extrabold text-white">
-            <GradientText from="#F59E0B" to="#EF4444">
+          <h1 className="text-3xl font-extrabold text-fg">
+            <GradientText>
               Achievement Badges
             </GradientText>
           </h1>
-          <p className="mt-1 text-sm text-white/60">
+          <p className="mt-1 text-sm text-muted">
             Compounding consistency yields legendary trophies.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-white">
-          <Trophy size={16} className="text-amber-400" />
+        <div className="flex items-center gap-2 rounded-2xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-fg">
+          <Trophy size={16} className="text-warning-ink" />
           <span>
             {earnedCount} / {BADGE_DEFINITIONS.length} Unlocked
           </span>
@@ -216,7 +216,7 @@ export default function BadgesPage() {
       </header>
 
       {error && (
-        <GlassCard className="p-4 text-sm text-red-200">
+        <GlassCard className="p-4 text-sm text-danger-ink">
           Your trophy case couldn&apos;t be loaded. Everything below shows as locked until it is.
         </GlassCard>
       )}
@@ -230,8 +230,8 @@ export default function BadgesPage() {
             onClick={() => setCategory(item)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-medium capitalize transition-all ${
               category === item
-                ? 'bg-[#6C63FF] text-white shadow-lg shadow-[#6C63FF]/30'
-                : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
+                ? 'bg-primary text-white shadow-lg shadow-primary/30'
+                : 'bg-surface-2 text-muted hover:bg-surface-3 hover:text-fg'
             }`}
           >
             {item}
@@ -241,7 +241,7 @@ export default function BadgesPage() {
 
       {/* Badges Grid */}
       {isLoading ? (
-        <div className="py-12 text-center text-sm text-white/50">Loading trophies...</div>
+        <div className="py-12 text-center text-sm text-muted">Loading trophies...</div>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filteredBadges.map((badge) => {
@@ -255,7 +255,7 @@ export default function BadgesPage() {
                 onClick={() => handleOpenBadge(badge)}
                 className={`relative cursor-pointer p-5 text-center transition-all duration-300 hover:scale-105 ${
                   isEarned
-                    ? `${style.border} ${style.glow} bg-white/[0.07] ${
+                    ? `${style.border} ${style.glow} bg-surface shadow-card ${
                         badge.rarity === 'rare' ? 'animate-pulse' : ''
                       } ${badge.rarity === 'legendary' ? 'animate-pulse-glow' : ''}`
                     : 'opacity-40 grayscale hover:opacity-70 hover:grayscale-0'
@@ -264,32 +264,32 @@ export default function BadgesPage() {
                 {isEarned && badge.rarity === 'epic' && <ParticleDrift />}
                 {isEarned && badge.rarity === 'legendary' && <Sparkle />}
 
-                <div className="relative mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-black/30 text-4xl shadow-inner">
+                <div className="relative mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-2 text-4xl shadow-inner">
                   {badge.icon}
                   {!isEarned && (
-                    <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/50 text-white/70">
+                    <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-overlay text-fg-soft">
                       <Lock size={18} />
                     </div>
                   )}
                 </div>
 
-                <h3 className="text-sm font-bold text-white">{badge.name}</h3>
-                <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-white/60">
+                <h3 className="text-sm font-bold text-fg">{badge.name}</h3>
+                <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted">
                   {badge.description}
                 </p>
 
-                <div className="mt-3 flex items-center justify-center gap-1.5 border-t border-white/10 pt-2">
+                <div className="mt-3 flex items-center justify-center gap-1.5 border-t border-border pt-2">
                   <span className={`text-[10px] font-bold uppercase tracking-wider ${style.text}`}>
                     {badge.rarity}
                   </span>
-                  <span className="text-[10px] text-white/40">•</span>
-                  <span className="text-[10px] font-semibold text-amber-300">
+                  <span className="text-[10px] text-subtle">•</span>
+                  <span className="text-[10px] font-semibold text-warning-ink">
                     +{badge.points_value} XP
                   </span>
                 </div>
 
                 {isEarned && (
-                  <p className="mt-1 text-[10px] text-white/40">
+                  <p className="mt-1 text-[10px] text-subtle">
                     {format(new Date(earnedAt), 'd MMM yyyy')}
                   </p>
                 )}
@@ -307,41 +307,41 @@ export default function BadgesPage() {
           title="Trophy Details"
         >
           <div className="space-y-4 text-center">
-            <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-3xl border border-white/10 bg-black/40 text-6xl shadow-2xl">
+            <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-3xl border border-border bg-surface-2 text-6xl shadow-2xl">
               {selectedBadge.icon}
             </div>
 
             <div>
               <div className="mb-1 flex items-center justify-center gap-2">
                 <span
-                  className={`rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${
+                  className={`rounded-full bg-surface-3 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${
                     rarityStyles[selectedBadge.rarity].text
                   }`}
                 >
                   {selectedBadge.rarity}
                 </span>
-                <span className="text-xs font-semibold text-amber-300">
+                <span className="text-xs font-semibold text-warning-ink">
                   +{selectedBadge.points_value} XP
                 </span>
               </div>
-              <h2 className="text-2xl font-extrabold text-white">{selectedBadge.name}</h2>
-              <p className="mt-1 text-sm text-white/70">{selectedBadge.description}</p>
+              <h2 className="text-2xl font-extrabold text-fg">{selectedBadge.name}</h2>
+              <p className="mt-1 text-sm text-fg-soft">{selectedBadge.description}</p>
             </div>
 
-            <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-4 text-left text-xs">
+            <div className="space-y-2 rounded-xl border border-border bg-surface p-4 text-left text-xs">
               <div className="flex justify-between gap-4">
-                <span className="text-white/50">Category:</span>
-                <span className="font-semibold capitalize text-white">{selectedBadge.category}</span>
+                <span className="text-muted">Category:</span>
+                <span className="font-semibold capitalize text-fg">{selectedBadge.category}</span>
               </div>
               <div className="flex justify-between gap-4">
-                <span className="shrink-0 text-white/50">How it&apos;s earned:</span>
-                <span className="text-right font-semibold text-white">{selectedBadge.criteria}</span>
+                <span className="shrink-0 text-muted">How it&apos;s earned:</span>
+                <span className="text-right font-semibold text-fg">{selectedBadge.criteria}</span>
               </div>
               <div className="flex justify-between gap-4">
-                <span className="text-white/50">Status:</span>
+                <span className="text-muted">Status:</span>
                 <span
                   className={`flex items-center gap-1 font-semibold ${
-                    selectedEarnedAt ? 'text-emerald-400' : 'text-amber-400'
+                    selectedEarnedAt ? 'text-success-ink' : 'text-warning-ink'
                   }`}
                 >
                   {selectedEarnedAt ? (
@@ -357,8 +357,8 @@ export default function BadgesPage() {
               </div>
               {selectedEarnedAt && (
                 <div className="flex justify-between gap-4">
-                  <span className="text-white/50">Date earned:</span>
-                  <span className="font-semibold text-white">
+                  <span className="text-muted">Date earned:</span>
+                  <span className="font-semibold text-fg">
                     {format(new Date(selectedEarnedAt), 'PPP')}
                   </span>
                 </div>
@@ -383,7 +383,7 @@ export default function BadgesPage() {
                 <button
                   type="button"
                   onClick={() => void shareBadge(selectedBadge)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-fg-soft transition-colors hover:bg-surface-3 hover:text-fg"
                 >
                   <Share2 size={14} /> Share
                 </button>

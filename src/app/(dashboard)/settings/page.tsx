@@ -35,6 +35,8 @@ import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import { CardSkeleton } from '@/components/ui/Skeletons';
 import Skeleton from '@/components/ui/Skeleton';
 import EmptyState from '@/components/ui/EmptyState';
+import AutomationSettings from '@/components/settings/AutomationSettings';
+import ThemeToggle from '@/components/theme/ThemeToggle';
 import { toastSuccess, toastError, toastInfo } from '@/components/ui/toast';
 import { createClient } from '@/lib/supabase/client';
 import { resolveUser } from '@/lib/supabase/currentUser';
@@ -430,12 +432,12 @@ export default function SettingsPage() {
     // what gives /settings a transition at all.
     <PageTransition className="mx-auto max-w-3xl space-y-8 pb-24">
       <header>
-        <h1 className="text-3xl font-extrabold text-white">
-          <GradientText from="#6C63FF" to="#00D4FF">
+        <h1 className="text-3xl font-extrabold text-fg">
+          <GradientText>
             Account Settings
           </GradientText>
         </h1>
-        <p className="mt-1 text-sm text-white/60">
+        <p className="mt-1 text-sm text-muted">
           Customize your coaching personality, notification routines, and privacy.
         </p>
       </header>
@@ -443,26 +445,26 @@ export default function SettingsPage() {
       {/* Studies, routine and documents live on their own page. */}
       <Link
         href="/profile"
-        className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#64FFDA]/25 bg-[#64FFDA]/5 px-5 py-4 transition hover:bg-[#64FFDA]/10"
+        className="flex min-h-16 items-center gap-3 rounded-2xl border border-primary/25 bg-primary/5 px-5 py-4 transition hover:bg-primary/10"
       >
-        <GraduationCap size={20} className="flex-shrink-0 text-[#64FFDA]" />
+        <GraduationCap size={20} className="flex-shrink-0 text-primary-ink" />
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-white">Academic profile, routine &amp; documents</span>
-          <span className="block text-xs text-white/55">College, year and branch · weekly timetable · certificates vault</span>
+          <span className="block text-sm font-semibold text-fg">Academic profile, routine &amp; documents</span>
+          <span className="block text-xs text-muted">College, year and branch · weekly timetable · certificates vault</span>
         </span>
-        <ChevronRight size={18} className="text-white/40" />
+        <ChevronRight size={18} className="text-subtle" />
       </Link>
 
       {/* 1. Profile Section */}
       <ErrorBoundary section="Profile details">
         <GlassCard className="p-6 space-y-4">
-          <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
-            <User size={18} className="text-[#6C63FF]" />
+          <div className="flex items-center gap-2.5 pb-2 border-b border-border text-fg font-semibold">
+            <User size={18} className="text-primary-ink" />
             <h2>Profile Details</h2>
           </div>
 
           <div className="flex items-center gap-4">
-            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-white/15 bg-white/5">
+            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-border bg-surface">
               {avatarUrl ? (
                 <Image
                   // Google avatars live on lh3.googleusercontent.com, which is
@@ -476,7 +478,7 @@ export default function SettingsPage() {
                   className="h-16 w-16 object-cover"
                 />
               ) : (
-                <span className="flex h-full w-full items-center justify-center text-white/40">
+                <span className="flex h-full w-full items-center justify-center text-subtle">
                   <User size={26} />
                 </span>
               )}
@@ -494,19 +496,19 @@ export default function SettingsPage() {
                 type="button"
                 disabled={isUploadingAvatar}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-xs font-semibold text-fg transition-colors hover:bg-surface-3 disabled:opacity-50"
               >
                 <Camera size={14} />
                 {isUploadingAvatar ? 'Uploading...' : avatarUrl ? 'Change photo' : 'Upload a photo'}
               </button>
-              <p className="text-[11px] text-white/40">PNG, JPG or WebP, up to 2 MB.</p>
+              <p className="text-[11px] text-subtle">PNG, JPG or WebP, up to 2 MB.</p>
             </div>
           </div>
 
           <div>
             <label
               htmlFor="settings-full-name"
-              className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5"
+              className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5"
             >
               Full Name
             </label>
@@ -514,18 +516,18 @@ export default function SettingsPage() {
               id="settings-full-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="min-h-11 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-[#6C63FF] focus:outline-none"
+              className="min-h-11 w-full rounded-xl border border-border bg-surface px-4 py-2.5 text-sm text-fg placeholder:text-subtle focus:border-primary focus:outline-none"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-white/60 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-muted pt-2">
             <div>
-              <span className="block text-white/40 mb-0.5">Email Address</span>
-              <span className="text-white font-medium">{user.email || 'N/A'}</span>
+              <span className="block text-subtle mb-0.5">Email Address</span>
+              <span className="text-fg font-medium">{user.email || 'N/A'}</span>
             </div>
             <div>
-              <span className="block text-white/40 mb-0.5">Member Since</span>
-              <span className="text-white font-medium">
+              <span className="block text-subtle mb-0.5">Member Since</span>
+              <span className="text-fg font-medium">
                 {new Date(user.created_at).toLocaleDateString(undefined, {
                   year: 'numeric',
                   month: 'long',
@@ -540,8 +542,8 @@ export default function SettingsPage() {
       {/* 2. Preferences & Coaching Tone */}
       <ErrorBoundary section="Coaching preferences">
         <GlassCard className="p-6 space-y-6">
-          <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
-            <Sliders size={18} className="text-[#64FFDA]" />
+          <div className="flex items-center gap-2.5 pb-2 border-b border-border text-fg font-semibold">
+            <Sliders size={18} className="text-primary-ink" />
             <h2>Coaching Personality & Preferences</h2>
           </div>
 
@@ -549,7 +551,7 @@ export default function SettingsPage() {
           <div>
             <label
               htmlFor="settings-timezone"
-              className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5"
+              className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5"
             >
               Timezone
             </label>
@@ -561,7 +563,7 @@ export default function SettingsPage() {
                 onChange={(e) => setTimezone(e.target.value)}
                 placeholder="Start typing a city or region"
                 autoComplete="off"
-                className="min-h-11 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-[#64FFDA] focus:outline-none"
+                className="min-h-11 w-full rounded-xl border border-border bg-surface px-4 py-2.5 text-sm text-fg placeholder:text-subtle focus:border-primary focus:outline-none"
               />
               <datalist id="settings-timezone-options">
                 {timezones.map((tz) => (
@@ -571,7 +573,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setTimezone(detectedTimezone)}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-fg-soft transition-colors hover:bg-surface-3 hover:text-fg"
               >
                 <Locate size={14} /> Use {detectedTimezone}
               </button>
@@ -582,7 +584,7 @@ export default function SettingsPage() {
           <div className="space-y-3">
             <label
               htmlFor="settings-tone"
-              className="block text-xs font-semibold uppercase tracking-wider text-white/60"
+              className="block text-xs font-semibold uppercase tracking-wider text-muted"
             >
               Coaching Tone
             </label>
@@ -595,13 +597,13 @@ export default function SettingsPage() {
               value={toneIndex}
               onChange={(e) => setTone(TONE_SCALE[Number(e.target.value)])}
               aria-valuetext={tone}
-              className="h-11 w-full cursor-pointer accent-[#64FFDA]"
+              className="h-11 w-full cursor-pointer accent-primary"
             />
-            <div className="flex justify-between text-[11px] text-white/45">
+            <div className="flex justify-between text-[11px] text-muted">
               {TONE_SCALE.map((option) => (
                 <span
                   key={option}
-                  className={`capitalize ${option === tone ? 'font-semibold text-[#64FFDA]' : ''}`}
+                  className={`capitalize ${option === tone ? 'font-semibold text-primary-ink' : ''}`}
                 >
                   {option}
                 </span>
@@ -609,11 +611,11 @@ export default function SettingsPage() {
             </div>
 
             {/* Tone Preview Message */}
-            <div className="rounded-xl border border-[#64FFDA]/30 bg-[#64FFDA]/10 p-4 text-xs">
-              <p className="flex items-center gap-1.5 font-semibold text-[#64FFDA] mb-1">
+            <div className="rounded-xl border border-primary/30 bg-primary/10 p-4 text-xs">
+              <p className="flex items-center gap-1.5 font-semibold text-primary-ink mb-1">
                 <Sparkles size={14} /> Tone Preview ({tone}):
               </p>
-              <p className="text-white/80 italic leading-relaxed">{TONE_PREVIEWS[tone]}</p>
+              <p className="text-fg-soft italic leading-relaxed">{TONE_PREVIEWS[tone]}</p>
             </div>
           </div>
 
@@ -622,7 +624,7 @@ export default function SettingsPage() {
             <div>
               <label
                 htmlFor="settings-summary-time"
-                className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5"
+                className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5"
               >
                 Daily summary time
               </label>
@@ -631,15 +633,15 @@ export default function SettingsPage() {
                 type="time"
                 value={summaryTime}
                 onChange={(e) => setSummaryTime(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-[#64FFDA] focus:outline-none"
+                className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none"
               />
-              <p className="mt-1 flex items-center gap-1 text-[11px] text-white/40">
+              <p className="mt-1 flex items-center gap-1 text-[11px] text-subtle">
                 <Clock size={11} /> When your recap of the day arrives, in your timezone.
               </p>
             </div>
 
             <div>
-              <span className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5">
+              <span className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                 Week starts on
               </span>
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Week start day">
@@ -654,15 +656,15 @@ export default function SettingsPage() {
                     onClick={() => setWeekStartDay(value)}
                     className={`min-h-11 rounded-xl border px-3 text-xs font-medium transition-all ${
                       weekStartDay === value
-                        ? 'border-[#64FFDA] bg-[#64FFDA]/20 text-white shadow-[0_0_15px_rgba(100,255,218,0.2)]'
-                        : 'border-white/10 bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
+                        ? 'border-primary bg-primary/20 text-fg '
+                        : 'border-border bg-surface text-muted hover:bg-surface-3 hover:text-fg'
                     }`}
                   >
                     {label}
                   </button>
                 ))}
               </div>
-              <p className="mt-1 flex items-center gap-1 text-[11px] text-white/40">
+              <p className="mt-1 flex items-center gap-1 text-[11px] text-subtle">
                 <CalendarDays size={11} /> Used by your week view and weekly recap.
               </p>
             </div>
@@ -672,7 +674,6 @@ export default function SettingsPage() {
             size="sm"
             onClick={handleSavePreferences}
             loading={isSaving}
-            glowColor="rgba(100, 255, 218, 0.6)"
           >
             <Check size={16} /> Save Preferences
           </GlowButton>
@@ -682,15 +683,15 @@ export default function SettingsPage() {
       {/* 3. Notifications & Quiet Hours */}
       <ErrorBoundary section="Notification settings">
         <GlassCard className="p-6 space-y-5">
-          <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
-            <Bell size={18} className="text-[#FFD93D]" />
+          <div className="flex items-center gap-2.5 pb-2 border-b border-border text-fg font-semibold">
+            <Bell size={18} className="text-gold-ink" />
             <h2>Push Notifications & Quiet Hours</h2>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-medium text-white">Browser Push Notifications</p>
-              <p className="text-xs text-white/50">
+              <p className="text-sm font-medium text-fg">Browser Push Notifications</p>
+              <p className="text-xs text-muted">
                 Receive timely 15-minute reminders and summary notifications.
               </p>
             </div>
@@ -701,8 +702,8 @@ export default function SettingsPage() {
               onClick={handleTogglePush}
               className={`min-h-11 rounded-xl px-4 text-xs font-semibold transition-colors disabled:opacity-60 ${
                 subscribed
-                  ? 'bg-emerald-500 text-black'
-                  : 'bg-white/10 text-white hover:bg-white/20'
+                  ? 'bg-success text-white'
+                  : 'bg-surface-3 text-fg hover:bg-surface-3'
               }`}
             >
               {isPushPending
@@ -717,7 +718,7 @@ export default function SettingsPage() {
 
           {/* Nudge Frequency */}
           <div>
-            <span className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5">
+            <span className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
               Nudge Frequency
             </span>
             <div className="grid grid-cols-3 gap-2" role="group" aria-label="Nudge frequency">
@@ -729,8 +730,8 @@ export default function SettingsPage() {
                   onClick={() => setNudgeFrequency(freq)}
                   className={`min-h-11 rounded-xl border px-2 text-xs font-medium capitalize transition-all ${
                     nudgeFrequency === freq
-                      ? 'border-[#FFD93D] bg-[#FFD93D]/20 text-white shadow-[0_0_15px_rgba(255,217,61,0.2)]'
-                      : 'border-white/10 bg-white/5 text-white/60 hover:bg-white/10 hover:text-white'
+                      ? 'border-gold bg-gold/20 text-fg '
+                      : 'border-border bg-surface text-muted hover:bg-surface-3 hover:text-fg'
                   }`}
                 >
                   {freq}
@@ -744,7 +745,7 @@ export default function SettingsPage() {
             <div>
               <label
                 htmlFor="settings-quiet-start"
-                className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1"
+                className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1"
               >
                 Quiet Hours Start
               </label>
@@ -753,13 +754,13 @@ export default function SettingsPage() {
                 type="time"
                 value={quietStart}
                 onChange={(e) => setQuietStart(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white"
+                className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg"
               />
             </div>
             <div>
               <label
                 htmlFor="settings-quiet-end"
-                className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1"
+                className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1"
               >
                 Quiet Hours End
               </label>
@@ -768,7 +769,7 @@ export default function SettingsPage() {
                 type="time"
                 value={quietEnd}
                 onChange={(e) => setQuietEnd(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white"
+                className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg"
               />
             </div>
           </div>
@@ -781,7 +782,6 @@ export default function SettingsPage() {
               size="sm"
               onClick={handleSavePreferences}
               loading={isSaving}
-              glowColor="rgba(255, 217, 61, 0.6)"
             >
               <Check size={16} /> Save notification settings
             </GlowButton>
@@ -790,7 +790,7 @@ export default function SettingsPage() {
               type="button"
               disabled={isSendingTest}
               onClick={() => void handleSendTestNotification()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-xs font-semibold text-fg transition-colors hover:bg-surface-3 disabled:opacity-50"
             >
               <Send size={14} />
               {isSendingTest ? 'Sending...' : 'Send test notification'}
@@ -799,19 +799,34 @@ export default function SettingsPage() {
         </GlassCard>
       </ErrorBoundary>
 
+      {/* What may be added to the plan without asking */}
+      <ErrorBoundary section="Automation">
+        <AutomationSettings />
+      </ErrorBoundary>
+
+      <ErrorBoundary section="Appearance">
+        <GlassCard className="flex flex-wrap items-center justify-between gap-3 p-6" hoverLift={false}>
+          <div>
+            <h2 className="font-semibold text-fg">Appearance</h2>
+            <p className="text-xs text-muted">Light, dark, or follow this device.</p>
+          </div>
+          <ThemeToggle />
+        </GlassCard>
+      </ErrorBoundary>
+
       {/* 4. Connected Accounts */}
       <ErrorBoundary section="Connected accounts">
         <GlassCard className="p-6 space-y-4">
-          <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
-            <Link2 size={18} className="text-[#00D4FF]" />
+          <div className="flex items-center gap-2.5 pb-2 border-b border-border text-fg font-semibold">
+            <Link2 size={18} className="text-primary-ink" />
             <h2>Connected Accounts</h2>
           </div>
 
           <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-white">Google</p>
-                <p className="truncate text-xs text-white/50">
+                <p className="text-sm font-medium text-fg">Google</p>
+                <p className="truncate text-xs text-muted">
                   {googleIdentity
                     ? `Connected${
                         googleIdentity.identity_data?.email
@@ -832,7 +847,7 @@ export default function SettingsPage() {
                       ? 'This is your only sign-in method.'
                       : 'Disconnect Google'
                   }
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-red-500/10 hover:text-red-300 disabled:opacity-40"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-xs font-semibold text-fg transition-colors hover:bg-danger/10 hover:text-danger-ink disabled:opacity-40"
                 >
                   <Unlink size={14} />
                   {linkingProvider === 'google' ? 'Working...' : 'Disconnect'}
@@ -842,7 +857,7 @@ export default function SettingsPage() {
                   type="button"
                   disabled={linkingProvider === 'google'}
                   onClick={() => void handleLinkGoogle()}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#00D4FF]/40 bg-[#00D4FF]/15 px-4 text-xs font-semibold text-[#00D4FF] transition-colors hover:bg-[#00D4FF]/25 disabled:opacity-40"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-primary/40 bg-primary/15 px-4 text-xs font-semibold text-primary-ink transition-colors hover:bg-primary/25 disabled:opacity-40"
                 >
                   <Link2 size={14} />
                   {linkingProvider === 'google' ? 'Redirecting...' : 'Connect'}
@@ -850,22 +865,22 @@ export default function SettingsPage() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-white">Email and password</p>
-                <p className="truncate text-xs text-white/50">
+                <p className="text-sm font-medium text-fg">Email and password</p>
+                <p className="truncate text-xs text-muted">
                   {hasPasswordLogin
                     ? user.email ?? 'Connected'
                     : 'Not set — you sign in through a provider.'}
                 </p>
               </div>
-              <span className="text-xs text-white/40">
+              <span className="text-xs text-subtle">
                 {hasPasswordLogin ? 'Connected' : 'Unavailable'}
               </span>
             </div>
           </div>
 
-          <p className="text-[11px] text-white/35">
+          <p className="text-[11px] text-subtle">
             Keep at least one sign-in method connected, or you will be locked out.
           </p>
         </GlassCard>
@@ -874,8 +889,8 @@ export default function SettingsPage() {
       {/* 5. Security & Data Privacy (GDPR) */}
       <ErrorBoundary section="Privacy and account">
         <GlassCard className="p-6 space-y-5">
-          <div className="flex items-center gap-2.5 pb-2 border-b border-white/10 text-white font-semibold">
-            <Shield size={18} className="text-purple-400" />
+          <div className="flex items-center gap-2.5 pb-2 border-b border-border text-fg font-semibold">
+            <Shield size={18} className="text-primary-ink" />
             <h2>Data Privacy & Danger Zone</h2>
           </div>
 
@@ -884,7 +899,7 @@ export default function SettingsPage() {
               type="button"
               disabled={isExporting}
               onClick={() => void handleExportData()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white hover:bg-white/10 transition-colors disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-xs font-semibold text-fg hover:bg-surface-3 transition-colors disabled:opacity-50"
             >
               <Download size={14} /> {isExporting ? 'Exporting...' : 'Export My Data (JSON)'}
             </button>
@@ -893,12 +908,12 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => void handleSendResetPassword()}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-xs font-semibold text-fg hover:bg-surface-3 transition-colors"
               >
                 <KeyRound size={14} /> Send Password Reset Email
               </button>
             ) : (
-              <span className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 text-xs font-medium text-white/45">
+              <span className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-xs font-medium text-muted">
                 <KeyRound size={14} /> Sign-in managed by your provider
               </span>
             )}
@@ -906,19 +921,19 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={() => void signOut()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-xs font-semibold text-fg hover:bg-surface-3 transition-colors"
             >
               <LogOut size={14} /> Sign Out
             </button>
           </div>
 
           {/* Delete Account */}
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 mt-6 space-y-3">
-            <div className="flex items-center gap-2 text-red-400 font-semibold text-sm">
+          <div className="rounded-xl border border-danger/30 bg-danger/10 p-5 mt-6 space-y-3">
+            <div className="flex items-center gap-2 text-danger-ink font-semibold text-sm">
               <Trash2 size={16} />
               <span>Delete Account</span>
             </div>
-            <p className="text-xs text-white/70 leading-relaxed">
+            <p className="text-xs text-fg-soft leading-relaxed">
               Permanently delete your profile, goals, routines, points history, badges, and every
               coach conversation. This cannot be undone.
             </p>
@@ -928,7 +943,7 @@ export default function SettingsPage() {
                 setDeleteConfirmation('');
                 setShowDeleteModal(true);
               }}
-              className="min-h-11 w-full rounded-xl bg-red-500 px-5 text-xs font-bold text-white hover:bg-red-600 transition-colors sm:w-auto"
+              className="min-h-11 w-full rounded-xl bg-danger px-5 text-xs font-bold text-white hover:bg-danger-hover transition-colors sm:w-auto"
             >
               Delete my account
             </button>
@@ -943,7 +958,7 @@ export default function SettingsPage() {
         size="sm"
       >
         <div className="space-y-4">
-          <p className="text-sm leading-relaxed text-white/70">
+          <p className="text-sm leading-relaxed text-fg-soft">
             This erases everything tied to {user.email ?? 'your account'} — goals, routines,
             points, badges, and coach history — and signs you out of every device. There is no
             undo, so export your data first if you want a copy.
@@ -952,7 +967,7 @@ export default function SettingsPage() {
           <div>
             <label
               htmlFor="delete-confirmation"
-              className="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-1.5"
+              className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5"
             >
               Type DELETE to confirm
             </label>
@@ -962,7 +977,7 @@ export default function SettingsPage() {
               onChange={(e) => setDeleteConfirmation(e.target.value)}
               placeholder="DELETE"
               autoComplete="off"
-              className="min-h-11 w-full rounded-xl border border-red-500/30 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-red-400 focus:outline-none"
+              className="min-h-11 w-full rounded-xl border border-danger/30 bg-surface-2 px-3 py-2 text-sm text-fg placeholder:text-subtle focus:border-danger focus:outline-none"
             />
           </div>
 

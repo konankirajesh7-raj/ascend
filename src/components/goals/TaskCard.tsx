@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/utils/tint';
 import { useState } from 'react';
 import { Check, Clock, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,6 +10,7 @@ import type { Task } from '@/types/tasks';
 import type { TaskCompletionResult } from '@/lib/hooks/useTasks';
 import { BADGE_DEFINITIONS } from '@/lib/utils/badges';
 import { emitCelebration } from '@/lib/utils/celebrate';
+import { resolveGoalColor } from '@/styles/theme';
 
 interface TaskCardProps {
   task: Task;
@@ -21,12 +23,13 @@ interface TaskCardProps {
 
 export function TaskCard({
   task,
-  goalColor = '#A855F7',
+  goalColor: goalColorProp,
   goalTitle,
   onComplete,
   onSkip,
   skipPatternAlert,
 }: TaskCardProps) {
+  const goalColor = resolveGoalColor(goalColorProp);
   const [showSkipModal, setShowSkipModal] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -88,8 +91,8 @@ export function TaskCard({
       {showCelebration && <ParticleAscend color={goalColor} count={60} duration={2000} />}
 
       <div
-        className={`relative rounded-xl border border-white/10 bg-white/5 p-4 transition-all duration-200 hover:bg-white/[0.08] ${
-          isCompleted ? 'opacity-60 bg-white/[0.02]' : ''
+        className={`relative rounded-xl border border-border bg-surface p-4 transition-all duration-200 hover:bg-surface-3 ${
+          isCompleted ? 'opacity-60 bg-surface-2' : ''
         }`}
         style={{ borderLeftColor: goalColor, borderLeftWidth: 4 }}
       >
@@ -98,20 +101,20 @@ export function TaskCard({
             {goalTitle && (
               <span
                 className="inline-block text-[10px] font-semibold uppercase tracking-wider mb-1"
-                style={{ color: goalColor }}
+                style={{ color: inkOf(goalColor) }}
               >
                 {goalTitle}
               </span>
             )}
             <p
-              className={`font-medium text-white text-sm md:text-base leading-snug break-words ${
-                isCompleted ? 'line-through text-white/50' : ''
+              className={`font-medium text-fg text-sm md:text-base leading-snug break-words ${
+                isCompleted ? 'line-through text-muted' : ''
               }`}
             >
               {task.title}
             </p>
 
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-white/50">
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted">
               <span className="flex items-center gap-1">
                 <Clock size={12} />
                 {task.scheduled_time || 'Flexible time'}
@@ -123,7 +126,7 @@ export function TaskCard({
             </div>
 
             {task.skip_reason && (
-              <p className="mt-2 text-xs text-amber-300/80 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1 w-fit">
+              <p className="mt-2 text-xs text-warning-ink bg-warning/10 border border-warning/20 rounded-lg px-2.5 py-1 w-fit">
                 Skipped: {task.skip_reason}
               </p>
             )}
@@ -137,7 +140,7 @@ export function TaskCard({
                 disabled={isProcessing}
                 onClick={handleComplete}
                 aria-label="Complete task"
-                className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/35 active:scale-95 transition-all disabled:opacity-40"
+                className="flex h-11 w-11 items-center justify-center rounded-xl bg-success/20 text-success-ink hover:bg-success/35 active:scale-95 transition-all disabled:opacity-40"
               >
                 <Check size={18} />
               </button>
@@ -148,7 +151,7 @@ export function TaskCard({
                 disabled={isProcessing}
                 onClick={() => setShowSkipModal(true)}
                 aria-label="Skip task"
-                className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-white/60 hover:bg-white/20 active:scale-95 transition-all disabled:opacity-40"
+                className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface-3 text-muted hover:bg-surface-3 active:scale-95 transition-all disabled:opacity-40"
               >
                 <X size={18} />
               </button>

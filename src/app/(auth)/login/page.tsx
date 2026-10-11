@@ -17,11 +17,11 @@ export default function LoginPage() {
           fallback={
             <GlassCard className="w-full max-w-md p-8" hoverLift={false}>
               <div className="animate-pulse space-y-4">
-                <div className="h-8 bg-white/10 rounded w-3/4 mx-auto" />
-                <div className="h-4 bg-white/5 rounded w-1/2 mx-auto" />
-                <div className="h-12 bg-white/5 rounded" />
-                <div className="h-12 bg-white/5 rounded" />
-                <div className="h-12 bg-white/10 rounded" />
+                <div className="h-8 bg-surface-3 rounded w-3/4 mx-auto" />
+                <div className="h-4 bg-surface-2 rounded w-1/2 mx-auto" />
+                <div className="h-12 bg-surface-2 rounded" />
+                <div className="h-12 bg-surface-2 rounded" />
+                <div className="h-12 bg-surface-3 rounded" />
               </div>
             </GlassCard>
           }

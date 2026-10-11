@@ -22,11 +22,11 @@ export default function GoalDetailPage({
   const id = (routerParams?.id as string) || unwrappedParams?.id || '';
 
   return (
-    <PageTransition className="min-h-screen bg-[#1A0A2E]/30 p-6 md:p-8">
+    <PageTransition className="min-h-screen bg-bg/30 p-6 md:p-8">
       <div className="max-w-4xl mx-auto space-y-6">
         <Link
           href="/goals"
-          className="inline-flex items-center gap-2 text-sm text-white/60 hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 text-sm text-muted hover:text-fg transition-colors"
         >
           <ArrowLeft size={16} /> Back to Goals
         </Link>
@@ -34,7 +34,7 @@ export default function GoalDetailPage({
         {id ? (
           <GoalDetail goalId={id} />
         ) : (
-          <div className="py-12 text-center text-sm text-white/50">Loading goal...</div>
+          <div className="py-12 text-center text-sm text-muted">Loading goal...</div>
         )}
       </div>
     </PageTransition>

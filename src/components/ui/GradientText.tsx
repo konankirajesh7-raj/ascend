@@ -1,42 +1,16 @@
-'use client';
-
 import { cn } from '@/lib/utils/cn';
 
 interface GradientTextProps {
   children: React.ReactNode;
   className?: string;
-  from?: string;
-  via?: string;
-  to?: string;
   shimmer?: boolean;
 }
 
-export default function GradientText({
-  children,
-  className,
-  from = '#6C63FF',
-  via,
-  to = '#00D4FF',
-  shimmer = false,
-}: GradientTextProps) {
-  const gradientStyle = {
-    backgroundImage: via
-      ? `linear-gradient(to right, ${from}, ${via}, ${to})`
-      : `linear-gradient(to right, ${from}, ${to})`,
-    backgroundClip: 'text',
-    WebkitBackgroundClip: 'text',
-    WebkitTextFillColor: 'transparent',
-    ...(shimmer
-      ? {
-          backgroundSize: '200% 100%',
-          animation: 'shimmer 2s linear infinite',
-        }
-      : {}),
-  };
-
-  return (
-    <span className={cn('inline-block', className)} style={gradientStyle}>
-      {children}
-    </span>
-  );
+/**
+ * Emphasis for a word or two in a heading: the primary colour in the light
+ * theme, an indigo-to-sky gradient in the dark one (`.gradient-text` in
+ * globals.css).
+ */
+export default function GradientText({ children, className, shimmer = false }: GradientTextProps) {
+  return <span className={cn('gradient-text inline-block', shimmer && 'animate-shimmer', className)}>{children}</span>;
 }

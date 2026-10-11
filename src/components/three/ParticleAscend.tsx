@@ -4,6 +4,8 @@ import { useRef, useMemo, useEffect, useState, useCallback } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useVisualPreferences } from '@/lib/hooks/useVisualPreferences';
+import Portal from '@/components/ui/Portal';
+import { palette } from '@/styles/theme';
 
 const randomValue = (seed: number) => {
   const value = Math.sin(seed * 12.9898) * 43758.5453;
@@ -18,7 +20,7 @@ interface ParticleAscendCanvasProps {
 }
 
 function AscendingParticles({
-  color = '#6C63FF',
+  color = palette.light.primary,
   count = 80,
   duration = 2000,
   onComplete,
@@ -115,7 +117,7 @@ interface ParticleAscendProps {
 
 export default function ParticleAscend({
   trigger = true,
-  color = '#10B981',
+  color = palette.light.success,
   count = 80,
   duration = 2000,
   className,
@@ -158,11 +160,14 @@ export default function ParticleAscend({
   if (!active) return null;
 
   return (
+    // On <body>: a transformed card would otherwise become the containing
+    // block of this full-screen layer.
+    <Portal>
     <div
       className={`fixed inset-0 pointer-events-none z-50 ${className || ''}`}
     >
       {mounted && reducedMotion && (
-        <div className="absolute inset-0 animate-ping bg-[radial-gradient(circle,rgba(16,185,129,0.35),transparent_45%)]" onAnimationEnd={handleComplete} />
+        <div className="absolute inset-0 animate-ping bg-[radial-gradient(circle,color-mix(in_srgb,var(--success)_35%,transparent),transparent_45%)]" onAnimationEnd={handleComplete} />
       )}
       {mounted && !reducedMotion && <Canvas
         key={key}
@@ -182,5 +187,6 @@ export default function ParticleAscend({
         />
       </Canvas>}
     </div>
+    </Portal>
   );
 }

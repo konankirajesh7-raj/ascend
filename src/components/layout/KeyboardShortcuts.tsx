@@ -176,22 +176,22 @@ export default function KeyboardShortcuts() {
       role="dialog"
       aria-modal="true"
       aria-label="Keyboard shortcuts"
-      className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
+      className="fixed inset-0 z-[60] grid place-items-center bg-overlay p-4"
       onClick={() => setHelp(false)}
     >
       <div
-        className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#121629] p-6"
+        className="w-full max-w-sm rounded-2xl border border-border bg-bg p-6"
         onClick={(event) => event.stopPropagation()}
       >
         <h2 className="text-lg font-semibold">Keyboard shortcuts</h2>
-        <p className="mt-1 text-xs text-white/45">
+        <p className="mt-1 text-xs text-muted">
           J and K move between today&apos;s tasks; Enter and S act on the one in focus.
         </p>
-        <ul className="mt-4 space-y-2 text-sm text-white/70">
+        <ul className="mt-4 space-y-2 text-sm text-fg-soft">
           {SHORTCUTS.map(([key, label]) => (
             <li key={key} className="flex items-center justify-between gap-4">
               <span>{label}</span>
-              <kbd className="rounded bg-white/10 px-2 py-0.5 text-white">{key}</kbd>
+              <kbd className="rounded bg-surface-3 px-2 py-0.5 text-fg">{key}</kbd>
             </li>
           ))}
         </ul>

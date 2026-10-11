@@ -5,6 +5,8 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { useVisualPreferences } from '@/lib/hooks/useVisualPreferences';
+import Portal from '@/components/ui/Portal';
+import { confetti, palette } from '@/styles/theme';
 
 const randomValue = (seed: number) => {
   const value = Math.sin(seed * 12.9898) * 43758.5453;
@@ -34,7 +36,7 @@ function ExpandingRing() {
       <torusGeometry args={[1, 0.05, 16, 64]} />
       <meshBasicMaterial
         ref={materialRef}
-        color="#FFD700"
+        color={palette.light.gold}
         transparent
         opacity={1}
         blending={THREE.AdditiveBlending}
@@ -54,14 +56,7 @@ function ShowerParticles({ count = 200 }: { count: number }) {
     const vel = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
 
-    const colors = [
-      new THREE.Color('#FFD700'),
-      new THREE.Color('#FF6B6B'),
-      new THREE.Color('#6C63FF'),
-      new THREE.Color('#00D4FF'),
-      new THREE.Color('#10B981'),
-      new THREE.Color('#A855F7'),
-    ];
+    const colors = confetti.map((hex) => new THREE.Color(hex));
 
     for (let i = 0; i < count; i++) {
       pos[i * 3] = 0;
@@ -160,7 +155,7 @@ function LevelText({ level }: { level: number }) {
     <group ref={meshRef}>
       <Text
         fontSize={1.5}
-        color="#FFD700"
+        color={palette.light.gold}
         anchorX="center"
         anchorY="middle"
 
@@ -231,20 +226,23 @@ export default function LevelUpBlast({
   // heaviest effect, so reduced-motion gets a static card instead of a canvas.
   if (reducedMotion) {
     return (
+      <Portal>
       <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none">
-        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
-        <div className="relative rounded-2xl border border-[#FFD700]/40 bg-[#FFD700]/10 px-10 py-8 text-center backdrop-blur-md">
-          <p className="text-4xl font-extrabold text-[#FFD700]">LEVEL {level}</p>
-          <p className="mt-2 text-sm font-semibold tracking-wider text-white/80">LEVEL UP!</p>
+        <div className="absolute inset-0 bg-overlay backdrop-blur-sm" />
+        <div className="relative rounded-2xl border border-gold/40 bg-gold/10 px-10 py-8 text-center backdrop-blur-md">
+          <p className="text-4xl font-extrabold text-gold-ink">LEVEL {level}</p>
+          <p className="mt-2 text-sm font-semibold tracking-wider text-fg-soft">LEVEL UP!</p>
         </div>
       </div>
+      </Portal>
     );
   }
 
   return (
+    <Portal>
     <div className="fixed inset-0 z-[100] pointer-events-none">
       {/* Dark overlay */}
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-[fadeIn_0.3s_ease-out]" />
+      <div className="absolute inset-0 bg-overlay backdrop-blur-sm animate-[fadeIn_0.3s_ease-out]" />
 
       <Canvas
         key={key}
@@ -260,5 +258,6 @@ export default function LevelUpBlast({
         <LevelText level={level} />
       </Canvas>
     </div>
+    </Portal>
   );
 }

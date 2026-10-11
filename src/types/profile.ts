@@ -15,11 +15,21 @@ export interface AcademicProfile {
   residence: Residence | null;
   scholarship: string | null;
   summary_language: SummaryLanguage;
+  term_start: string | null;
+  term_end: string | null;
+  attendance_threshold: number;
   created_at: string;
   updated_at: string;
 }
 
-export type AcademicProfileInput = Omit<AcademicProfile, 'user_id' | 'created_at' | 'updated_at'>;
+type AcademicTermInput = Pick<AcademicProfile, 'term_start' | 'term_end' | 'attendance_threshold'>;
+
+/**
+ * Term settings are optional so older callers (notably compact onboarding)
+ * continue to compile and do not have to collect timetable preferences.
+ */
+export type AcademicProfileInput = Omit<AcademicProfile, 'user_id' | 'created_at' | 'updated_at' | keyof AcademicTermInput> &
+  Partial<AcademicTermInput>;
 
 export const ROUTINE_KINDS = [
   'class',

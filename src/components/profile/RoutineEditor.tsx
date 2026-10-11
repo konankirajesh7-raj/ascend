@@ -112,7 +112,7 @@ export default function RoutineEditor({ blocks, onSave }: RoutineEditorProps) {
 
   return (
     <div className="space-y-5">
-      <p className="text-xs text-white/50">
+      <p className="text-xs text-muted">
         Your fixed week: classes, travel, meals, sleep. Tasks from college notices are scheduled into the gaps.
       </p>
 
@@ -128,27 +128,27 @@ export default function RoutineEditor({ blocks, onSave }: RoutineEditorProps) {
         {WEEK_ORDER.map((weekday) => {
           const items = indexed.filter(({ draft }) => draft.weekday === weekday);
           return (
-            <div key={weekday} className="min-w-0 rounded-2xl border border-white/10 bg-black/20 p-3">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/60">
+            <div key={weekday} className="min-w-0 rounded-2xl border border-border bg-surface-2 p-3">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
                 <span className="lg:hidden">{WEEKDAY_NAMES[weekday]}</span>
                 <span className="hidden lg:inline">{WEEKDAY_SHORT[weekday]}</span>
               </p>
-              {items.length === 0 && <p className="text-xs text-white/30">Nothing fixed</p>}
+              {items.length === 0 && <p className="text-xs text-subtle">Nothing fixed</p>}
               <ul className="space-y-1.5">
                 {items.map(({ draft, index }) => (
                   <li
                     key={`${index}-${draft.start_time}-${draft.label}`}
-                    className="group relative rounded-lg border-l-2 bg-white/5 py-1.5 pl-2 pr-7 text-xs"
+                    className="group relative rounded-lg border-l-2 bg-surface py-1.5 pl-2 pr-7 text-xs"
                     style={{ borderLeftColor: ROUTINE_KIND_COLOUR[draft.kind] }}
                   >
-                    <p className="tabular-nums text-white/50">{draft.start_time}–{draft.end_time}</p>
-                    <p className="break-words font-medium text-white">{draft.label}</p>
-                    {draft.location && <p className="truncate text-white/40">{draft.location}</p>}
-                    {problemAt.has(index) && <p className="mt-0.5 text-amber-300">{problemAt.get(index)}</p>}
+                    <p className="tabular-nums text-muted">{draft.start_time}–{draft.end_time}</p>
+                    <p className="break-words font-medium text-fg">{draft.label}</p>
+                    {draft.location && <p className="truncate text-subtle">{draft.location}</p>}
+                    {problemAt.has(index) && <p className="mt-0.5 text-warning-ink">{problemAt.get(index)}</p>}
                     <button
                       type="button"
                       onClick={() => setDrafts((current) => current.filter((_, i) => i !== index))}
-                      className="absolute right-1 top-1 rounded p-1 text-white/40 hover:bg-white/10 hover:text-red-300"
+                      className="absolute right-1 top-1 rounded p-1 text-subtle hover:bg-surface-3 hover:text-danger-ink"
                       aria-label={`Remove ${draft.label} on ${WEEKDAY_NAMES[draft.weekday]}`}
                     >
                       <Trash2 size={12} />
@@ -161,8 +161,8 @@ export default function RoutineEditor({ blocks, onSave }: RoutineEditorProps) {
         })}
       </div>
 
-      <form onSubmit={add} className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <p className="text-sm font-semibold text-white">Add a block</p>
+      <form onSubmit={add} className="space-y-4 rounded-2xl border border-border bg-surface p-4">
+        <p className="text-sm font-semibold text-fg">Add a block</p>
         <fieldset>
           <legend className={labelClass}>Days</legend>
           <div className="flex flex-wrap gap-1.5">
@@ -174,16 +174,16 @@ export default function RoutineEditor({ blocks, onSave }: RoutineEditorProps) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => setDays((current) => (on ? current.filter((d) => d !== weekday) : [...current, weekday]))}
-                  className={`min-h-9 min-w-11 rounded-lg border px-2 text-xs ${on ? 'border-[#64FFDA]/50 bg-[#64FFDA]/15 text-[#64FFDA]' : 'border-white/10 text-white/60'}`}
+                  className={`min-h-9 min-w-11 rounded-lg border px-2 text-xs ${on ? 'border-primary/50 bg-primary/15 text-primary-ink' : 'border-border text-muted'}`}
                 >
                   {WEEKDAY_SHORT[weekday]}
                 </button>
               );
             })}
-            <button type="button" onClick={() => setDays([1, 2, 3, 4, 5])} className="min-h-9 px-2 text-xs text-white/50 hover:text-white">
+            <button type="button" onClick={() => setDays([1, 2, 3, 4, 5])} className="min-h-9 px-2 text-xs text-muted hover:text-fg">
               Mon–Fri
             </button>
-            <button type="button" onClick={() => setDays([1, 2, 3, 4, 5, 6])} className="min-h-9 px-2 text-xs text-white/50 hover:text-white">
+            <button type="button" onClick={() => setDays([1, 2, 3, 4, 5, 6])} className="min-h-9 px-2 text-xs text-muted hover:text-fg">
               Mon–Sat
             </button>
           </div>
@@ -212,27 +212,27 @@ export default function RoutineEditor({ blocks, onSave }: RoutineEditorProps) {
             <input id="block-location" className={inputClass} value={location} onChange={(e) => setLocation(e.target.value)} maxLength={120} placeholder="Room 204" />
           </div>
         </div>
-        <button type="submit" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 px-4 text-sm text-white hover:bg-white/10">
+        <button type="submit" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-4 text-sm text-fg hover:bg-surface-3">
           <Plus size={15} /> Add to grid
         </button>
       </form>
 
-      <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-[#0A192F]/95 p-3 backdrop-blur md:bottom-4">
+      <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-bg/95 p-3 backdrop-blur md:bottom-4">
         <button
           type="button"
           onClick={() => void save()}
           disabled={!dirty || saving}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#64FFDA] px-5 text-sm font-semibold text-[#0A192F] disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:opacity-50"
         >
           {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
           Save routine
         </button>
         {dirty && (
-          <button type="button" onClick={() => setDrafts(saved)} className="inline-flex min-h-11 items-center gap-2 px-3 text-sm text-white/60 hover:text-white">
+          <button type="button" onClick={() => setDrafts(saved)} className="inline-flex min-h-11 items-center gap-2 px-3 text-sm text-muted hover:text-fg">
             <Undo2 size={15} /> Discard changes
           </button>
         )}
-        <span className="text-xs text-white/40">
+        <span className="text-xs text-subtle">
           {drafts.length} {drafts.length === 1 ? 'block' : 'blocks'}
           {problems.length ? ` · ${problems.length} to fix` : dirty ? ' · unsaved' : ''}
         </span>

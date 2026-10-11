@@ -97,53 +97,53 @@ export default function DocumentsVault({ documents, onAdd, onRemove, onOpen }: D
 
   return (
     <div className="space-y-6">
-      <p className="text-xs text-white/50">
+      <p className="text-xs text-muted">
         Keep the documents colleges keep asking for. When a notice lists required documents, the ones you already
         have are ticked off. Files are private to you and open through links that expire in a minute.
       </p>
 
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/50">Commonly asked for</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Commonly asked for</p>
         <ul className="grid gap-1.5 sm:grid-cols-2">
           {COMMONLY_ASKED.map((item) => (
             <li key={item} className="flex items-center gap-2 text-sm">
               {have.has(item) ? (
-                <CheckCircle2 size={16} className="text-emerald-400" />
+                <CheckCircle2 size={16} className="text-success-ink" />
               ) : (
-                <Circle size={16} className="text-white/25" />
+                <Circle size={16} className="text-subtle" />
               )}
-              <span className={have.has(item) ? 'text-white' : 'text-white/50'}>{DOCUMENT_KIND_LABEL[item]}</span>
+              <span className={have.has(item) ? 'text-fg' : 'text-muted'}>{DOCUMENT_KIND_LABEL[item]}</span>
             </li>
           ))}
         </ul>
       </div>
 
       <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-white/50">Your documents</p>
-        {documents.length === 0 && <p className="text-sm text-white/40">Nothing saved yet.</p>}
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">Your documents</p>
+        {documents.length === 0 && <p className="text-sm text-subtle">Nothing saved yet.</p>}
         <ul className="space-y-2">
           {documents.map((document) => {
             const state = expiryState(document.expires_on, today);
             return (
-              <li key={document.id} className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
-                <FileText size={18} className="mt-0.5 flex-shrink-0 text-[#64FFDA]" />
+              <li key={document.id} className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3">
+                <FileText size={18} className="mt-0.5 flex-shrink-0 text-primary-ink" />
                 <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm font-medium text-white">{document.title}</p>
-                  <p className="text-xs text-white/50">
+                  <p className="break-words text-sm font-medium text-fg">{document.title}</p>
+                  <p className="text-xs text-muted">
                     {DOCUMENT_KIND_LABEL[document.kind]}
                     {document.file_path ? ` · ${formatSize(document.size_bytes) ?? 'file attached'}` : ' · no file'}
                   </p>
-                  {state === 'expired' && <p className="mt-1 text-xs font-medium text-red-300">Expired on {document.expires_on}</p>}
-                  {state === 'expiring' && <p className="mt-1 text-xs font-medium text-amber-300">Expires on {document.expires_on}</p>}
-                  {document.notes && <p className="mt-1 break-words text-xs text-white/40">{document.notes}</p>}
+                  {state === 'expired' && <p className="mt-1 text-xs font-medium text-danger-ink">Expired on {document.expires_on}</p>}
+                  {state === 'expiring' && <p className="mt-1 text-xs font-medium text-warning-ink">Expires on {document.expires_on}</p>}
+                  {document.notes && <p className="mt-1 break-words text-xs text-subtle">{document.notes}</p>}
                 </div>
                 <div className="flex flex-shrink-0 gap-1">
                   {document.file_path && (
-                    <button type="button" onClick={() => void open(document)} className="rounded-lg p-2 text-white/60 hover:bg-white/10 hover:text-white" aria-label={`Open ${document.title}`}>
+                    <button type="button" onClick={() => void open(document)} className="rounded-lg p-2 text-muted hover:bg-surface-3 hover:text-fg" aria-label={`Open ${document.title}`}>
                       <ExternalLink size={16} />
                     </button>
                   )}
-                  <button type="button" onClick={() => setConfirmDelete(document)} className="rounded-lg p-2 text-white/60 hover:bg-white/10 hover:text-red-300" aria-label={`Delete ${document.title}`}>
+                  <button type="button" onClick={() => setConfirmDelete(document)} className="rounded-lg p-2 text-muted hover:bg-surface-3 hover:text-danger-ink" aria-label={`Delete ${document.title}`}>
                     <Trash2 size={16} />
                   </button>
                 </div>
@@ -153,8 +153,8 @@ export default function DocumentsVault({ documents, onAdd, onRemove, onOpen }: D
         </ul>
       </div>
 
-      <form onSubmit={submit} className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <p className="text-sm font-semibold text-white">Add a document</p>
+      <form onSubmit={submit} className="space-y-4 rounded-2xl border border-border bg-surface p-4">
+        <p className="text-sm font-semibold text-fg">Add a document</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className={labelClass} htmlFor="doc-kind">Type</label>
@@ -181,10 +181,10 @@ export default function DocumentsVault({ documents, onAdd, onRemove, onOpen }: D
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 px-4 text-sm text-white/80 hover:bg-white/10">
+          <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-4 text-sm text-fg-soft hover:bg-surface-3">
             <Paperclip size={15} /> {file ? 'Change file' : 'Attach file (optional)'}
           </button>
-          {file && <span className="min-w-0 truncate text-xs text-white/60">{file.name} · {formatSize(file.size)}</span>}
+          {file && <span className="min-w-0 truncate text-xs text-muted">{file.name} · {formatSize(file.size)}</span>}
           <input
             ref={fileRef}
             type="file"
@@ -202,18 +202,18 @@ export default function DocumentsVault({ documents, onAdd, onRemove, onOpen }: D
           />
         </div>
 
-        <button type="submit" disabled={saving} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#64FFDA] px-5 text-sm font-semibold text-[#0A192F] disabled:opacity-60">
+        <button type="submit" disabled={saving} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:opacity-60">
           {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
           Save document
         </button>
       </form>
 
       <Modal isOpen={confirmDelete !== null} onClose={() => setConfirmDelete(null)} title="Delete this document?">
-        <p className="text-sm text-white/70">
+        <p className="text-sm text-fg-soft">
           “{confirmDelete?.title}” and its file will be permanently deleted.
         </p>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={() => setConfirmDelete(null)} className="min-h-10 rounded-xl px-4 text-sm text-white/70 hover:bg-white/10">
+          <button type="button" onClick={() => setConfirmDelete(null)} className="min-h-10 rounded-xl px-4 text-sm text-fg-soft hover:bg-surface-3">
             Cancel
           </button>
           <button
@@ -232,7 +232,7 @@ export default function DocumentsVault({ documents, onAdd, onRemove, onOpen }: D
                 setDeleting(false);
               }
             }}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-red-500/80 px-4 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-60"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-danger/80 px-4 text-sm font-semibold text-fg hover:bg-danger disabled:opacity-60"
           >
             {deleting && <Loader2 size={14} className="animate-spin" />} Delete
           </button>

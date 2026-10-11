@@ -30,6 +30,38 @@ const connectSrc = [
   isDev ? 'ws://localhost:*' : null,
 ].filter(Boolean).join(' ');
 
+const META_SIGNUP_SCRIPT = 'https://connect.facebook.net';
+const META_SIGNUP_FRAME = 'https://www.facebook.com';
+const META_SIGNUP_CONNECT = [
+  'https://connect.facebook.net',
+  'https://www.facebook.com',
+  'https://graph.facebook.com',
+];
+
+function contentSecurityPolicy(allowMetaSignup = false) {
+  const pageScriptSrc = allowMetaSignup ? `${scriptSrc} ${META_SIGNUP_SCRIPT}` : scriptSrc;
+  const pageFrameSrc = allowMetaSignup
+    ? `'self' https://challenges.cloudflare.com ${META_SIGNUP_FRAME}`
+    : "'self' https://challenges.cloudflare.com";
+  const pageConnectSrc = allowMetaSignup ? `${connectSrc} ${META_SIGNUP_CONNECT.join(' ')}` : connectSrc;
+
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    `script-src ${pageScriptSrc}`,
+    `frame-src ${pageFrameSrc}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https:",
+    `connect-src ${pageConnectSrc}`,
+    "media-src 'self' blob:",
+    "worker-src 'self' blob:",
+  ].join('; ') + ';';
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
@@ -40,29 +72,21 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              "base-uri 'self'",
-              "form-action 'self'",
-              "frame-ancestors 'none'",
-              "object-src 'none'",
-              `script-src ${scriptSrc}`,
-              "frame-src 'self' https://challenges.cloudflare.com",
-              // globals.css pulls Inter + JetBrains Mono (plan section 5.2) from
-              // Google Fonts; without these two the typography is CSP-blocked.
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "font-src 'self' data: https://fonts.gstatic.com",
-              "img-src 'self' data: blob: https:",
-              `connect-src ${connectSrc}`,
-              "media-src 'self' blob:",
-              "worker-src 'self' blob:",
-            ].join('; ') + ';',
+            value: contentSecurityPolicy(),
           },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           // The capture bar records voice notes; the camera opens through the file picker.
           { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=()' },
+        ],
+      },
+      {
+        // Next merges matching headers in order; this replaces only the CSP
+        // value on Connections while retaining every global security header.
+        source: '/connections',
+        headers: [
+          { key: 'Content-Security-Policy', value: contentSecurityPolicy(true) },
         ],
       },
     ];

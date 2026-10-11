@@ -19,6 +19,12 @@ export interface CoachContext {
   tasks: Task[];
   stats?: CoachStats;
   tone?: CoachingTone | string;
+  today?: string;
+  student?: string | null;
+  routineToday?: string | null;
+  nowNext?: string | null;
+  attendance?: string[];
+  notices?: string[];
   /** Prior turns, oldest first, so the coach is not amnesiac between messages. */
   history?: CoachHistoryTurn[];
 }
@@ -32,6 +38,12 @@ export function buildCoachPrompt(message: string, context: CoachContext) {
     tasks: context.tasks,
     stats: context.stats,
     tone: context.tone,
+    today: context.today,
+    student: context.student,
+    routineToday: context.routineToday,
+    nowNext: context.nowNext,
+    attendance: context.attendance,
+    notices: context.notices,
     streak: context.stats?.current_streak ?? 0,
     level: level.level,
     levelName: level.name,
@@ -42,7 +54,7 @@ export function buildCoachPrompt(message: string, context: CoachContext) {
 
 /** System prompt for the streamed chat: rules, what it may propose, and this user's live data. */
 export function buildCoachSystem(
-  context: CoachContext & { today?: string; student?: string | null; routineToday?: string | null; notices?: string[] },
+  context: CoachContext,
 ) {
   const level = getLevelForPoints(context.stats?.total_points ?? 0);
   const system = coachChatSystem({
@@ -53,6 +65,8 @@ export function buildCoachSystem(
     today: context.today,
     student: context.student,
     routineToday: context.routineToday,
+    nowNext: context.nowNext,
+    attendance: context.attendance,
     notices: context.notices,
     withIds: true,
     streak: context.stats?.current_streak ?? 0,

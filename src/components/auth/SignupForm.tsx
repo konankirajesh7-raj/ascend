@@ -118,21 +118,20 @@ export default function SignupForm() {
       <GlassCard
         className="w-full max-w-md p-8 text-center"
         glow
-        glowColor="rgba(0, 212, 255, 0.2)"
         hoverLift={false}
       >
         <div className="text-5xl mb-4">📬</div>
         <h2 className="text-2xl font-bold mb-2">Check Your Email</h2>
-        <p className="text-[#94A3B8] mb-6">
+        <p className="text-muted mb-6">
           We&apos;ve sent a confirmation link to{' '}
-          <span className="text-white font-medium">{email}</span>.
+          <span className="text-fg font-medium">{email}</span>.
           Click the link to activate your account.
         </p>
-        <p className="text-xs text-[#94A3B8]">
+        <p className="text-xs text-muted">
           Didn&apos;t receive it? Check your spam folder or{' '}
           <button
             onClick={() => setEmailSent(false)}
-            className="text-[#00D4FF] hover:underline"
+            className="text-primary-ink hover:underline"
           >
             try again
           </button>
@@ -145,16 +144,15 @@ export default function SignupForm() {
     <GlassCard
       className="w-full max-w-md p-8"
       glow
-      glowColor="rgba(0, 212, 255, 0.2)"
       hoverLift={false}
     >
       {/* Header */}
       <div className="text-center mb-8">
         <h1 className="text-3xl font-extrabold mb-2">
           Join{' '}
-          <GradientText from="#00D4FF" to="#6C63FF">ASCEND</GradientText>
+          <GradientText>ASCEND</GradientText>
         </h1>
-        <p className="text-[#94A3B8]">Start your journey to consistent growth</p>
+        <p className="text-muted">Start your journey to consistent growth</p>
       </div>
 
       {/* Google OAuth */}
@@ -163,10 +161,10 @@ export default function SignupForm() {
       {/* Divider */}
       <div className="relative mb-6">
         <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-white/10" />
+          <div className="w-full border-t border-border" />
         </div>
         <div className="relative flex justify-center text-xs">
-          <span className="px-3 bg-[#0A0A1A] text-[#94A3B8]">or sign up with email</span>
+          <span className="px-3 bg-bg text-muted">or sign up with email</span>
         </div>
       </div>
 
@@ -174,80 +172,80 @@ export default function SignupForm() {
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Full Name */}
         <div>
-          <label htmlFor="fullName" className="block text-sm font-medium text-white/70 mb-1.5">
+          <label htmlFor="fullName" className="block text-sm font-medium text-fg-soft mb-1.5">
             Full Name
           </label>
           <div className="relative">
-            <User className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={18} />
+            <User className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" size={18} />
             <input
               id="fullName"
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Your name"
-              className={`w-full pl-10 pr-4 py-3 rounded-xl bg-white/5 border ${
-                errors.fullName ? 'border-[#F43F5E]' : 'border-white/10'
-              } text-white placeholder-white/30 focus:outline-none focus:border-[#00D4FF] focus:ring-1 focus:ring-[#00D4FF]/50 transition-colors`}
+              className={`w-full pl-10 pr-4 py-3 rounded-xl bg-surface border ${
+                errors.fullName ? 'border-danger' : 'border-border'
+              } text-fg placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-colors`}
               autoComplete="name"
             />
           </div>
           {errors.fullName && (
-            <p className="mt-1 text-xs text-[#F43F5E]">{errors.fullName}</p>
+            <p className="mt-1 text-xs text-danger-ink">{errors.fullName}</p>
           )}
         </div>
 
         {/* Email */}
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-white/70 mb-1.5">
+          <label htmlFor="email" className="block text-sm font-medium text-fg-soft mb-1.5">
             Email
           </label>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={18} />
+            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" size={18} />
             <input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className={`w-full pl-10 pr-4 py-3 rounded-xl bg-white/5 border ${
-                errors.email ? 'border-[#F43F5E]' : 'border-white/10'
-              } text-white placeholder-white/30 focus:outline-none focus:border-[#00D4FF] focus:ring-1 focus:ring-[#00D4FF]/50 transition-colors`}
+              className={`w-full pl-10 pr-4 py-3 rounded-xl bg-surface border ${
+                errors.email ? 'border-danger' : 'border-border'
+              } text-fg placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-colors`}
               autoComplete="email"
             />
           </div>
           {errors.email && (
-            <p className="mt-1 text-xs text-[#F43F5E]">{errors.email}</p>
+            <p className="mt-1 text-xs text-danger-ink">{errors.email}</p>
           )}
         </div>
 
         {/* Password */}
         <div>
-          <label htmlFor="password" className="block text-sm font-medium text-white/70 mb-1.5">
+          <label htmlFor="password" className="block text-sm font-medium text-fg-soft mb-1.5">
             Password
           </label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={18} />
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" size={18} />
             <input
               id="password"
               type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Create a strong password"
-              className={`w-full pl-10 pr-12 py-3 rounded-xl bg-white/5 border ${
-                errors.password ? 'border-[#F43F5E]' : 'border-white/10'
-              } text-white placeholder-white/30 focus:outline-none focus:border-[#00D4FF] focus:ring-1 focus:ring-[#00D4FF]/50 transition-colors`}
+              className={`w-full pl-10 pr-12 py-3 rounded-xl bg-surface border ${
+                errors.password ? 'border-danger' : 'border-border'
+              } text-fg placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-colors`}
               autoComplete="new-password"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-subtle hover:text-muted transition-colors"
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
           {errors.password && (
-            <p className="mt-1 text-xs text-[#F43F5E]">{errors.password}</p>
+            <p className="mt-1 text-xs text-danger-ink">{errors.password}</p>
           )}
           <PasswordStrength password={password} className="mt-2" />
         </div>
@@ -258,15 +256,15 @@ export default function SignupForm() {
             type="checkbox"
             checked={acceptTerms}
             onChange={(e) => setAcceptTerms(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-white/20 bg-white/5 text-[#6C63FF] focus:ring-[#6C63FF]/50"
+            className="mt-0.5 h-4 w-4 rounded border-border-strong bg-surface text-primary-ink focus:ring-primary/50"
           />
-          <span className="text-sm text-[#94A3B8]">
+          <span className="text-sm text-muted">
             I agree to the{' '}
             <Link
               href="/terms"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#00D4FF] hover:underline"
+              className="text-primary-ink hover:underline"
             >
               Terms of Service
             </Link>
@@ -275,14 +273,14 @@ export default function SignupForm() {
               href="/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#00D4FF] hover:underline"
+              className="text-primary-ink hover:underline"
             >
               Privacy Policy
             </Link>
           </span>
         </label>
         {errors.acceptTerms && (
-          <p className="text-xs text-[#F43F5E]">{errors.acceptTerms}</p>
+          <p className="text-xs text-danger-ink">{errors.acceptTerms}</p>
         )}
 
         {/* Bot check, only when the deployment has Turnstile keys */}
@@ -299,7 +297,7 @@ export default function SignupForm() {
         <GlowButton
           type="submit"
           loading={loading}
-          className="w-full !bg-gradient-to-r !from-[#00D4FF] !to-[#6C63FF] hover:!opacity-90"
+          className="w-full !bg-gradient-to-r !from-info !to-primary hover:!opacity-90"
           size="lg"
         >
           Create Account
@@ -308,9 +306,9 @@ export default function SignupForm() {
       </form>
 
       {/* Footer */}
-      <p className="mt-6 text-center text-sm text-[#94A3B8]">
+      <p className="mt-6 text-center text-sm text-muted">
         Already have an account?{' '}
-        <Link href="/login" className="text-[#00D4FF] hover:text-[#6C63FF] font-medium transition-colors">
+        <Link href="/login" className="text-primary-ink hover:text-primary-ink font-medium transition-colors">
           Sign in
         </Link>
       </p>

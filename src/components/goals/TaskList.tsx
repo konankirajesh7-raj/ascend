@@ -18,7 +18,7 @@ interface TaskListProps {
 
 export function TaskList({
   tasks,
-  goalColor = '#A855F7',
+  goalColor,
   goalTitle,
   onCompleteTask,
   onSkipTask,
@@ -55,7 +55,7 @@ export function TaskList({
     <div className="space-y-4">
       {/* Header controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 rounded-xl bg-white/5 p-1 border border-white/10">
+        <div className="flex items-center gap-1.5 rounded-xl bg-surface p-1 border border-border">
           {(['all', 'pending', 'completed', 'skipped'] as const).map((status) => (
             <button
               key={status}
@@ -64,7 +64,7 @@ export function TaskList({
               className={`rounded-lg px-3 py-1 text-xs font-medium capitalize transition-colors ${
                 filter === status
                   ? 'bg-primary text-white shadow-sm'
-                  : 'text-white/60 hover:text-white'
+                  : 'text-muted hover:text-fg'
               }`}
             >
               {status}
@@ -76,7 +76,7 @@ export function TaskList({
           <button
             type="button"
             onClick={() => setShowAddForm(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/15 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/25 transition-all"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/15 px-3 py-1.5 text-xs font-semibold text-primary-ink hover:bg-primary/25 transition-all"
           >
             <Plus size={14} /> Quick Task
           </button>
@@ -90,11 +90,11 @@ export function TaskList({
           className="rounded-xl border border-primary/30 bg-primary/10 p-4 space-y-3"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white">Add Task</span>
+            <span className="text-xs font-semibold text-fg">Add Task</span>
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="text-xs text-white/50 hover:text-white"
+              className="text-xs text-muted hover:text-fg"
             >
               Cancel
             </button>
@@ -104,10 +104,10 @@ export function TaskList({
             onChange={(e) => setQuickTitle(e.target.value)}
             placeholder="What needs to be done?"
             required
-            className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-primary focus:outline-none"
+            className="w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm text-fg placeholder:text-subtle focus:border-primary focus:outline-none"
           />
           <div className="flex items-center justify-between gap-2 pt-1">
-            <div className="flex items-center gap-2 text-xs text-white/60">
+            <div className="flex items-center gap-2 text-xs text-muted">
               <Clock size={12} />
               <span>Minutes:</span>
               <input
@@ -116,7 +116,7 @@ export function TaskList({
                 max="240"
                 value={quickDuration}
                 onChange={(e) => setQuickDuration(Number(e.target.value))}
-                className="w-16 rounded bg-black/40 border border-white/10 px-2 py-1 text-white text-center"
+                className="w-16 rounded bg-surface-2 border border-border px-2 py-1 text-fg text-center"
               />
             </div>
             <button
@@ -132,11 +132,11 @@ export function TaskList({
 
       {/* Task List */}
       {isLoading ? (
-        <div className="py-8 text-center text-sm text-white/50">Loading tasks...</div>
+        <div className="py-8 text-center text-sm text-muted">Loading tasks...</div>
       ) : filteredTasks.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center">
-          <CheckCircle2 className="mx-auto mb-2 text-white/20" size={32} />
-          <p className="text-sm text-white/60">No tasks found in this view.</p>
+        <div className="rounded-2xl border border-dashed border-border p-8 text-center">
+          <CheckCircle2 className="mx-auto mb-2 text-subtle" size={32} />
+          <p className="text-sm text-muted">No tasks found in this view.</p>
         </div>
       ) : (
         <div className="space-y-2.5">

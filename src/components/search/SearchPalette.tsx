@@ -29,7 +29,7 @@ export function Snippet({ text }: { text: string }) {
     <>
       {highlightRuns(text.replace(/\s+/g, ' ')).map((run, index) =>
         run.mark ? (
-          <mark key={index} className="rounded bg-[#64FFDA]/20 px-0.5 text-[#64FFDA]">
+          <mark key={index} className="rounded bg-primary/20 px-0.5 text-primary-ink">
             {run.text}
           </mark>
         ) : (
@@ -93,8 +93,8 @@ function Palette({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.05] px-3 focus-within:border-[#64FFDA]/60">
-        {loading ? <Loader2 size={17} className="animate-spin text-[#64FFDA]" /> : <Search size={17} className="text-white/50" />}
+      <div className="flex items-center gap-2 rounded-2xl border border-border bg-surface px-3 focus-within:border-primary/60">
+        {loading ? <Loader2 size={17} className="animate-spin text-primary-ink" /> : <Search size={17} className="text-muted" />}
         <input
           ref={input}
           value={query}
@@ -113,7 +113,7 @@ function Palette({ onClose }: { onClose: () => void }) {
           }}
           maxLength={100}
           placeholder="Search notices, tasks, documents, chats…"
-          className="min-w-0 flex-1 bg-transparent py-3 text-base text-white outline-none placeholder:text-white/35"
+          className="min-w-0 flex-1 bg-transparent py-3 text-base text-fg outline-none placeholder:text-subtle"
           aria-label="Search"
           role="combobox"
           aria-expanded={total > 0}
@@ -123,10 +123,10 @@ function Palette({ onClose }: { onClose: () => void }) {
       </div>
 
       <div ref={list} id="search-results" role="listbox" className="max-h-[60dvh] space-y-3 overflow-y-auto pr-1">
-        {words.length >= 2 && !loading && !flat.length && <p className="px-1 text-sm text-white/50">Nothing of yours matches “{words}”.</p>}
+        {words.length >= 2 && !loading && !flat.length && <p className="px-1 text-sm text-muted">Nothing of yours matches “{words}”.</p>}
         {groups.map((group) => (
           <div key={group.kind} className="space-y-1">
-            <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-white/45">{group.label}</p>
+            <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{group.label}</p>
             {group.hits.map((hit) => {
               const index = flat.indexOf(hit);
               const Icon = ICONS[hit.kind];
@@ -140,18 +140,18 @@ function Palette({ onClose }: { onClose: () => void }) {
                   aria-selected={active === index}
                   onMouseEnter={() => setActive(index)}
                   onClick={() => go(index)}
-                  className={`flex w-full items-start gap-3 rounded-xl px-3 py-2 text-left ${active === index ? 'bg-white/10' : 'hover:bg-white/[0.06]'}`}
+                  className={`flex w-full items-start gap-3 rounded-xl px-3 py-2 text-left ${active === index ? 'bg-surface-3' : 'hover:bg-surface-2'}`}
                 >
-                  <Icon size={16} className="mt-0.5 flex-shrink-0 text-[#64FFDA]" />
+                  <Icon size={16} className="mt-0.5 flex-shrink-0 text-primary-ink" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-white">{hit.title}</span>
+                    <span className="block truncate text-sm font-medium text-fg">{hit.title}</span>
                     {hit.snippet && (
-                      <span className="line-clamp-2 text-xs text-white/55">
+                      <span className="line-clamp-2 text-xs text-muted">
                         <Snippet text={hit.snippet} />
                       </span>
                     )}
                   </span>
-                  {hit.day && <span className="flex-shrink-0 text-[11px] text-white/40">{formatDay(hit.day)}</span>}
+                  {hit.day && <span className="flex-shrink-0 text-[11px] text-subtle">{formatDay(hit.day)}</span>}
                 </button>
               );
             })}
@@ -166,16 +166,16 @@ function Palette({ onClose }: { onClose: () => void }) {
             aria-selected={active === flat.length}
             onMouseEnter={() => setActive(flat.length)}
             onClick={() => go(flat.length)}
-            className={`flex w-full items-center gap-3 rounded-xl border border-dashed border-white/15 px-3 py-2.5 text-left text-sm ${active === flat.length ? 'bg-white/10' : 'hover:bg-white/[0.06]'}`}
+            className={`flex w-full items-center gap-3 rounded-xl border border-dashed border-border px-3 py-2.5 text-left text-sm ${active === flat.length ? 'bg-surface-3' : 'hover:bg-surface-2'}`}
           >
-            <Globe size={16} className="flex-shrink-0 text-[#64FFDA]" />
-            <span className="min-w-0 flex-1 truncate text-white/85">
+            <Globe size={16} className="flex-shrink-0 text-primary-ink" />
+            <span className="min-w-0 flex-1 truncate text-fg-soft">
               Find study resources for “{words}” on the web and GitHub
             </span>
           </button>
         )}
       </div>
-      <p className="text-[11px] text-white/35">↑↓ to move · Enter to open · Esc to close</p>
+      <p className="text-[11px] text-subtle">↑↓ to move · Enter to open · Esc to close</p>
     </div>
   );
 }

@@ -1,105 +1,242 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+/* `dark:` follows the class next-themes puts on <html>, not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Colour tokens. Light is the default; `.dark` swaps the values. Components use
+ * the utilities generated below (bg-surface, text-muted, border-border …) and
+ * never a literal colour, so both themes stay in step. See docs/THEME.md.
+ *
+ * Each brand colour comes as a family:
+ *   primary        fills (buttons, dots, bars) — white text sits on it
+ *   primary-ink    the same hue for text, icons and thin strokes (passes contrast)
+ *   primary-soft   a quiet tinted background
+ */
+:root {
+  color-scheme: light;
+
+  --bg: #F7F7F8;
+  --surface: #FFFFFF;
+  --surface-2: rgb(24 24 27 / 0.045);
+  --surface-3: rgb(24 24 27 / 0.09);
+  --border: #E4E4E7;
+  --border-strong: #D4D4D8;
+  --overlay: rgb(24 24 27 / 0.45);
+
+  --fg: #18181B;
+  --fg-soft: #3F3F46;
+  --muted: #71717A;
+  /* The faintest text that still passes 4.5:1 on a white card. */
+  --subtle: #75757F;
+
+  --primary: #4F46E5;
+  --primary-hover: #4338CA;
+  --primary-ink: #4F46E5;
+  --primary-soft: #EEF2FF;
+
+  --accent: #EA580C;
+  --accent-hover: #C2410C;
+  --accent-ink: #C2410C;
+  --accent-soft: #FFF7ED;
+
+  --success: #16A34A;
+  --success-ink: #15803D;
+  --success-soft: #F0FDF4;
+
+  --warning: #D97706;
+  --warning-ink: #B45309;
+  --warning-soft: #FFFBEB;
+
+  --danger: #DC2626;
+  --danger-hover: #B91C1C;
+  --danger-ink: #B91C1C;
+  --danger-soft: #FEF2F2;
+
+  --info: #0284C7;
+  --info-ink: #0369A1;
+  --info-soft: #F0F9FF;
+
+  --gold: #EAB308;
+  --gold-ink: #A16207;
+  --gold-soft: #FEFCE8;
+
+  --shadow-card-value: 0 1px 2px rgb(24 24 27 / 0.04), 0 1px 3px rgb(24 24 27 / 0.06);
+  --shadow-pop-value: 0 4px 6px -2px rgb(24 24 27 / 0.05), 0 12px 32px -4px rgb(24 24 27 / 0.14);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg: #0B0B0E;
+  --surface: #18181B;
+  --surface-2: rgb(255 255 255 / 0.05);
+  --surface-3: rgb(255 255 255 / 0.10);
+  --border: #27272A;
+  --border-strong: #3F3F46;
+  --overlay: rgb(0 0 0 / 0.6);
+
+  --fg: #FAFAFA;
+  --fg-soft: #D4D4D8;
+  --muted: #A1A1AA;
+  --subtle: #8A8A93;
+
+  --primary: #6366F1;
+  --primary-hover: #818CF8;
+  --primary-ink: #A5B4FC;
+  --primary-soft: rgb(99 102 241 / 0.16);
+
+  --accent: #EA580C;
+  --accent-hover: #F97316;
+  --accent-ink: #FB923C;
+  --accent-soft: rgb(234 88 12 / 0.16);
+
+  --success: #16A34A;
+  --success-ink: #4ADE80;
+  --success-soft: rgb(22 163 74 / 0.16);
+
+  --warning: #D97706;
+  --warning-ink: #FBBF24;
+  --warning-soft: rgb(217 119 6 / 0.16);
+
+  --danger: #DC2626;
+  --danger-hover: #EF4444;
+  --danger-ink: #F87171;
+  --danger-soft: rgb(220 38 38 / 0.16);
+
+  --info: #0284C7;
+  --info-ink: #38BDF8;
+  --info-soft: rgb(2 132 199 / 0.16);
+
+  --gold: #EAB308;
+  --gold-ink: #FACC15;
+  --gold-soft: rgb(234 179 8 / 0.14);
+
+  --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-pop-value: 0 12px 40px -4px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-overlay: var(--overlay);
+
+  --color-fg: var(--fg);
+  --color-fg-soft: var(--fg-soft);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-soft: var(--primary-soft);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
+  --color-success-soft: var(--success-soft);
+
+  --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning-soft: var(--warning-soft);
+
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-soft: var(--danger-soft);
+
+  --color-info: var(--info);
+  --color-info-ink: var(--info-ink);
+  --color-info-soft: var(--info-soft);
+
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-gold-soft: var(--gold-soft);
+
+  --shadow-card: var(--shadow-card-value);
+  --shadow-pop: var(--shadow-pop-value);
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Comfortable tap targets by default. It lives in the base layer so a
+     utility (min-h-0, min-h-8 …) can make a deliberately small control. */
+  button, a, input, select, textarea { min-height: 44px; }
+
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
   }
 }
 
-button, a, input, select, textarea { min-height: 44px; }
-
-@theme {
-  /* Zone 1 — Landing & Auth */
-  --color-landing-bg: #0A0A1A;
-  --color-landing-primary: #6C63FF;
-  --color-landing-accent: #00D4FF;
-  --color-landing-text: #FFFFFF;
-  --color-landing-text-secondary: #94A3B8;
-
-  /* Zone 2 — Dashboard */
-  --color-dash-bg: #0D1117;
-  --color-dash-primary: #FF6B6B;
-  --color-dash-accent: #FFD93D;
-  --color-dash-success: #10B981;
-  --color-dash-warning: #F59E0B;
-  --color-dash-danger: #F43F5E;
-
-  /* Zone 3 — Goal Builder */
-  --color-goals-bg: #1A0A2E;
-  --color-goals-primary: #A855F7;
-  --color-goals-accent: #34D399;
-
-  /* Zone 4 — AI Coach */
-  --color-coach-bg: #0A192F;
-  --color-coach-primary: #64FFDA;
-  --color-coach-accent: #FF79C6;
-
-  /* Zone 5 — Progress */
-  --color-progress-bg: #0F172A;
-  --color-progress-primary: #F59E0B;
-  --color-progress-accent: #10B981;
-  --color-progress-chart: #22D3EE;
-}
-
-/* Base styles */
-body {
-  font-family: 'Inter', sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* Glassmorphic Card */
+/* Card surface. GlassCard renders this look; the class is for plain markup. */
 .glass-card {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow: var(--shadow-card-value);
 }
 
-.glass-card:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.12);
-  transform: translateY(-2px);
-  box-shadow:
-    0 12px 40px rgba(0, 0, 0, 0.4),
-    0 0 20px rgba(108, 99, 255, 0.15);
+/* Soft colour wash behind the landing hero and the sign-in pages. */
+.ambient-wash {
+  background:
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 45%),
+    radial-gradient(circle at 80% 75%, color-mix(in srgb, var(--info) 10%, transparent), transparent 40%);
 }
 
-/* Glow effects */
-.glow-violet {
-  box-shadow: 0 0 20px rgba(108, 99, 255, 0.4), 0 0 60px rgba(108, 99, 255, 0.2);
-}
-
-.glow-cyan {
-  box-shadow: 0 0 20px rgba(0, 212, 255, 0.4), 0 0 60px rgba(0, 212, 255, 0.2);
-}
-
-.glow-mint {
-  box-shadow: 0 0 20px rgba(100, 255, 218, 0.4), 0 0 60px rgba(100, 255, 218, 0.2);
-}
-
-.glow-coral {
-  box-shadow: 0 0 20px rgba(255, 107, 107, 0.4), 0 0 60px rgba(255, 107, 107, 0.2);
-}
-
-/* Gradient text utility */
+/* Heading emphasis (GradientText): flat in light, a quiet gradient in dark. */
 .gradient-text {
+  color: var(--primary-ink);
+}
+
+.dark .gradient-text {
+  background-image: linear-gradient(to right, var(--primary-ink), var(--info-ink), var(--primary-ink));
+  background-size: 200% 100%;
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
+/* Toasts (sonner): the type colours the icon; the surface stays neutral. */
+[data-sonner-toast] {
+  box-shadow: var(--shadow-pop-value) !important;
+}
+
+[data-sonner-toast] [data-description] {
+  color: var(--muted) !important;
+}
+
+[data-sonner-toast][data-type='success'] [data-icon] { color: var(--success-ink); }
+[data-sonner-toast][data-type='error'] [data-icon] { color: var(--danger-ink); }
+[data-sonner-toast][data-type='warning'] [data-icon] { color: var(--warning-ink); }
+[data-sonner-toast][data-type='info'] [data-icon] { color: var(--info-ink); }
+
+[data-sonner-toast] [data-button] {
+  background: var(--primary) !important;
+  color: #fff !important;
+  font-weight: 600;
+}
+
 /* Scrollbar styling */
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -107,12 +244,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--surface-3);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--border-strong);
 }
 
 /* Animations */
@@ -148,9 +285,9 @@ body {
 .skeleton {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.05) 25%,
-    rgba(255, 255, 255, 0.1) 50%,
-    rgba(255, 255, 255, 0.05) 75%
+    var(--surface-2) 25%,
+    var(--surface-3) 50%,
+    var(--surface-2) 75%
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
@@ -164,11 +301,5 @@ body {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-@media (max-width: 767px) {
-  .glass-card:hover {
-    transform: none;
   }
 }

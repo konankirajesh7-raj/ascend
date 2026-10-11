@@ -67,16 +67,24 @@ export function useAcademicProfile() {
     async (input: AcademicProfileInput) => {
       const id = await resolve();
       if (!id) throw new Error('You need to be signed in.');
+      const payload = {
+        ...input,
+        // Compact onboarding predates term settings. Preserve any values it
+        // does not collect instead of resetting them during its upsert.
+        term_start: input.term_start !== undefined ? input.term_start : profile?.term_start ?? null,
+        term_end: input.term_end !== undefined ? input.term_end : profile?.term_end ?? null,
+        attendance_threshold: input.attendance_threshold ?? profile?.attendance_threshold ?? 75,
+      };
       const { data, error } = await supabase
         .from('academic_profiles')
-        .upsert({ ...input, user_id: id }, { onConflict: 'user_id' })
+        .upsert({ ...payload, user_id: id }, { onConflict: 'user_id' })
         .select()
         .single();
       if (error) throw new Error(error.message.includes('check') ? 'One of the values is out of range.' : 'Could not save your profile.');
       setProfile(data as AcademicProfile);
       return data as AcademicProfile;
     },
-    [resolve, supabase],
+    [profile, resolve, supabase],
   );
 
   return { profile, isLoading, save, reload: load };

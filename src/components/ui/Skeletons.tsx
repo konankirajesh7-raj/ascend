@@ -56,7 +56,7 @@ export function StatsGridSkeleton({ count = 4, className }: CountProps) {
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="rounded-2xl border border-white/[0.06] bg-white/[0.03] p-4 space-y-3"
+          className="rounded-2xl border border-border bg-surface p-4 space-y-3"
         >
           <Skeleton variant="text" className="h-3 w-20" />
           <Skeleton variant="text" className="h-7 w-16" />
@@ -74,7 +74,7 @@ export function TaskListSkeleton({ count = 3, className }: CountProps) {
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="flex items-start justify-between gap-3 rounded-xl border border-white/10 border-l-4 border-l-white/15 bg-white/5 p-4"
+          className="flex items-start justify-between gap-3 rounded-xl border border-border border-l-4 border-l-border bg-surface p-4"
         >
           <div className="min-w-0 flex-1 space-y-2">
             <Skeleton variant="text" className="h-2.5 w-24" />
@@ -129,7 +129,7 @@ export function ChartSkeleton({ className }: { className?: string }) {
   return (
     <SkeletonSection
       label="Loading your chart"
-      className={cn('rounded-2xl border border-white/[0.06] bg-white/[0.03] p-6 space-y-4', className)}
+      className={cn('rounded-2xl border border-border bg-surface p-6 space-y-4', className)}
     >
       <Skeleton variant="text" className="h-4 w-40" />
       <Skeleton variant="rectangular" className="h-48 w-full" />
@@ -151,9 +151,9 @@ export function CardSkeleton({
   return (
     <SkeletonSection
       label={label}
-      className={cn('rounded-2xl border border-white/[0.06] bg-white/[0.03] p-6 space-y-4', className)}
+      className={cn('rounded-2xl border border-border bg-surface p-6 space-y-4', className)}
     >
-      <div className="flex items-center gap-2.5 border-b border-white/10 pb-3">
+      <div className="flex items-center gap-2.5 border-b border-border pb-3">
         <Skeleton variant="circular" className="h-5 w-5" />
         <Skeleton variant="text" className="h-4 w-44" />
       </div>

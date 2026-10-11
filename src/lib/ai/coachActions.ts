@@ -1,3 +1,4 @@
+import { categoryColors } from '@/styles/theme';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { tool } from 'ai';
 import { z } from 'zod';
@@ -148,7 +149,7 @@ export async function everydayGoalId(db: Db, userId: string): Promise<string> {
       title: EVERYDAY_GOAL,
       description: 'One-off tasks that do not belong to a bigger goal.',
       category: 'custom',
-      color: '#64FFDA',
+      color: categoryColors.custom,
       icon: 'target',
       status: 'active',
       progress_pct: 0,
@@ -272,16 +273,7 @@ async function runRescheduleTask(db: Db, userId: string, today: string, input: z
   };
 }
 
-const CATEGORY_COLOURS: Record<(typeof CATEGORIES)[number], string> = {
-  fitness: '#FF6B6B',
-  education: '#6C63FF',
-  career: '#00D4FF',
-  creative: '#A855F7',
-  health: '#10B981',
-  finance: '#FFD93D',
-  social: '#EC4899',
-  custom: '#8B5CF6',
-};
+const CATEGORY_COLOURS: Record<(typeof CATEGORIES)[number], string> = categoryColors;
 
 /** Fits inside the actions route's 60s maxDuration with room for the inserts. */
 const PLAN_DEADLINE_MS = 35_000;

@@ -74,6 +74,8 @@ makes it turnkey.
 | Supabase auth rate limits | [AUTH-SETUP.md](./AUTH-SETUP.md) §4 |
 | Cloudflare Turnstile keys | [AUTH-SETUP.md](./AUTH-SETUP.md) §3 |
 | Upstash Redis instance | [RATE-LIMITING.md](./RATE-LIMITING.md) |
+| Gmail: enable the Gmail API, add the callback URL, set `GOOGLE_CLIENT_ID/SECRET` and `INTEGRATIONS_KEY` | [GMAIL.md](./GMAIL.md) |
+| WhatsApp: Meta app, Embedded Signup configuration, webhook, `WHATSAPP_*` variables | [WHATSAPP.md](./WHATSAPP.md) |
 | Vercel project, domain, env vars, Analytics | this file |
 | Supabase daily backups / PITR (paid plan) | — |
 | Custom SMTP for branded auth email | — |

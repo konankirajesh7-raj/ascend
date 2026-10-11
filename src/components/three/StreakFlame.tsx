@@ -121,7 +121,7 @@ export default function StreakFlame({
     >
       {reducedMotion && (
         <div
-          className="absolute inset-x-1/4 bottom-0 rounded-full bg-gradient-to-t from-[#F59E0B]/80 via-[#F97316]/50 to-transparent"
+          className="absolute inset-x-1/4 bottom-0 rounded-full bg-gradient-to-t from-warning/80 via-accent/50 to-transparent"
           style={{ height: `${Math.min(35 + streakLength * 4, 100)}%` }}
           aria-hidden="true"
         />

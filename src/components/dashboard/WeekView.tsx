@@ -24,11 +24,11 @@ interface WeekViewProps {
 }
 
 function fillFor(pct: number, total: number) {
-  if (total === 0) return 'bg-white/10';
-  if (pct === 100) return 'bg-amber-400/85';
-  if (pct >= 50) return 'bg-emerald-400/75';
-  if (pct > 0) return 'bg-emerald-800/70';
-  return 'bg-white/10';
+  if (total === 0) return 'bg-surface-3';
+  if (pct === 100) return 'bg-warning/85';
+  if (pct >= 50) return 'bg-success/75';
+  if (pct > 0) return 'bg-success/70';
+  return 'bg-surface-3';
 }
 
 export function WeekView({ tasks, onCompleteTask, onSkipTask, onChanged }: WeekViewProps) {
@@ -108,7 +108,7 @@ export function WeekView({ tasks, onCompleteTask, onSkipTask, onChanged }: WeekV
   if (!today) {
     return (
       <GlassCard className="p-5">
-        <div className="h-44 animate-pulse rounded-xl bg-white/5" aria-hidden="true" />
+        <div className="h-44 animate-pulse rounded-xl bg-surface-2" aria-hidden="true" />
       </GlassCard>
     );
   }
@@ -117,12 +117,12 @@ export function WeekView({ tasks, onCompleteTask, onSkipTask, onChanged }: WeekV
     <GlassCard className="p-5">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-white">Week overview</h2>
-          <p className="text-xs text-white/50">
+          <h2 className="text-lg font-semibold text-fg">Week overview</h2>
+          <p className="text-xs text-muted">
             {isMobile ? 'Tap a day to see its tasks' : 'Click a day to expand, drag a task to move it'}
           </p>
         </div>
-        <span className="text-xs text-white/50">Completion heatmap</span>
+        <span className="text-xs text-muted">Completion heatmap</span>
       </div>
 
       <div className="grid grid-cols-7 gap-2">
@@ -157,30 +157,30 @@ export function WeekView({ tasks, onCompleteTask, onSkipTask, onChanged }: WeekV
                     }
               }
               className={`rounded-xl p-1 text-center transition-all ${
-                isOpen ? 'bg-white/10' : 'hover:bg-white/5'
-              } ${isDropTarget ? 'ring-2 ring-[#6C63FF]' : ''}`}
+                isOpen ? 'bg-surface-3' : 'hover:bg-surface-2'
+              } ${isDropTarget ? 'ring-2 ring-primary' : ''}`}
             >
               <div
                 className={`mx-auto mb-2 aspect-square rounded-lg transition-colors ${fillFor(
                   day.pct,
                   day.tasks.length
-                )} ${isToday ? 'ring-2 ring-white/60' : ''}`}
+                )} ${isToday ? 'ring-2 ring-primary' : ''}`}
               />
-              <p className="text-[10px] text-white/50">{format(day.date, 'EEE')}</p>
-              <p className="text-xs font-medium text-white">{day.pct}%</p>
+              <p className="text-[10px] text-muted">{format(day.date, 'EEE')}</p>
+              <p className="text-xs font-medium text-fg">{day.pct}%</p>
             </button>
           );
         })}
       </div>
 
       {expandedDay && (
-        <div className="mt-5 border-t border-white/10 pt-4">
+        <div className="mt-5 border-t border-border pt-4">
           <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-semibold text-white">
-              <CalendarDays size={15} className="text-[#6C63FF]" />
+            <div className="flex items-center gap-2 text-sm font-semibold text-fg">
+              <CalendarDays size={15} className="text-primary-ink" />
               {format(expandedDay.date, 'EEEE, d MMM')}
             </div>
-            <span className="text-xs text-white/50">
+            <span className="text-xs text-muted">
               {expandedDay.tasks.length > 0
                 ? `${expandedDay.completed} of ${expandedDay.tasks.length} done`
                 : 'Nothing scheduled'}
@@ -188,7 +188,7 @@ export function WeekView({ tasks, onCompleteTask, onSkipTask, onChanged }: WeekV
           </div>
 
           {expandedDay.tasks.length === 0 ? (
-            <p className="py-4 text-center text-sm text-white/50">
+            <p className="py-4 text-center text-sm text-muted">
               No routines booked for this day yet.
             </p>
           ) : (
@@ -226,7 +226,7 @@ export function WeekView({ tasks, onCompleteTask, onSkipTask, onChanged }: WeekV
                   >
                     <GripVertical
                       size={14}
-                      className="pointer-events-none absolute -left-4 top-1/2 -translate-y-1/2 text-white/20 opacity-0 transition-opacity group-hover:opacity-100"
+                      className="pointer-events-none absolute -left-4 top-1/2 -translate-y-1/2 text-subtle opacity-0 transition-opacity group-hover:opacity-100"
                     />
                     {card}
                   </div>

@@ -88,30 +88,30 @@ export default class ErrorBoundary extends React.Component<
       <div
         role="alert"
         className={cn(
-          'rounded-2xl border border-rose-500/25 bg-rose-500/[0.07] p-5',
+          'rounded-2xl border border-danger/25 bg-danger/[0.07] p-5',
           'flex flex-col gap-3',
           className
         )}
       >
-        <div className="flex items-center gap-2 text-sm font-semibold text-rose-200">
+        <div className="flex items-center gap-2 text-sm font-semibold text-danger-ink">
           <AlertTriangle size={16} />
           <span>{section ? `${section} didn't load` : "This section didn't load"}</span>
         </div>
 
-        <p className="text-xs leading-relaxed text-white/65">
+        <p className="text-xs leading-relaxed text-muted">
           Something broke on our side, not yours. The rest of the page still works — try
           reloading this part, and send us the details if it keeps happening.
         </p>
 
         {error.digest && (
-          <p className="font-mono text-[11px] text-white/35">Reference: {error.digest}</p>
+          <p className="font-mono text-[11px] text-subtle">Reference: {error.digest}</p>
         )}
 
         <div className="flex flex-wrap gap-2 pt-1">
           <button
             type="button"
             onClick={this.reset}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white/10 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-surface-3 px-4 text-xs font-semibold text-fg transition-colors hover:bg-surface-3"
           >
             <RotateCcw size={14} /> Try again
           </button>
@@ -119,7 +119,7 @@ export default class ErrorBoundary extends React.Component<
           {mailto ? (
             <a
               href={mailto}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-surface px-4 text-xs font-semibold text-fg-soft transition-colors hover:bg-surface-3 hover:text-fg"
             >
               <Send size={14} /> Report this
             </a>
@@ -127,7 +127,7 @@ export default class ErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={() => void this.copyDetails()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-surface px-4 text-xs font-semibold text-fg-soft transition-colors hover:bg-surface-3 hover:text-fg"
             >
               {this.state.copied ? <Check size={14} /> : <Copy size={14} />}
               {this.state.copied ? 'Details copied' : 'Copy error details'}

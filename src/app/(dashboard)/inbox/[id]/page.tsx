@@ -8,6 +8,7 @@ import PageTransition from '@/components/ui/PageTransition';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import { CardSkeleton } from '@/components/ui/Skeletons';
 import { toastError } from '@/components/ui/toast';
+import { AutoAddedBanner, AutoReason } from '@/components/circulars/AutoAdded';
 import CircularReview from '@/components/circulars/CircularReview';
 import CircularTracker from '@/components/circulars/CircularTracker';
 import { AlsoFound } from '@/components/circulars/SharedStatus';
@@ -35,9 +36,9 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
   const { stale } = notice;
 
   return (
-    <PageTransition className="min-h-screen bg-[#0A192F] p-4 md:p-8">
+    <PageTransition className="min-h-screen bg-bg p-4 md:p-8">
       <div className="mx-auto max-w-4xl space-y-5">
-        <Link href="/inbox" className="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white">
+        <Link href="/inbox" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
           <ArrowLeft size={16} /> All notices
         </Link>
 
@@ -49,26 +50,26 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
           {notice.isLoading ? (
             <CardSkeleton />
           ) : notice.missing || !circular ? (
-            <p className="text-sm text-white/60">This notice was not found.</p>
+            <p className="text-sm text-muted">This notice was not found.</p>
           ) : circular.status === 'processing' ? (
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#64FFDA]/30 bg-[#64FFDA]/5 px-6 py-12 text-center" role="status">
-              <Loader2 size={28} className="animate-spin text-[#64FFDA]" />
-              <p className="text-base font-semibold text-white">Still reading this notice…</p>
-              <p className="text-xs text-white/55">This page updates by itself.</p>
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 px-6 py-12 text-center" role="status">
+              <Loader2 size={28} className="animate-spin text-primary-ink" />
+              <p className="text-base font-semibold text-fg">Still reading this notice…</p>
+              <p className="text-xs text-muted">This page updates by itself.</p>
               {stale && (
-                <button type="button" onClick={() => void readAgain()} disabled={retrying} className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 px-4 text-sm text-white hover:bg-white/10">
+                <button type="button" onClick={() => void readAgain()} disabled={retrying} className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-4 text-sm text-fg hover:bg-surface-3">
                   {retrying ? <Loader2 size={15} className="animate-spin" /> : <RotateCcw size={15} />} Taking too long — read again
                 </button>
               )}
             </div>
           ) : circular.status === 'failed' ? (
-            <div className="space-y-3 rounded-2xl border border-red-400/30 bg-red-500/10 p-5">
-              <p className="flex items-center gap-2 font-semibold text-red-100">
+            <div className="space-y-3 rounded-2xl border border-danger/30 bg-danger/10 p-5">
+              <p className="flex items-center gap-2 font-semibold text-danger-ink">
                 <AlertTriangle size={18} /> This notice could not be read
               </p>
-              <p className="text-sm text-red-100/80">{circular.error ?? 'Something went wrong.'}</p>
+              <p className="text-sm text-danger-ink">{circular.error ?? 'Something went wrong.'}</p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => void readAgain()} disabled={retrying} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white/15 px-4 text-sm font-medium text-white hover:bg-white/20 disabled:opacity-60">
+                <button type="button" onClick={() => void readAgain()} disabled={retrying} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-surface-3 px-4 text-sm font-medium text-fg hover:bg-surface-3 disabled:opacity-60">
                   {retrying ? <Loader2 size={15} className="animate-spin" /> : <RotateCcw size={15} />} Read again
                 </button>
                 <button
@@ -77,25 +78,34 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
                     await notice.dismiss().catch(() => undefined);
                     router.push('/inbox');
                   }}
-                  className="min-h-10 rounded-xl px-4 text-sm text-white/70 hover:bg-white/10"
+                  className="min-h-10 rounded-xl px-4 text-sm text-fg-soft hover:bg-surface-3"
                 >
                   Remove
                 </button>
               </div>
             </div>
           ) : circular.status === 'ready' && circular.extraction ? (
-            <CircularReview
-              circular={circular}
-              onCommit={notice.commit}
-              onDismiss={async () => {
-                await notice.dismiss();
-                router.push('/inbox');
-              }}
-            />
+            <div className="space-y-3">
+              {/* It arrived on its own and the planner left it: say why. */}
+              <AutoReason circular={circular} />
+              <CircularReview
+                circular={circular}
+                onCommit={notice.commit}
+                onDismiss={async () => {
+                  await notice.dismiss();
+                  router.push('/inbox');
+                }}
+              />
+            </div>
           ) : circular.status === 'dismissed' ? (
-            <p className="text-sm text-white/60">You dismissed this notice.</p>
+            <p className="text-sm text-muted">You dismissed this notice.</p>
           ) : (
-            <CircularTracker circular={circular} items={notice.items} onToggle={notice.setDone} onOpenFiles={notice.fileLinks} />
+            <div className="space-y-4">
+              {circular.status === 'committed' && circular.auto_added && circular.import_batch_id && (
+                <AutoAddedBanner circular={circular} tasks={notice.items.filter((item) => item.task_id).length} onUndo={notice.undo} />
+              )}
+              <CircularTracker circular={circular} items={notice.items} onToggle={notice.setDone} onOpenFiles={notice.fileLinks} />
+            </div>
           )}
         </ErrorBoundary>
 

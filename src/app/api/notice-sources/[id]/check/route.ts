@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { authenticatedRequest, rateLimit } from '@/app/api/ai/_utils';
 import type { RateLimitConfig } from '@/lib/utils/rate-limit';
+import { autoPlanMany } from '@/lib/autoplan/run';
 import { checkSource, type NoticeSource } from '@/lib/noticeboard/check';
 import { createAdminClient } from '@/lib/supabase/admin';
 
@@ -30,12 +31,26 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
 
     // 80 s of work, then the AI read is aborted: with the last fetch still in
     // flight that stays well inside maxDuration.
+    const admin = createAdminClient();
     const result = await checkSource(supabase, source as NoticeSource, {
       maxImports: 2,
       deadline: Date.now() + 80_000,
-      statusDb: createAdminClient(),
+      statusDb: admin,
     });
-    return NextResponse.json(result, { headers: limit.headers });
+
+    // The same planner the cron uses (it needs the service role to commit).
+    let status = result.status;
+    if (result.imported.length) {
+      const plan = await autoPlanMany(
+        admin,
+        user.id,
+        result.imported.map((notice) => notice.circularId),
+        { trusted: true, via: 'your college notice board' },
+      );
+      const tasks = plan.added.reduce((sum, notice) => sum + notice.tasks, 0);
+      if (tasks) status = `${status} ${tasks} ${tasks === 1 ? 'task was' : 'tasks were'} added to your plan — open the notice to undo.`;
+    }
+    return NextResponse.json({ ...result, status }, { headers: limit.headers });
   } catch (error) {
     console.error('[notice-sources.check]', error);
     return NextResponse.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
