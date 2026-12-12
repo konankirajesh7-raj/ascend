@@ -1,0 +1,2416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCEND — Full Project Build Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --violet: #6C63FF; --cyan: #00D4FF; --coral: #FF6B6B; --gold: #FFD93D;
+    --emerald: #10B981; --lavender: #A855F7; --mint: #64FFDA; --amber: #F59E0B;
+    --rose: #F43F5E; --indigo: #6366F1; --pink: #FF79C6; --bg: #0A0A1A;
+    --surface: rgba(255,255,255,0.05); --border: rgba(255,255,255,0.08);
+    --text: #E2E8F0; --text2: #94A3B8;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text);
+    line-height:1.7; font-size:15px; padding:0;
+  }
+  .container { max-width:1100px; margin:0 auto; padding:40px 30px; }
+
+  /* HERO BANNER */
+  .hero {
+    background: linear-gradient(135deg, #0A0A1A 0%, #1a0a3e 30%, #0a1a3f 60%, #0A0A1A 100%);
+    text-align:center; padding:80px 30px 60px; position:relative; overflow:hidden;
+    border-bottom: 2px solid var(--violet);
+  }
+  .hero::before {
+    content:''; position:absolute; top:-50%; left:-50%; width:200%; height:200%;
+    background: radial-gradient(circle at 30% 40%, rgba(108,99,255,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 70% 60%, rgba(0,212,255,0.1) 0%, transparent 50%),
+                radial-gradient(circle at 50% 80%, rgba(168,85,247,0.08) 0%, transparent 50%);
+    animation: aurora 20s ease-in-out infinite alternate;
+  }
+  @keyframes aurora { from{transform:rotate(0deg)} to{transform:rotate(5deg)} }
+  .hero h1 {
+    font-size:56px; font-weight:800; position:relative; z-index:1; letter-spacing:-1px;
+    background: linear-gradient(135deg, var(--violet), var(--cyan), var(--lavender), var(--mint));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    background-clip:text; margin-bottom:16px;
+  }
+  .hero .subtitle { font-size:18px; color:var(--text2); position:relative; z-index:1; }
+  .hero .meta {
+    display:inline-flex; gap:24px; margin-top:24px; padding:12px 28px;
+    background:var(--surface); border:1px solid var(--border); border-radius:12px;
+    position:relative; z-index:1; font-size:14px;
+  }
+  .hero .meta span { color:var(--text2); }
+  .hero .meta strong { color:var(--cyan); }
+
+  /* TABLE OF CONTENTS */
+  .toc {
+    background: linear-gradient(135deg, rgba(108,99,255,0.08), rgba(0,212,255,0.05));
+    border:1px solid rgba(108,99,255,0.2); border-radius:16px; padding:32px 36px;
+    margin:40px 0;
+  }
+  .toc h2 {
+    font-size:24px; color:var(--cyan); margin-bottom:20px; font-weight:700;
+    border-bottom:2px solid rgba(0,212,255,0.3); padding-bottom:10px;
+  }
+  .toc ol { padding-left:24px; }
+  .toc li { margin:6px 0; color:var(--text); }
+  .toc a { color:var(--violet); text-decoration:none; transition:color .2s; }
+  .toc a:hover { color:var(--cyan); }
+  .toc ul { list-style:disc; padding-left:24px; margin:4px 0; }
+
+  /* SECTIONS */
+  .section { margin:50px 0; page-break-inside:avoid; }
+  .section-header {
+    display:flex; align-items:center; gap:16px; margin-bottom:24px;
+    padding-bottom:14px; border-bottom:2px solid;
+  }
+  .section-num {
+    width:44px; height:44px; border-radius:12px; display:flex; align-items:center;
+    justify-content:center; font-weight:800; font-size:18px; color:#fff; flex-shrink:0;
+  }
+  .section-header h2 { font-size:28px; font-weight:700; }
+
+  /* GLASS CARD */
+  .glass {
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    padding:28px 32px; margin:20px 0;
+    box-shadow:0 8px 32px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .glass.glow-violet { border-color:rgba(108,99,255,0.25); box-shadow:0 8px 32px rgba(0,0,0,0.3), 0 0 20px rgba(108,99,255,0.08); }
+  .glass.glow-cyan { border-color:rgba(0,212,255,0.25); box-shadow:0 8px 32px rgba(0,0,0,0.3), 0 0 20px rgba(0,212,255,0.08); }
+  .glass.glow-coral { border-color:rgba(255,107,107,0.25); }
+  .glass.glow-emerald { border-color:rgba(16,185,129,0.25); }
+  .glass.glow-gold { border-color:rgba(255,217,61,0.25); }
+  .glass.glow-lavender { border-color:rgba(168,85,247,0.25); }
+  .glass.glow-mint { border-color:rgba(100,255,218,0.25); }
+  .glass.glow-amber { border-color:rgba(245,158,11,0.25); }
+  .glass.glow-rose { border-color:rgba(244,63,94,0.25); }
+
+  /* TABLES */
+  table { width:100%; border-collapse:separate; border-spacing:0; margin:16px 0; font-size:14px; }
+  table th {
+    padding:12px 16px; text-align:left; font-weight:600; font-size:13px;
+    text-transform:uppercase; letter-spacing:0.5px; color:var(--bg);
+  }
+  table td { padding:10px 16px; border-bottom:1px solid rgba(255,255,255,0.06); }
+  table tr:nth-child(even) td { background:rgba(255,255,255,0.02); }
+  table tr:hover td { background:rgba(255,255,255,0.05); }
+  table code { background:rgba(0,0,0,0.4); padding:2px 8px; border-radius:4px; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--cyan); }
+
+  /* COLOR SWATCH */
+  .swatch {
+    display:inline-block; width:16px; height:16px; border-radius:4px;
+    vertical-align:middle; margin-right:6px; border:1px solid rgba(255,255,255,0.2);
+  }
+
+  /* CODE BLOCKS */
+  pre {
+    background:#0d1117; border:1px solid rgba(255,255,255,0.1); border-radius:12px;
+    padding:20px 24px; overflow-x:auto; margin:16px 0; font-family:'JetBrains Mono',monospace;
+    font-size:13px; line-height:1.6; color:#c9d1d9;
+  }
+  code { font-family:'JetBrains Mono',monospace; }
+  .code-inline {
+    background:rgba(108,99,255,0.15); padding:2px 8px; border-radius:4px;
+    font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--violet);
+  }
+
+  /* BLOCKQUOTES */
+  blockquote {
+    border-left:4px solid; padding:16px 24px; margin:16px 0; border-radius:0 12px 12px 0;
+    background:rgba(255,255,255,0.03); font-style:italic;
+  }
+  blockquote.bq-violet { border-color:var(--violet); }
+  blockquote.bq-cyan { border-color:var(--cyan); }
+  blockquote.bq-emerald { border-color:var(--emerald); }
+  blockquote.bq-coral { border-color:var(--coral); }
+  blockquote.bq-gold { border-color:var(--gold); }
+  blockquote.bq-amber { border-color:var(--amber); }
+
+  /* CALLOUT BOXES */
+  .callout {
+    border-radius:12px; padding:16px 24px; margin:16px 0; font-size:14px;
+    display:flex; gap:12px; align-items:flex-start;
+  }
+  .callout-icon { font-size:20px; flex-shrink:0; margin-top:2px; }
+  .callout.important { background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.3); }
+  .callout.note { background:rgba(0,212,255,0.08); border:1px solid rgba(0,212,255,0.2); }
+  .callout.tip { background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.2); }
+  .callout.warning { background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); }
+
+  /* PHASE HEADERS */
+  .phase-header {
+    padding:24px 32px; border-radius:16px; margin:40px 0 24px; position:relative; overflow:hidden;
+  }
+  .phase-header h3 { font-size:24px; font-weight:700; color:#fff; margin-bottom:8px; }
+  .phase-header .phase-meta { display:flex; gap:24px; font-size:14px; color:rgba(255,255,255,0.8); flex-wrap:wrap; }
+  .phase-header .phase-meta span { display:flex; align-items:center; gap:6px; }
+
+  /* TASK ITEMS */
+  .task-item {
+    display:flex; gap:12px; align-items:flex-start; padding:10px 0;
+    border-bottom:1px solid rgba(255,255,255,0.04);
+  }
+  .task-item input[type=checkbox] {
+    width:18px; height:18px; margin-top:3px; accent-color:var(--violet); flex-shrink:0;
+  }
+  .task-id {
+    font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600;
+    padding:2px 8px; border-radius:6px; flex-shrink:0; margin-top:2px;
+  }
+  .task-content { flex:1; }
+  .task-content strong { color:var(--text); }
+
+  /* SUB HEADINGS */
+  h3 { font-size:20px; font-weight:700; margin:28px 0 14px; }
+  h4 { font-size:17px; font-weight:600; margin:20px 0 10px; color:var(--text2); }
+  h5 { font-size:15px; font-weight:600; margin:16px 0 8px; }
+
+  /* DELIVERABLE BOX */
+  .deliverable {
+    background:linear-gradient(135deg, rgba(16,185,129,0.1), rgba(16,185,129,0.05));
+    border:1px solid rgba(16,185,129,0.3); border-radius:12px; padding:16px 24px;
+    margin:24px 0; font-size:14px;
+  }
+  .deliverable::before { content:'✅ '; font-size:16px; }
+
+  /* ARCHITECTURE BOXES */
+  .arch-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:16px; margin:20px 0; }
+  .arch-box {
+    border-radius:12px; padding:20px; border:1px solid;
+  }
+  .arch-box h4 { margin:0 0 12px; font-size:15px; }
+  .arch-box ul { list-style:none; padding:0; }
+  .arch-box li { padding:4px 0; font-size:13px; color:var(--text2); }
+  .arch-box li::before { content:'→ '; color:inherit; }
+
+  /* FLOW DIAGRAM */
+  .flow-step {
+    display:flex; gap:16px; align-items:flex-start; padding:12px 0;
+    border-left:3px solid var(--violet); margin-left:20px; padding-left:24px;
+    position:relative;
+  }
+  .flow-step::before {
+    content:''; width:12px; height:12px; border-radius:50%; position:absolute;
+    left:-8px; top:16px;
+  }
+  .flow-label { font-weight:600; font-size:13px; min-width:140px; flex-shrink:0; }
+  .flow-desc { color:var(--text2); font-size:14px; }
+  .flow-divider {
+    margin:16px 0 16px 20px; padding:8px 20px; font-weight:700; font-size:13px;
+    color:var(--amber); text-transform:uppercase; letter-spacing:1px;
+    border-left:3px solid var(--amber); padding-left:24px;
+  }
+
+  /* BULLET LISTS */
+  ul.features { list-style:none; padding:0; }
+  ul.features li { padding:8px 0; padding-left:28px; position:relative; }
+  ul.features li::before {
+    content:'▸'; position:absolute; left:0; color:var(--violet); font-weight:700; font-size:18px;
+  }
+
+  /* GRADIENT DIVIDERS */
+  .divider {
+    height:2px; margin:50px 0;
+    background:linear-gradient(90deg, transparent, var(--violet), var(--cyan), var(--lavender), transparent);
+  }
+
+  /* PAGE BREAKS FOR PDF */
+  .page-break { page-break-before:always; }
+
+  /* PRINT STYLES */
+  @media print {
+    body { background:#0A0A1A !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .container { padding:20px; }
+    .hero { padding:40px 20px 30px; }
+    .hero h1 { font-size:36px; }
+    .phase-header { page-break-before:always; }
+    pre { white-space:pre-wrap; word-wrap:break-word; }
+  }
+
+  /* LISTS */
+  ul, ol { padding-left:24px; }
+  li { margin:4px 0; }
+  strong { color:#fff; }
+  em { color:var(--cyan); font-style:italic; }
+  a { color:var(--violet); text-decoration:none; }
+  p { margin:10px 0; }
+  .mb-0 { margin-bottom:0; }
+  .mt-0 { margin-top:0; }
+</style>
+</head>
+<body>
+
+<!-- ============ HERO BANNER ============ -->
+<div class="hero">
+  <h1>ASCEND — Full Project Build Plan</h1>
+  <p class="subtitle">Personal Growth Companion Web Application</p>
+  <div class="meta">
+    <span><strong>Version:</strong> 1.0</span>
+    <span><strong>Date:</strong> September 5, 2026</span>
+    <span><strong>Status:</strong> Awaiting Approval</span>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- ============ TABLE OF CONTENTS ============ -->
+<div class="toc">
+  <h2>📋 Table of Contents</h2>
+  <ol>
+    <li><a href="#s1">Executive Summary</a></li>
+    <li><a href="#s2">Product Vision</a></li>
+    <li><a href="#s3">System Architecture</a></li>
+    <li><a href="#s4">Tech Stack</a></li>
+    <li><a href="#s5">Design System</a></li>
+    <li><a href="#s6">Build Phases</a>
+      <ul>
+        <li><a href="#p0">Phase 0 — Project Scaffolding &amp; Infrastructure</a></li>
+        <li><a href="#p1">Phase 1 — Authentication System</a></li>
+        <li><a href="#p2">Phase 2 — 3D Visual Foundation &amp; PixVerse Assets</a></li>
+        <li><a href="#p3">Phase 3 — Core Data Model &amp; Goal Builder</a></li>
+        <li><a href="#p4">Phase 4 — AI Coach Engine</a></li>
+        <li><a href="#p5">Phase 5 — Dashboard &amp; Progress System</a></li>
+        <li><a href="#p6">Phase 6 — Push Notifications &amp; Background Jobs</a></li>
+        <li><a href="#p7">Phase 7 — Settings, Onboarding &amp; Polish</a></li>
+        <li><a href="#p8">Phase 8 — Deployment &amp; Production Readiness</a></li>
+      </ul>
+    </li>
+    <li><a href="#s7">Database Schema</a></li>
+    <li><a href="#s8">AI Coach Architecture</a></li>
+    <li><a href="#s9">Points, Levels &amp; Badges System</a></li>
+    <li><a href="#s10">Timeline Summary</a></li>
+    <li><a href="#s11">Post-Launch Roadmap</a></li>
+    <li><a href="#s12">API Keys &amp; Accounts Required</a></li>
+  </ol>
+</div>
+
+<div class="divider"></div>
+
+<!-- ============ SECTION 1: EXECUTIVE SUMMARY ============ -->
+<div class="section" id="s1">
+  <div class="section-header" style="border-color:var(--violet);">
+    <div class="section-num" style="background:linear-gradient(135deg, var(--violet), var(--cyan));">1</div>
+    <h2 style="color:var(--violet);">Executive Summary</h2>
+  </div>
+
+  <div class="glass glow-violet">
+    <p><strong>ASCEND</strong> is a personal growth companion web application that turns big goals into daily action, rewards consistency with a points-and-levels gamification system, and pairs everything with an AI coach that gives honest, data-grounded feedback when users are falling behind.</p>
+    <p>Most goal apps either gamify (points, streaks) or coach (reminders, check-ins) — rarely both. Ascend combines specific, honest AI feedback, a levels-and-badges system, and week-over-week timetable adjustments grounded in the real reasons behind what's slipping.</p>
+  </div>
+
+  <h3 style="color:var(--cyan);">Key Differentiators</h3>
+  <ul class="features">
+    <li><strong>AI Coach</strong> that compares what users <em>said</em> they wanted against what they <em>actually did</em> — and says it straight</li>
+    <li><strong>Three-layer architecture</strong>: Goals → Schedules → Feedback Loop — every task stays visibly connected to the goal it serves</li>
+    <li><strong>Adaptive timetable</strong>: The AI proposes schedule changes based on actual skip patterns, not just repeating a broken plan</li>
+    <li><strong>Immersive 3D experience</strong>: Full Three.js visuals, glassmorphic design, AI-generated video backgrounds via PixVerse</li>
+  </ul>
+
+  <h3 style="color:var(--cyan);">Target Users</h3>
+  <p>Students, working professionals, fitness-focused people, side-project builders — anyone trying to build habits, hit personal goals, or stay consistent. Built for the general public, not power users. Usable on day one with zero setup.</p>
+</div>
+
+<div class="divider"></div>
+
+<!-- ============ SECTION 2: PRODUCT VISION ============ -->
+<div class="section page-break" id="s2">
+  <div class="section-header" style="border-color:var(--cyan);">
+    <div class="section-num" style="background:linear-gradient(135deg, var(--cyan), var(--mint));">2</div>
+    <h2 style="color:var(--cyan);">Product Vision</h2>
+  </div>
+
+  <h3 style="color:var(--mint);">One-Line Pitch</h3>
+  <blockquote class="bq-cyan">
+    Ascend turns your goals into daily and weekly action, rewards consistency with points, levels, and badges, and pairs it all with an AI coach that gives it to you straight when you're falling behind.
+  </blockquote>
+
+  <h3 style="color:var(--mint);">The Problem</h3>
+  <p>Most people don't fail at their goals because the goals are wrong — they fail because there's no bridge between "I want to get fit / learn a skill / build a habit" and "what do I actually do today." Habit trackers show streaks. Task apps show checklists. Almost none of them tell you, honestly, whether you're actually moving toward what you said you wanted — and almost none push back when you start drifting.</p>
+
+  <h3 style="color:var(--mint);">Core Concept — Three Layers</h3>
+  <pre style="border-color:rgba(0,212,255,0.3); color:var(--cyan);">
+┌─────────────────────────────────────────────┐
+│                   GOALS                      │
+│  The big things: "get exam-ready",           │
+│  "run a 10K", "learn guitar"                 │
+├─────────────────────────────────────────────┤
+│                 SCHEDULES                    │
+│  Goals broken into weekly and daily tasks    │
+├─────────────────────────────────────────────┤
+│              FEEDBACK LOOP                   │
+│  Points, levels, badges, and an AI coach     │
+│  that watches how well the daily/weekly      │
+│  layer is actually serving the goal layer    │
+└─────────────────────────────────────────────┘</pre>
+
+  <h3 style="color:var(--mint);">A Day in the Life</h3>
+  <div class="glass glow-cyan">
+    <p>Priya sets a goal to prep for a certification exam. Ascend turns that into a weekly study schedule and daily blocks. She completes her morning block and earns points; a badge pops for a five-day streak. She skips her evening block — the AI coach asks why, right then, and she taps "ran out of time." That night, her daily summary lands: one block done, one missed (reason: ran out of time), a modest points day, but still moving her exam-prep goal forward. By Sunday, the weekly summary makes the pattern obvious — evening blocks have slipped three times this week, always for the same reason — and the coach doesn't let it pass quietly: "Evenings aren't working for you. Want to shift this block earlier instead of writing it off again next week?" Priya approves the change, and next week's timetable moves that block to the afternoon instead of repeating a slot that clearly wasn't working.</p>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ============ SECTION 3: SYSTEM ARCHITECTURE ============ -->
+<div class="section page-break" id="s3">
+  <div class="section-header" style="border-color:var(--lavender);">
+    <div class="section-num" style="background:linear-gradient(135deg, var(--lavender), var(--violet));">3</div>
+    <h2 style="color:var(--lavender);">System Architecture</h2>
+  </div>
+
+  <div class="arch-grid">
+    <div class="arch-box" style="background:rgba(108,99,255,0.08); border-color:rgba(108,99,255,0.3);">
+      <h4 style="color:var(--violet);">🖥️ Frontend — Next.js 15 App Router</h4>
+      <ul>
+        <li style="color:var(--violet);">Landing Page — 3D Hero + PixVerse Video</li>
+        <li style="color:var(--violet);">Auth Pages — Google + Email Login</li>
+        <li style="color:var(--violet);">Dashboard — 3D Progress Visualizations</li>
+        <li style="color:var(--violet);">Goal &amp; Schedule Builder</li>
+        <li style="color:var(--violet);">AI Coach Chat</li>
+        <li style="color:var(--violet);">Profile &amp; Settings</li>
+      </ul>
+    </div>
+    <div class="arch-box" style="background:rgba(0,212,255,0.08); border-color:rgba(0,212,255,0.3);">
+      <h4 style="color:var(--cyan);">🎨 3D Rendering — React Three Fiber</h4>
+      <ul>
+        <li style="color:var(--cyan);">Three.js Scenes</li>
+        <li style="color:var(--cyan);">Particle Systems</li>
+        <li style="color:var(--cyan);">Glassmorphism + Shaders</li>
+        <li style="color:var(--cyan);">Framer Motion 3D</li>
+      </ul>
+    </div>
+    <div class="arch-box" style="background:rgba(16,185,129,0.08); border-color:rgba(16,185,129,0.3);">
+      <h4 style="color:var(--emerald);">⚙️ Backend — Supabase</h4>
+      <ul>
+        <li style="color:var(--emerald);">Auth Service — Google OAuth + Email</li>
+        <li style="color:var(--emerald);">PostgreSQL Database — Goals, Tasks, Points, Badges</li>
+        <li style="color:var(--emerald);">Realtime Engine — Live Updates</li>
+        <li style="color:var(--emerald);">Edge Functions — AI Proxy + Cron Jobs</li>
+        <li style="color:var(--emerald);">Storage — User Avatars + Assets</li>
+        <li style="color:var(--emerald);">Row Level Security — Data Isolation</li>
+      </ul>
+    </div>
+    <div class="arch-box" style="background:rgba(100,255,218,0.08); border-color:rgba(100,255,218,0.3);">
+      <h4 style="color:var(--mint);">🤖 AI Layer</h4>
+      <ul>
+        <li style="color:var(--mint);">Google Gemini API — Primary Coach Brain, Summaries, Plans, Analysis</li>
+        <li style="color:var(--mint);">Groq API — Fast Fallback, Quick Nudges, Pattern Checks</li>
+      </ul>
+    </div>
+    <div class="arch-box" style="background:rgba(168,85,247,0.08); border-color:rgba(168,85,247,0.3);">
+      <h4 style="color:var(--lavender);">🎬 Media Generation — PixVerse CLI</h4>
+      <ul>
+        <li style="color:var(--lavender);">AI Video Generation — Hero Videos + Background Loops</li>
+      </ul>
+    </div>
+    <div class="arch-box" style="background:rgba(255,107,107,0.08); border-color:rgba(255,107,107,0.3);">
+      <h4 style="color:var(--coral);">🚀 Deployment — Vercel</h4>
+      <ul>
+        <li style="color:var(--coral);">Edge Network — CDN + Serverless Functions + Analytics + Speed Insights</li>
+      </ul>
+    </div>
+    <div class="arch-box" style="background:rgba(255,217,61,0.08); border-color:rgba(255,217,61,0.3);">
+      <h4 style="color:var(--gold);">🔔 Notifications</h4>
+      <ul>
+        <li style="color:var(--gold);">Service Worker — Web Push API</li>
+        <li style="color:var(--gold);">VAPID Keys — Push Subscriptions</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="color:var(--lavender);">Data Flow</h3>
+  <div class="glass glow-lavender">
+    <div class="flow-step" style="border-color:var(--violet);">
+      <span class="flow-label" style="color:var(--violet);">User → Frontend</span>
+      <span class="flow-desc">Creates a goal</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--violet);">
+      <span class="flow-label" style="color:var(--emerald);">Frontend → Supabase</span>
+      <span class="flow-desc">Insert goal record</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--violet);">
+      <span class="flow-label" style="color:var(--mint);">Frontend → AI</span>
+      <span class="flow-desc">"Generate a schedule for this goal"</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--violet);">
+      <span class="flow-label" style="color:var(--mint);">AI → Frontend</span>
+      <span class="flow-desc">Suggested weekly/daily tasks</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--violet);">
+      <span class="flow-label" style="color:var(--violet);">User → Frontend</span>
+      <span class="flow-desc">Approves schedule</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--violet);">
+      <span class="flow-label" style="color:var(--emerald);">Frontend → Supabase</span>
+      <span class="flow-desc">Insert task records</span>
+    </div>
+
+    <div class="flow-divider">📅 Daily Usage</div>
+
+    <div class="flow-step" style="border-color:var(--emerald);">
+      <span class="flow-label" style="color:var(--violet);">User → Frontend</span>
+      <span class="flow-desc">Completes a task</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--emerald);">
+      <span class="flow-label" style="color:var(--emerald);">Frontend → Supabase</span>
+      <span class="flow-desc">Update task status + calculate points</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--emerald);">
+      <span class="flow-label" style="color:var(--emerald);">Supabase → Frontend</span>
+      <span class="flow-desc">Realtime: updated stats</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--emerald);">
+      <span class="flow-label" style="color:var(--cyan);">Frontend → Frontend</span>
+      <span class="flow-desc">3D celebration animation</span>
+    </div>
+
+    <div class="flow-step" style="border-color:var(--coral);">
+      <span class="flow-label" style="color:var(--violet);">User → Frontend</span>
+      <span class="flow-desc">Skips a task</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--coral);">
+      <span class="flow-label" style="color:var(--mint);">Frontend → AI</span>
+      <span class="flow-desc">"Ask why" prompt</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--coral);">
+      <span class="flow-label" style="color:var(--mint);">AI → Frontend</span>
+      <span class="flow-desc">Skip reason capture UI</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--coral);">
+      <span class="flow-label" style="color:var(--violet);">User → Frontend</span>
+      <span class="flow-desc">Provides reason</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--coral);">
+      <span class="flow-label" style="color:var(--emerald);">Frontend → Supabase</span>
+      <span class="flow-desc">Store skip reason</span>
+    </div>
+
+    <div class="flow-divider">🌙 End of Day (Cron)</div>
+
+    <div class="flow-step" style="border-color:var(--amber);">
+      <span class="flow-label" style="color:var(--emerald);">Supabase → AI</span>
+      <span class="flow-desc">Trigger daily summary with full context</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--amber);">
+      <span class="flow-label" style="color:var(--mint);">AI → Supabase</span>
+      <span class="flow-desc">Generated summary + insights</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--amber);">
+      <span class="flow-label" style="color:var(--gold);">Supabase → User</span>
+      <span class="flow-desc">Push notification: "Summary ready"</span>
+    </div>
+
+    <div class="flow-divider">📊 End of Week (Cron)</div>
+
+    <div class="flow-step" style="border-color:var(--gold);">
+      <span class="flow-label" style="color:var(--emerald);">Supabase → AI</span>
+      <span class="flow-desc">Trigger weekly analysis</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--gold);">
+      <span class="flow-label" style="color:var(--mint);">AI → Supabase</span>
+      <span class="flow-desc">Summary + timetable adjustment proposal</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--gold);">
+      <span class="flow-label" style="color:var(--gold);">Supabase → User</span>
+      <span class="flow-desc">Push: "Weekly review ready"</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--gold);">
+      <span class="flow-label" style="color:var(--violet);">User → Frontend</span>
+      <span class="flow-desc">Reviews proposal → Accepts/Modifies</span>
+    </div>
+    <div class="flow-step" style="border-color:var(--gold);">
+      <span class="flow-label" style="color:var(--emerald);">Frontend → Supabase</span>
+      <span class="flow-desc">Update next week's schedule</span>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ============ SECTION 4: TECH STACK ============ -->
+<div class="section page-break" id="s4">
+  <div class="section-header" style="border-color:var(--coral);">
+    <div class="section-num" style="background:linear-gradient(135deg, var(--coral), var(--amber));">4</div>
+    <h2 style="color:var(--coral);">Tech Stack</h2>
+  </div>
+
+  <div class="glass glow-coral" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--coral), var(--amber));">
+        <th>Layer</th><th>Technology</th><th>Version</th><th>Justification</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><strong>Framework</strong></td><td>Next.js (App Router)</td><td>15.x</td><td>Server components, server actions, API routes, Vercel-native</td></tr>
+        <tr><td><strong>Language</strong></td><td>TypeScript</td><td>5.x</td><td>Full type safety across frontend + backend</td></tr>
+        <tr><td><strong>3D Engine</strong></td><td>React Three Fiber + Drei</td><td>Latest</td><td>Three.js in React with declarative API</td></tr>
+        <tr><td><strong>Animations</strong></td><td>Framer Motion + GSAP</td><td>Latest</td><td>Page transitions + complex timelines</td></tr>
+        <tr><td><strong>Styling</strong></td><td>Tailwind CSS</td><td>4.x</td><td>Utility-first + CSS variable theming</td></tr>
+        <tr><td><strong>State Mgmt</strong></td><td>Zustand</td><td>Latest</td><td>Minimal boilerplate, performant stores</td></tr>
+        <tr><td><strong>Auth</strong></td><td>Supabase Auth</td><td>Latest</td><td>Google OAuth + email/password + session mgmt</td></tr>
+        <tr><td><strong>Database</strong></td><td>Supabase PostgreSQL</td><td>15.x</td><td>RLS, realtime, edge functions, managed hosting</td></tr>
+        <tr><td><strong>AI Primary</strong></td><td>Google Gemini API</td><td>Latest</td><td>Long context window, strong reasoning for coaching</td></tr>
+        <tr><td><strong>AI Fallback</strong></td><td>Groq API</td><td>Latest</td><td>Ultra-fast inference for quick pattern checks</td></tr>
+        <tr><td><strong>3D Videos</strong></td><td>PixVerse CLI</td><td>1.3.x</td><td>AI-generated video backgrounds and hero content</td></tr>
+        <tr><td><strong>Push Notifs</strong></td><td>Web Push API + Service Workers</td><td>—</td><td>Browser-native push notifications</td></tr>
+        <tr><td><strong>Icons</strong></td><td>Lucide React</td><td>Latest</td><td>Clean, consistent icon set</td></tr>
+        <tr><td><strong>Validation</strong></td><td>Zod</td><td>Latest</td><td>Runtime schema validation for forms + API</td></tr>
+        <tr><td><strong>Date Utils</strong></td><td>date-fns</td><td>Latest</td><td>Lightweight date manipulation</td></tr>
+        <tr><td><strong>Toasts</strong></td><td>Sonner</td><td>Latest</td><td>Beautiful notification toasts</td></tr>
+        <tr><td><strong>Deployment</strong></td><td>Vercel</td><td>—</td><td>Edge network, preview deploys, analytics</td></tr>
+        <tr><td><strong>Package Mgr</strong></td><td>pnpm</td><td>Latest</td><td>Fast, disk-efficient</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ============ SECTION 5: DESIGN SYSTEM ============ -->
+<div class="section page-break" id="s5">
+  <div class="section-header" style="border-color:var(--gold);">
+    <div class="section-num" style="background:linear-gradient(135deg, var(--gold), var(--amber));">5</div>
+    <h2 style="color:var(--gold);">Design System</h2>
+  </div>
+
+  <h3 style="color:var(--gold);">5.1 Color Zones</h3>
+  <p>Each section of the app has its own color personality, creating a journey as users navigate.</p>
+
+  <!-- Zone 1 -->
+  <h4 style="color:var(--violet);">Zone 1 — Landing Page &amp; Auth</h4>
+  <div class="glass glow-violet" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--violet), var(--indigo));">
+        <th>Role</th><th>Color</th><th>Hex</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Background</td><td><span class="swatch" style="background:#0A0A1A;"></span>Deep Space</td><td><code>#0A0A1A</code></td></tr>
+        <tr><td>Primary</td><td><span class="swatch" style="background:#6C63FF;"></span>Electric Violet</td><td><code>#6C63FF</code></td></tr>
+        <tr><td>Accent</td><td><span class="swatch" style="background:#00D4FF;"></span>Cyan Pulse</td><td><code>#00D4FF</code></td></tr>
+        <tr><td>Text Primary</td><td><span class="swatch" style="background:#FFFFFF;"></span>White</td><td><code>#FFFFFF</code></td></tr>
+        <tr><td>Text Secondary</td><td><span class="swatch" style="background:#94A3B8;"></span>Silver</td><td><code>#94A3B8</code></td></tr>
+        <tr><td>Glow</td><td><span class="swatch" style="background:rgba(108,99,255,0.4);"></span>Violet Glow</td><td><code>rgba(108, 99, 255, 0.4)</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Zone 2 -->
+  <h4 style="color:var(--coral);">Zone 2 — Dashboard</h4>
+  <div class="glass glow-coral" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--coral), #EF4444);">
+        <th>Role</th><th>Color</th><th>Hex</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Background</td><td><span class="swatch" style="background:#0D1117;"></span>Dark Carbon</td><td><code>#0D1117</code></td></tr>
+        <tr><td>Primary</td><td><span class="swatch" style="background:#FF6B6B;"></span>Coral Fire</td><td><code>#FF6B6B</code></td></tr>
+        <tr><td>Accent</td><td><span class="swatch" style="background:#FFD93D;"></span>Gold Spark</td><td><code>#FFD93D</code></td></tr>
+        <tr><td>Success</td><td><span class="swatch" style="background:#10B981;"></span>Emerald</td><td><code>#10B981</code></td></tr>
+        <tr><td>Warning</td><td><span class="swatch" style="background:#F59E0B;"></span>Amber</td><td><code>#F59E0B</code></td></tr>
+        <tr><td>Danger</td><td><span class="swatch" style="background:#F43F5E;"></span>Rose</td><td><code>#F43F5E</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Zone 3 -->
+  <h4 style="color:var(--lavender);">Zone 3 — Goal Builder</h4>
+  <div class="glass glow-lavender" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--lavender), #7C3AED);">
+        <th>Role</th><th>Color</th><th>Hex</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Background</td><td><span class="swatch" style="background:#1A0A2E;"></span>Deep Purple</td><td><code>#1A0A2E</code></td></tr>
+        <tr><td>Primary</td><td><span class="swatch" style="background:#A855F7;"></span>Lavender</td><td><code>#A855F7</code></td></tr>
+        <tr><td>Accent</td><td><span class="swatch" style="background:#34D399;"></span>Emerald Growth</td><td><code>#34D399</code></td></tr>
+        <tr><td>Surface</td><td><span class="swatch" style="background:rgba(168,85,247,0.1);"></span>Glass Purple</td><td><code>rgba(168, 85, 247, 0.1)</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Zone 4 -->
+  <h4 style="color:var(--mint);">Zone 4 — AI Coach</h4>
+  <div class="glass glow-mint" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--mint), #0d9488);">
+        <th style="color:#0A192F;">Role</th><th style="color:#0A192F;">Color</th><th style="color:#0A192F;">Hex</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Background</td><td><span class="swatch" style="background:#0A192F;"></span>Navy Depth</td><td><code>#0A192F</code></td></tr>
+        <tr><td>Primary</td><td><span class="swatch" style="background:#64FFDA;"></span>Mint Glow</td><td><code>#64FFDA</code></td></tr>
+        <tr><td>Accent</td><td><span class="swatch" style="background:#FF79C6;"></span>Pink Soft</td><td><code>#FF79C6</code></td></tr>
+        <tr><td>Coach Bubble</td><td><span class="swatch" style="background:rgba(100,255,218,0.1);"></span>Mint Glass</td><td><code>rgba(100, 255, 218, 0.1)</code></td></tr>
+        <tr><td>User Bubble</td><td><span class="swatch" style="background:rgba(108,99,255,0.15);"></span>Blue Glass</td><td><code>rgba(108, 99, 255, 0.15)</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Zone 5 -->
+  <h4 style="color:var(--amber);">Zone 5 — Progress &amp; Stats</h4>
+  <div class="glass glow-amber" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--amber), #D97706);">
+        <th style="color:#0F172A;">Role</th><th style="color:#0F172A;">Color</th><th style="color:#0F172A;">Hex</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Background</td><td><span class="swatch" style="background:#0F172A;"></span>Slate Dark</td><td><code>#0F172A</code></td></tr>
+        <tr><td>Primary</td><td><span class="swatch" style="background:#F59E0B;"></span>Amber</td><td><code>#F59E0B</code></td></tr>
+        <tr><td>Accent</td><td><span class="swatch" style="background:#10B981;"></span>Success Green</td><td><code>#10B981</code></td></tr>
+        <tr><td>Chart Lines</td><td><span class="swatch" style="background:#22D3EE;"></span>Cyan</td><td><code>#22D3EE</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Zone 6 -->
+  <h4 style="color:var(--gold);">Zone 6 — Streaks &amp; Badges (Dynamic)</h4>
+  <div class="glass glow-gold" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--gold), var(--amber));">
+        <th style="color:#0A0A1A;">Rarity</th><th style="color:#0A0A1A;">Gradient</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Common</td><td><span style="display:inline-block;width:80px;height:16px;border-radius:4px;background:linear-gradient(90deg,#3B82F6,#6366F1);vertical-align:middle;margin-right:8px;"></span> <code>#3B82F6 → #6366F1</code> Blue to Indigo</td></tr>
+        <tr><td>Rare</td><td><span style="display:inline-block;width:80px;height:16px;border-radius:4px;background:linear-gradient(90deg,#8B5CF6,#A855F7);vertical-align:middle;margin-right:8px;"></span> <code>#8B5CF6 → #A855F7</code> Violet to Purple</td></tr>
+        <tr><td>Epic</td><td><span style="display:inline-block;width:80px;height:16px;border-radius:4px;background:linear-gradient(90deg,#F59E0B,#EF4444);vertical-align:middle;margin-right:8px;"></span> <code>#F59E0B → #EF4444</code> Amber to Red</td></tr>
+        <tr><td>Legendary</td><td><span style="display:inline-block;width:80px;height:16px;border-radius:4px;background:linear-gradient(90deg,#FFD700,#FF6B6B,#A855F7);vertical-align:middle;margin-right:8px;"></span> <code>#FFD700 → #FF6B6B → #A855F7</code> Gold → Coral → Purple</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="color:var(--gold);">5.2 Typography</h3>
+  <div class="glass" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--violet), var(--cyan));">
+        <th>Element</th><th>Font</th><th>Weight</th><th>Size</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Display / Hero</td><td>Inter</td><td>800 (ExtraBold)</td><td>48–72px</td></tr>
+        <tr><td>Headings</td><td>Inter</td><td>700 (Bold)</td><td>24–36px</td></tr>
+        <tr><td>Subheadings</td><td>Inter</td><td>600 (SemiBold)</td><td>18–20px</td></tr>
+        <tr><td>Body</td><td>Inter</td><td>400 (Regular)</td><td>14–16px</td></tr>
+        <tr><td>Captions / Labels</td><td>Inter</td><td>500 (Medium)</td><td>12–13px</td></tr>
+        <tr><td>Code / Stats</td><td>JetBrains Mono</td><td>500</td><td>14px</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="color:var(--gold);">5.3 3D Visual Elements Specification</h3>
+  <div class="glass" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--cyan), var(--mint));">
+        <th style="color:#0A0A1A;">Element</th><th style="color:#0A0A1A;">Location</th><th style="color:#0A0A1A;">Description</th><th style="color:#0A0A1A;">Performance</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><strong>Floating Orbs</strong></td><td>Landing Hero, Auth</td><td>5–8 translucent spheres orbiting slowly, color-coded</td><td>Low GPU</td></tr>
+        <tr><td><strong>Particle Ascend</strong></td><td>Task completion</td><td>Particles stream upward like sparks — "ascending" metaphor</td><td>Medium GPU</td></tr>
+        <tr><td><strong>Glassmorphic Cards</strong></td><td>Everywhere</td><td>Frosted glass with <code>backdrop-blur</code>, subtle border glow</td><td>CSS only</td></tr>
+        <tr><td><strong>3D Progress Ring</strong></td><td>Dashboard</td><td>Rotating torus/torus-knot that fills with gradient color</td><td>Medium GPU</td></tr>
+        <tr><td><strong>Aurora Mesh</strong></td><td>Section backgrounds</td><td>Animated gradient mesh that shifts colors slowly</td><td>Low GPU</td></tr>
+        <tr><td><strong>Badge Explosions</strong></td><td>Achievement unlock</td><td>Burst of 100+ colored particles from badge center</td><td>High GPU (brief)</td></tr>
+        <tr><td><strong>Streak Flame</strong></td><td>Dashboard sidebar</td><td>Animated fire particle that grows taller with streak length</td><td>Medium GPU</td></tr>
+        <tr><td><strong>Level-Up Blast</strong></td><td>Full-screen overlay</td><td>3-second full-screen 3D particle celebration</td><td>High GPU (brief)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout important">
+    <span class="callout-icon">⚠️</span>
+    <div><strong>IMPORTANT:</strong> All 3D effects must degrade gracefully: reduce particle counts on mobile, disable on <code class="code-inline">prefers-reduced-motion</code>, provide static fallbacks.</div>
+  </div>
+
+  <h3 style="color:var(--gold);">5.4 Glassmorphic Card Spec</h3>
+  <pre><span style="color:#FF79C6;">.glass-card</span> {
+  <span style="color:#8BE9FD;">background</span>: <span style="color:#F1FA8C;">rgba(255, 255, 255, 0.05)</span>;
+  <span style="color:#8BE9FD;">backdrop-filter</span>: <span style="color:#F1FA8C;">blur(16px)</span>;
+  <span style="color:#8BE9FD;">-webkit-backdrop-filter</span>: <span style="color:#F1FA8C;">blur(16px)</span>;
+  <span style="color:#8BE9FD;">border</span>: <span style="color:#F1FA8C;">1px solid rgba(255, 255, 255, 0.08)</span>;
+  <span style="color:#8BE9FD;">border-radius</span>: <span style="color:#BD93F9;">16px</span>;
+  <span style="color:#8BE9FD;">box-shadow</span>: 
+    <span style="color:#F1FA8C;">0 8px 32px rgba(0, 0, 0, 0.3)</span>,
+    <span style="color:#F1FA8C;">inset 0 1px 0 rgba(255, 255, 255, 0.05)</span>;
+}
+
+<span style="color:#FF79C6;">.glass-card:hover</span> {
+  <span style="color:#8BE9FD;">background</span>: <span style="color:#F1FA8C;">rgba(255, 255, 255, 0.08)</span>;
+  <span style="color:#8BE9FD;">border-color</span>: <span style="color:#F1FA8C;">rgba(255, 255, 255, 0.12)</span>;
+  <span style="color:#8BE9FD;">transform</span>: <span style="color:#F1FA8C;">translateY(-2px)</span>;
+  <span style="color:#8BE9FD;">box-shadow</span>: 
+    <span style="color:#F1FA8C;">0 12px 40px rgba(0, 0, 0, 0.4)</span>,
+    <span style="color:#F1FA8C;">0 0 20px rgba(108, 99, 255, 0.15)</span>;
+}</pre>
+</div>
+
+<div class="divider"></div>
+
+<!-- ============ SECTION 6: BUILD PHASES ============ -->
+<div class="section page-break" id="s6">
+  <div class="section-header" style="border-color:var(--emerald);">
+    <div class="section-num" style="background:linear-gradient(135deg, var(--emerald), var(--cyan));">6</div>
+    <h2 style="color:var(--emerald);">Build Phases</h2>
+  </div>
+
+  <!-- ===== PHASE 0 ===== -->
+  <div id="p0">
+    <div class="phase-header" style="background:linear-gradient(135deg, #6C63FF, #4338CA);">
+      <h3>Phase 0 — Project Scaffolding &amp; Infrastructure</h3>
+      <div class="phase-meta">
+        <span>⏱️ Duration: ~2 hours</span>
+        <span>🎯 Goal: Running dev environment with all tools connected</span>
+        <span>🔗 Dependencies: None</span>
+      </div>
+    </div>
+
+    <h4 style="color:var(--violet);">Tasks</h4>
+
+    <div class="task-item">
+      <input type="checkbox"><span class="task-id" style="background:rgba(108,99,255,0.2);color:var(--violet);">P0-01</span>
+      <div class="task-content"><strong>Initialize Next.js 15 project with TypeScript and App Router</strong>
+        <pre>pnpm create next-app@latest ascend --typescript --tailwind --eslint --app --src-dir</pre>
+      </div>
+    </div>
+
+    <div class="task-item">
+      <input type="checkbox"><span class="task-id" style="background:rgba(108,99,255,0.2);color:var(--violet);">P0-02</span>
+      <div class="task-content"><strong>Install core dependencies</strong>
+        <pre><span style="color:#6A9955;"># 3D</span>
+pnpm add three @react-three/fiber @react-three/drei @types/three
+
+<span style="color:#6A9955;"># Animations</span>
+pnpm add framer-motion gsap
+
+<span style="color:#6A9955;"># Backend</span>
+pnpm add @supabase/supabase-js @supabase/ssr
+
+<span style="color:#6A9955;"># AI</span>
+pnpm add @google/generative-ai groq-sdk
+
+<span style="color:#6A9955;"># UI &amp; Utils</span>
+pnpm add lucide-react zod zustand date-fns sonner
+pnpm add clsx tailwind-merge class-variance-authority
+
+<span style="color:#6A9955;"># Dev</span>
+pnpm add -D @types/node prettier eslint-config-prettier</pre>
+      </div>
+    </div>
+
+    <div class="task-item">
+      <input type="checkbox"><span class="task-id" style="background:rgba(108,99,255,0.2);color:var(--violet);">P0-03</span>
+      <div class="task-content"><strong>Configure environment variables (<code class="code-inline">.env.local</code>)</strong>
+        <pre><span style="color:#6A9955;"># Supabase</span>
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+
+<span style="color:#6A9955;"># AI</span>
+GEMINI_API_KEY=your_gemini_key
+GROQ_API_KEY=your_groq_key
+
+<span style="color:#6A9955;"># Push Notifications</span>
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=your_vapid_public_key
+VAPID_PRIVATE_KEY=your_vapid_private_key
+
+<span style="color:#6A9955;"># App</span>
+NEXT_PUBLIC_APP_URL=http://localhost:3000</pre>
+      </div>
+    </div>
+
+    <div class="task-item">
+      <input type="checkbox"><span class="task-id" style="background:rgba(108,99,255,0.2);color:var(--violet);">P0-04</span>
+      <div class="task-content"><strong>Set up folder structure</strong>
+        <pre>src/
+├── app/
+│   ├── (landing)/           # Public: landing page
+│   │   ├── page.tsx
+│   │   └── layout.tsx
+│   ├── (auth)/              # Public: login, signup, reset
+│   │   ├── login/page.tsx
+│   │   ├── signup/page.tsx
+│   │   ├── reset-password/page.tsx
+│   │   └── auth/callback/route.ts
+│   ├── (dashboard)/         # Protected: main app
+│   │   ├── dashboard/page.tsx
+│   │   ├── goals/
+│   │   │   ├── page.tsx
+│   │   │   ├── new/page.tsx
+│   │   │   └── [id]/page.tsx
+│   │   ├── coach/page.tsx
+│   │   ├── progress/page.tsx
+│   │   ├── badges/page.tsx
+│   │   ├── settings/page.tsx
+│   │   └── layout.tsx
+│   ├── api/
+│   │   ├── ai/
+│   │   │   ├── chat/route.ts
+│   │   │   ├── generate-plan/route.ts
+│   │   │   ├── daily-summary/route.ts
+│   │   │   └── weekly-summary/route.ts
+│   │   ├── notifications/
+│   │   │   ├── subscribe/route.ts
+│   │   │   └── send/route.ts
+│   │   └── cron/
+│   │       ├── daily-summary/route.ts
+│   │       ├── weekly-summary/route.ts
+│   │       ├── streak-check/route.ts
+│   │       └── task-reminder/route.ts
+│   ├── layout.tsx
+│   └── globals.css
+├── components/
+│   ├── three/               # 3D scenes and objects
+│   │   ├── HeroScene.tsx
+│   │   ├── AuthBackground.tsx
+│   │   ├── ProgressRing3D.tsx
+│   │   ├── ParticleAscend.tsx
+│   │   ├── StreakFlame.tsx
+│   │   ├── BadgeExplosion.tsx
+│   │   ├── LevelUpBlast.tsx
+│   │   └── AuroraBackground.tsx
+│   ├── ui/                  # Shared UI primitives
+│   │   ├── GlassCard.tsx
+│   │   ├── GradientText.tsx
+│   │   ├── GlowButton.tsx
+│   │   ├── AnimatedCounter.tsx
+│   │   ├── PageTransition.tsx
+│   │   ├── Skeleton.tsx
+│   │   ├── Badge.tsx
+│   │   ├── Modal.tsx
+│   │   └── ProgressBar.tsx
+│   ├── auth/
+│   │   ├── LoginForm.tsx
+│   │   ├── SignupForm.tsx
+│   │   ├── GoogleButton.tsx
+│   │   └── PasswordStrength.tsx
+│   ├── dashboard/
+│   │   ├── TodayView.tsx
+│   │   ├── WeekView.tsx
+│   │   ├── StatsPanel.tsx
+│   │   ├── TaskCard.tsx
+│   │   └── StreakDisplay.tsx
+│   ├── goals/
+│   │   ├── GoalWizard.tsx
+│   │   ├── GoalCard.tsx
+│   │   ├── ScheduleBuilder.tsx
+│   │   └── TaskList.tsx
+│   ├── coach/
+│   │   ├── ChatInterface.tsx
+│   │   ├── MessageBubble.tsx
+│   │   ├── SkipReasonModal.tsx
+│   │   ├── SummaryCard.tsx
+│   │   └── AdjustmentProposal.tsx
+│   └── layout/
+│       ├── Navbar.tsx
+│       ├── Sidebar.tsx
+│       ├── MobileNav.tsx
+│       └── NotificationBell.tsx
+├── lib/
+│   ├── supabase/
+│   │   ├── client.ts         # Browser client
+│   │   ├── server.ts         # Server component client
+│   │   ├── middleware.ts     # Auth middleware
+│   │   └── admin.ts          # Service role client
+│   ├── ai/
+│   │   ├── gemini.ts         # Gemini service
+│   │   ├── groq.ts           # Groq service
+│   │   ├── coach.ts          # Coach logic (primary/fallback)
+│   │   ├── prompts.ts        # System prompts
+│   │   └── summary.ts       # Summary generation
+│   ├── utils/
+│   │   ├── cn.ts             # className merger
+│   │   ├── points.ts         # Points calculation
+│   │   ├── levels.ts         # Level thresholds
+│   │   ├── badges.ts         # Badge evaluation
+│   │   └── rate-limit.ts     # Rate limiter
+│   └── hooks/
+│       ├── useUser.ts
+│       ├── useGoals.ts
+│       ├── useTasks.ts
+│       ├── useStats.ts
+│       ├── useCoach.ts
+│       └── useNotifications.ts
+├── stores/
+│   ├── authStore.ts
+│   ├── goalStore.ts
+│   ├── taskStore.ts
+│   └── uiStore.ts
+├── types/
+│   ├── database.ts           # Supabase generated types
+│   ├── goals.ts
+│   ├── tasks.ts
+│   ├── coach.ts
+│   └── notifications.ts
+└── styles/
+    └── theme.ts              # Color tokens + theme config</pre>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(108,99,255,0.2);color:var(--violet);">P0-05</span><div class="task-content"><strong>Configure Tailwind CSS with custom color palette and CSS variables</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(108,99,255,0.2);color:var(--violet);">P0-06</span><div class="task-content"><strong>Set up Supabase client helpers (browser + server + middleware)</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(108,99,255,0.2);color:var(--violet);">P0-07</span><div class="task-content"><strong>Configure ESLint + Prettier with consistent rules</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(108,99,255,0.2);color:var(--violet);">P0-08</span><div class="task-content"><strong>Initialize Git repository with proper <code class="code-inline">.gitignore</code></strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(108,99,255,0.2);color:var(--violet);">P0-09</span><div class="task-content"><strong>Create Supabase project and link with CLI</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(108,99,255,0.2);color:var(--violet);">P0-10</span><div class="task-content"><strong>Create Vercel project and link to Git repo</strong></div></div>
+
+    <div class="deliverable">Running <code class="code-inline">localhost:3000</code> with blank Next.js app, all dependencies installed, Supabase connected, Vercel linked, folder structure ready.</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== PHASE 1 ===== -->
+  <div id="p1">
+    <div class="phase-header" style="background:linear-gradient(135deg, #FF6B6B, #EF4444);">
+      <h3>Phase 1 — Authentication System</h3>
+      <div class="phase-meta">
+        <span>⏱️ Duration: ~4 hours</span>
+        <span>🎯 Goal: Secure user signup/login with Google and email</span>
+        <span>🔗 Dependencies: Phase 0</span>
+      </div>
+    </div>
+
+    <h4 style="color:var(--coral);">1A. Supabase Auth Configuration</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-01</span>
+      <div class="task-content"><strong>Configure Google OAuth provider</strong>
+        <ul>
+          <li>Create Google Cloud project + OAuth consent screen</li>
+          <li>Generate client ID and secret</li>
+          <li>Add authorized redirect URIs</li>
+          <li>Configure in Supabase dashboard → Auth → Providers → Google</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-02</span>
+      <div class="task-content"><strong>Enable email/password provider</strong>
+        <ul>
+          <li>Enable in Supabase dashboard → Auth → Providers → Email</li>
+          <li>Configure email confirmation (enable for production)</li>
+          <li>Customize email templates (welcome, confirm, reset)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-03</span>
+      <div class="task-content"><strong>Create <code class="code-inline">profiles</code> table with auto-creation trigger</strong>
+        <pre><span style="color:#569CD6;">create table</span> profiles (
+  id <span style="color:#4EC9B0;">uuid</span> <span style="color:#569CD6;">references</span> auth.users <span style="color:#569CD6;">on delete cascade</span> <span style="color:#569CD6;">primary key</span>,
+  full_name <span style="color:#4EC9B0;">text</span>,
+  avatar_url <span style="color:#4EC9B0;">text</span>,
+  timezone <span style="color:#4EC9B0;">text</span> <span style="color:#569CD6;">default</span> <span style="color:#CE9178;">'UTC'</span>,
+  coaching_tone <span style="color:#4EC9B0;">text</span> <span style="color:#569CD6;">default</span> <span style="color:#CE9178;">'balanced'</span> 
+    <span style="color:#569CD6;">check</span> (coaching_tone <span style="color:#569CD6;">in</span> (<span style="color:#CE9178;">'blunt'</span>, <span style="color:#CE9178;">'balanced'</span>, <span style="color:#CE9178;">'gentle'</span>)),
+  notification_preferences <span style="color:#4EC9B0;">jsonb</span> <span style="color:#569CD6;">default</span> <span style="color:#CE9178;">'{
+    "push": true, 
+    "email": false, 
+    "nudge_frequency": "normal",
+    "quiet_hours_start": "22:00",
+    "quiet_hours_end": "07:00"
+  }'</span>,
+  onboarding_completed <span style="color:#4EC9B0;">boolean</span> <span style="color:#569CD6;">default</span> <span style="color:#BD93F9;">false</span>,
+  created_at <span style="color:#4EC9B0;">timestamptz</span> <span style="color:#569CD6;">default</span> <span style="color:#DCDCAA;">now</span>(),
+  updated_at <span style="color:#4EC9B0;">timestamptz</span> <span style="color:#569CD6;">default</span> <span style="color:#DCDCAA;">now</span>()
+);
+
+<span style="color:#6A9955;">-- Trigger: auto-create profile on user signup</span>
+<span style="color:#569CD6;">create or replace function</span> handle_new_user()
+<span style="color:#569CD6;">returns</span> trigger <span style="color:#569CD6;">as</span> $$
+<span style="color:#569CD6;">begin</span>
+  <span style="color:#569CD6;">insert into</span> public.profiles (id, full_name, avatar_url)
+  <span style="color:#569CD6;">values</span> (
+    new.id,
+    <span style="color:#DCDCAA;">coalesce</span>(
+      new.raw_user_meta_data-&gt;&gt;<span style="color:#CE9178;">'full_name'</span>, 
+      new.raw_user_meta_data-&gt;&gt;<span style="color:#CE9178;">'name'</span>
+    ),
+    new.raw_user_meta_data-&gt;&gt;<span style="color:#CE9178;">'avatar_url'</span>
+  );
+  <span style="color:#569CD6;">return</span> new;
+<span style="color:#569CD6;">end</span>;
+$$ <span style="color:#569CD6;">language</span> plpgsql <span style="color:#569CD6;">security definer</span>;
+
+<span style="color:#569CD6;">create trigger</span> on_auth_user_created
+  <span style="color:#569CD6;">after insert on</span> auth.users
+  <span style="color:#569CD6;">for each row execute function</span> handle_new_user();</pre>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-04</span>
+      <div class="task-content"><strong>Enable RLS on profiles table</strong>
+        <pre><span style="color:#569CD6;">alter table</span> profiles <span style="color:#569CD6;">enable row level security</span>;
+
+<span style="color:#569CD6;">create policy</span> <span style="color:#CE9178;">"Users can view own profile"</span> 
+  <span style="color:#569CD6;">on</span> profiles <span style="color:#569CD6;">for select</span> 
+  <span style="color:#569CD6;">using</span> (auth.uid() = id);
+
+<span style="color:#569CD6;">create policy</span> <span style="color:#CE9178;">"Users can update own profile"</span> 
+  <span style="color:#569CD6;">on</span> profiles <span style="color:#569CD6;">for update</span> 
+  <span style="color:#569CD6;">using</span> (auth.uid() = id);</pre>
+      </div>
+    </div>
+
+    <h4 style="color:var(--coral);">1B. Rate Limiting</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-05</span>
+      <div class="task-content"><strong>Implement sliding-window rate limiter</strong>
+        <pre>Login attempts:     5 per minute per IP
+Signup attempts:    3 per minute per IP
+Password reset:     2 per 10 minutes per email
+AI chat:           30 per hour per user
+AI plan generation: 10 per hour per user</pre>
+      </div>
+    </div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-06</span><div class="task-content"><strong>Create rate limit middleware compatible with Vercel Edge Runtime</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-07</span><div class="task-content"><strong>Add CAPTCHA trigger (Cloudflare Turnstile) after 3 failed login attempts</strong></div></div>
+
+    <h4 style="color:var(--coral);">1C. Auth UI Pages</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-08</span>
+      <div class="task-content"><strong>Build Login page (<code class="code-inline">/login</code>)</strong>
+        <ul>
+          <li>React Three Fiber canvas background — floating orbs, Electric Violet palette</li>
+          <li>Glassmorphic login card (centered, frosted glass)</li>
+          <li>Google OAuth button (branded, one-click flow)</li>
+          <li>Email + password form with Zod validation</li>
+          <li>"Forgot password?" link</li>
+          <li>"Don't have an account? Sign up" link</li>
+          <li>Rate limit feedback (show remaining attempts after failures)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-09</span>
+      <div class="task-content"><strong>Build Signup page (<code class="code-inline">/signup</code>)</strong>
+        <ul>
+          <li>Same 3D background with Cyan Pulse accent shift</li>
+          <li>Google OAuth button</li>
+          <li>Full name + email + password form</li>
+          <li>Password strength indicator (visual bar: weak → strong)</li>
+          <li>Terms of service checkbox</li>
+          <li>Email confirmation notice after submission</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-10</span>
+      <div class="task-content"><strong>Build Auth callback handler (<code class="code-inline">/auth/callback/route.ts</code>)</strong>
+        <ul>
+          <li>Exchange OAuth code for session</li>
+          <li>Handle email confirmation links</li>
+          <li>Redirect to dashboard or onboarding</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-11</span>
+      <div class="task-content"><strong>Build Password reset page (<code class="code-inline">/reset-password</code>)</strong>
+        <ul>
+          <li>Request reset form (email input)</li>
+          <li>New password form (when accessed via reset link)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-12</span><div class="task-content"><strong>Build auth error page — friendly error messages for expired links, etc.</strong></div></div>
+
+    <h4 style="color:var(--coral);">1D. Middleware &amp; Route Protection</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-13</span>
+      <div class="task-content"><strong>Create Supabase auth middleware (<code class="code-inline">middleware.ts</code>)</strong>
+        <ul>
+          <li>Refresh session on every request</li>
+          <li>Protect all <code class="code-inline">/dashboard/*</code> routes → redirect to <code class="code-inline">/login</code></li>
+          <li>Redirect authenticated users from <code class="code-inline">/login</code> and <code class="code-inline">/signup</code> → <code class="code-inline">/dashboard</code></li>
+          <li>Pass user session to server components</li>
+        </ul>
+      </div>
+    </div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-14</span><div class="task-content"><strong>Create <code class="code-inline">useUser</code> hook for client-side auth state</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,107,107,0.2);color:var(--coral);">P1-15</span><div class="task-content"><strong>Add sign-out flow with session cleanup</strong></div></div>
+
+    <div class="deliverable">Users can sign up and login with Google or email/password. Sessions persist across refreshes. Rate limiting prevents brute-force attacks. Auth pages have stunning 3D backgrounds.</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== PHASE 2 ===== -->
+  <div id="p2">
+    <div class="phase-header" style="background:linear-gradient(135deg, #00D4FF, #0891B2);">
+      <h3 style="color:#0A0A1A;">Phase 2 — 3D Visual Foundation &amp; PixVerse Assets</h3>
+      <div class="phase-meta" style="color:rgba(0,0,0,0.7);">
+        <span>⏱️ Duration: ~5 hours</span>
+        <span>🎯 Goal: The "wow factor" — immersive 3D visuals and AI-generated video content</span>
+        <span>🔗 Dependencies: Phase 0</span>
+      </div>
+    </div>
+
+    <h4 style="color:var(--cyan);">2A. PixVerse AI Video Generation</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-01</span>
+      <div class="task-content"><strong>Generate hero section video</strong>
+        <pre>pixverse create video \
+  --prompt "Cinematic 3D render of glowing luminous particles ascending through dark cosmic space, deep purple and cyan color gradients blending together, smooth slow motion camera movement, abstract geometric polyhedron shapes floating and rotating, strong depth of field, volumetric god rays of light, seamless loop" \
+  --model v6 --quality 1080p --aspect-ratio 16:9 --duration 10</pre>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-02</span>
+      <div class="task-content"><strong>Generate dashboard ambient background video</strong>
+        <pre>pixverse create video \
+  --prompt "Abstract 3D visualization of interconnected glowing nodes forming an organic neural network structure, very dark background with soft blue and warm gold light pulses traveling smoothly between nodes, subtle particle dust floating, seamless loop, slow gentle drift movement" \
+  --model v6 --quality 720p --aspect-ratio 16:9 --duration 8</pre>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-03</span>
+      <div class="task-content"><strong>Generate goal achievement celebration video</strong>
+        <pre>pixverse create video \
+  --prompt "Explosion of hundreds of colorful 3D particles and brilliant light rays emanating outward from a central golden glowing orb, confetti-like geometric shapes in rainbow colors, triumphant celebration energy, dark black background, slow motion capture" \
+  --model v6 --quality 720p --aspect-ratio 1:1 --duration 5</pre>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-04</span>
+      <div class="task-content"><strong>Generate AI coach section ambient video</strong>
+        <pre>pixverse create video \
+  --prompt "Smooth flowing 3D liquid mercury-like surface with subtle mint green and soft pink iridescent reflections, very dark studio environment, calming and intelligent futuristic feel, slow organic morphing and rippling" \
+  --model v6 --quality 720p --aspect-ratio 16:9 --duration 8</pre>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-05</span>
+      <div class="task-content"><strong>Post-process all videos</strong>
+        <ul>
+          <li>Compress with FFmpeg (target: &lt; 5MB per video for web)</li>
+          <li>Convert to WebM format (VP9 codec) for optimal web delivery</li>
+          <li>Generate JPEG poster frames for each video</li>
+          <li>Create low-res preview versions for mobile</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-06</span><div class="task-content"><strong>Store optimized videos in <code class="code-inline">/public/videos/</code> with loading strategy config</strong></div></div>
+
+    <h4 style="color:var(--cyan);">2B. Three.js 3D Scenes</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-07</span>
+      <div class="task-content"><strong>Build <code class="code-inline">HeroScene</code> component</strong>
+        <ul>
+          <li>Floating 3D shapes: icosahedron, torus, octahedron — slowly orbiting</li>
+          <li>Gradient particle field with 500+ particles ascending</li>
+          <li>Mouse-follow parallax effect on camera</li>
+          <li>Responsive: fewer particles on mobile</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-08</span>
+      <div class="task-content"><strong>Build <code class="code-inline">AuthBackground</code> component</strong>
+        <ul>
+          <li>Soft bokeh-style translucent spheres</li>
+          <li>Depth-of-field post-processing</li>
+          <li>Gentle slow rotation</li>
+          <li>Color shift: violet palette for login, cyan for signup</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-09</span>
+      <div class="task-content"><strong>Build <code class="code-inline">DashboardAmbient</code> component</strong>
+        <ul>
+          <li>Subtle dot grid that reacts to scroll position</li>
+          <li>Low-opacity, non-distracting — content is king here</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-10</span>
+      <div class="task-content"><strong>Build <code class="code-inline">ProgressRing3D</code> component</strong>
+        <ul>
+          <li>3D torus that fills with gradient color based on completion percentage</li>
+          <li>Smooth animation on value change</li>
+          <li>Configurable colors per goal</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-11</span>
+      <div class="task-content"><strong>Build <code class="code-inline">ParticleAscend</code> component</strong>
+        <ul>
+          <li>Upward-streaming particles triggered on task completion</li>
+          <li>Configurable color, count, duration</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-12</span>
+      <div class="task-content"><strong>Build <code class="code-inline">BadgeExplosion</code> component</strong>
+        <ul>
+          <li>100+ particles burst outward from center on badge unlock</li>
+          <li>Color based on badge rarity</li>
+          <li>Auto-cleanup after 3 seconds</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-13</span>
+      <div class="task-content"><strong>Build <code class="code-inline">StreakFlame</code> component</strong>
+        <ul>
+          <li>Animated fire particle effect</li>
+          <li>Height proportional to streak length</li>
+          <li>Color shifts from yellow → orange → red → blue at long streaks</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-14</span>
+      <div class="task-content"><strong>Build <code class="code-inline">LevelUpBlast</code> component</strong>
+        <ul>
+          <li>Full-screen overlay, 3-second duration</li>
+          <li>Expanding ring of light + particle shower</li>
+          <li>Level number display with 3D text</li>
+        </ul>
+      </div>
+    </div>
+
+    <h4 style="color:var(--cyan);">2C. Shared Visual Components</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-15</span>
+      <div class="task-content"><strong>Build <code class="code-inline">&lt;GlassCard&gt;</code> — frosted glass card</strong>
+        <ul><li>Props: <code class="code-inline">glow</code> (boolean), <code class="code-inline">glowColor</code> (string), <code class="code-inline">hoverLift</code> (boolean)</li><li>Backdrop blur, border glow, hover lift animation</li></ul>
+      </div>
+    </div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-16</span><div class="task-content"><strong>Build <code class="code-inline">&lt;GradientText&gt;</code> — animated gradient text</strong><ul><li>Configurable gradient colors</li><li>Optional shimmer animation</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-17</span><div class="task-content"><strong>Build <code class="code-inline">&lt;AuroraBackground&gt;</code> — animated mesh gradient</strong><ul><li>Multiple gradient blobs slowly moving and blending</li><li>Configurable color palette</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-18</span><div class="task-content"><strong>Build <code class="code-inline">&lt;GlowButton&gt;</code> — button with animated glow border</strong><ul><li>Hover pulse animation</li><li>Loading state with spinner</li><li>Multiple variants: primary, secondary, ghost</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-19</span><div class="task-content"><strong>Build <code class="code-inline">&lt;AnimatedCounter&gt;</code> — smooth number roll-up</strong><ul><li>Used for points, streaks, task counts</li><li>Easing function for natural feel</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-20</span><div class="task-content"><strong>Build <code class="code-inline">&lt;PageTransition&gt;</code> — route transition wrapper</strong><ul><li>Framer Motion <code class="code-inline">AnimatePresence</code></li><li>Cross-fade with optional slide direction</li></ul></div></div>
+
+    <h4 style="color:var(--cyan);">2D. Landing Page</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-21</span>
+      <div class="task-content"><strong>Build full-screen hero section</strong>
+        <ul>
+          <li>PixVerse video background (with poster frame fallback)</li>
+          <li>Three.js HeroScene overlay on top of video</li>
+          <li>Animated headline: "Turn Goals into Action. Level Up Your Life."</li>
+          <li>Subheadline with typing animation</li>
+          <li>CTA button: "Start Your Ascent" → <code class="code-inline">/signup</code></li>
+        </ul>
+      </div>
+    </div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-22</span>
+      <div class="task-content"><strong>Build feature showcase sections (3–4 sections)</strong>
+        <ul>
+          <li>"Set Your Goals" — with goal creation mockup</li>
+          <li>"AI Coach Has Your Back" — with chat preview</li>
+          <li>"Level Up" — with points/badges preview</li>
+          <li>"Stay on Track" — with schedule view preview</li>
+          <li>Each section: scroll-triggered entrance animation</li>
+          <li>Alternating layout: text-left/image-right and vice versa</li>
+        </ul>
+      </div>
+    </div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-23</span><div class="task-content"><strong>Build social proof section</strong><ul><li>Testimonial cards (can use placeholder content initially)</li><li>Animated stat counters: "10K+ goals tracked" etc.</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-24</span><div class="task-content"><strong>Build CTA section — "Ready to Ascend?" with signup button</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(0,212,255,0.2);color:var(--cyan);">P2-25</span><div class="task-content"><strong>Build footer — links, copyright, social media icons</strong></div></div>
+
+    <div class="deliverable">Jaw-dropping landing page with AI-generated videos and 3D visuals. Full library of reusable 3D components and glass UI primitives ready for the rest of the app.</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== PHASE 3 ===== -->
+  <div id="p3">
+    <div class="phase-header" style="background:linear-gradient(135deg, #A855F7, #7C3AED);">
+      <h3>Phase 3 — Core Data Model &amp; Goal Builder</h3>
+      <div class="phase-meta">
+        <span>⏱️ Duration: ~6 hours</span>
+        <span>🎯 Goal: The heart of the product — goals, tasks, schedules, gamification</span>
+        <span>🔗 Dependencies: Phase 1 (auth must work)</span>
+      </div>
+    </div>
+
+    <h4 style="color:var(--lavender);">3A. Database Schema Deployment</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-01</span>
+      <div class="task-content"><strong>Create all database tables (see Section 7 for full schema)</strong>
+        <ul>
+          <li><code class="code-inline">goals</code> — user goals with category, color, status, AI-generated plan</li>
+          <li><code class="code-inline">tasks</code> — scheduled daily/weekly items linked to goals</li>
+          <li><code class="code-inline">user_stats</code> — points, levels, streaks, aggregated stats</li>
+          <li><code class="code-inline">badges</code> — achievement definitions</li>
+          <li><code class="code-inline">user_badges</code> — earned achievements</li>
+          <li><code class="code-inline">coach_messages</code> — AI coach conversation history</li>
+          <li><code class="code-inline">summaries</code> — daily and weekly AI-generated summaries</li>
+          <li><code class="code-inline">notifications</code> — in-app notification storage</li>
+          <li><code class="code-inline">push_subscriptions</code> — web push subscription objects</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-02</span>
+      <div class="task-content"><strong>Apply RLS policies to all tables</strong>
+        <ul><li>Pattern: <code class="code-inline">auth.uid() = user_id</code> for all user-owned tables</li><li><code class="code-inline">badges</code> table: public read, admin-only write</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-03</span>
+      <div class="task-content"><strong>Create database indexes for performance</strong>
+        <pre><span style="color:#569CD6;">create index</span> idx_tasks_user_date <span style="color:#569CD6;">on</span> tasks(user_id, scheduled_date);
+<span style="color:#569CD6;">create index</span> idx_tasks_goal <span style="color:#569CD6;">on</span> tasks(goal_id);
+<span style="color:#569CD6;">create index</span> idx_tasks_status <span style="color:#569CD6;">on</span> tasks(user_id, status);
+<span style="color:#569CD6;">create index</span> idx_goals_user_status <span style="color:#569CD6;">on</span> goals(user_id, status);
+<span style="color:#569CD6;">create index</span> idx_coach_messages_user <span style="color:#569CD6;">on</span> coach_messages(user_id, created_at <span style="color:#569CD6;">desc</span>);
+<span style="color:#569CD6;">create index</span> idx_notifications_user <span style="color:#569CD6;">on</span> notifications(user_id, read, created_at <span style="color:#569CD6;">desc</span>);
+<span style="color:#569CD6;">create index</span> idx_summaries_user_type <span style="color:#569CD6;">on</span> summaries(user_id, type, period_start);</pre>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-04</span>
+      <div class="task-content"><strong>Create database functions</strong>
+        <ul>
+          <li><code class="code-inline">calculate_user_points()</code> — recalculate total points</li>
+          <li><code class="code-inline">update_streak()</code> — check and update streak on task completion</li>
+          <li><code class="code-inline">check_badges()</code> — evaluate badge criteria after events</li>
+          <li><code class="code-inline">update_goal_progress()</code> — recalculate goal completion percentage</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-05</span><div class="task-content"><strong>Seed badge definitions (see Section 9.3)</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-06</span><div class="task-content"><strong>Generate TypeScript types from Supabase schema</strong></div></div>
+
+    <h4 style="color:var(--lavender);">3B. Goal &amp; Schedule Builder UI</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-07</span>
+      <div class="task-content"><strong>Build Goal Creation Wizard — multi-step form with 3D transitions</strong>
+        <div class="glass" style="margin-top:12px;">
+          <h5 style="color:var(--lavender);">Step 1: Define Your Goal</h5>
+          <ul>
+            <li>Goal title (required)</li><li>Description (optional)</li>
+            <li>Category selector: fitness, education, career, creative, health, finance, social, custom</li>
+            <li>Color picker for goal accent color</li><li>Icon selector (from Lucide icon set)</li><li>Target date (optional)</li>
+          </ul>
+          <h5 style="color:var(--lavender);">Step 2: AI-Generated Schedule</h5>
+          <ul>
+            <li>Send goal to Gemini: "Break this goal into a weekly schedule of daily tasks"</li>
+            <li>Display AI-suggested tasks in editable list</li><li>User can add, remove, modify tasks</li>
+            <li>Set recurrence for each task (daily, weekdays, weekly, custom)</li><li>Set time slots and durations</li>
+          </ul>
+          <h5 style="color:var(--lavender);">Step 3: Review &amp; Launch</h5>
+          <ul>
+            <li>Summary of goal + all scheduled tasks</li><li>Calendar preview of first week</li>
+            <li>"Launch Goal" button</li><li>3D celebration animation on confirmation</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-08</span>
+      <div class="task-content"><strong>Build Goal List page (<code class="code-inline">/goals</code>)</strong>
+        <ul><li>Grid of goal cards with progress rings</li><li>Filter by status: active, completed, paused, archived</li><li>Sort by: recent, progress, alphabetical</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-09</span>
+      <div class="task-content"><strong>Build Goal Detail page (<code class="code-inline">/goals/[id]</code>)</strong>
+        <ul><li>Goal header with 3D progress ring</li><li>Task list: upcoming, completed, missed</li><li>AI insights section: coach commentary on this goal</li><li>Edit goal / pause / archive actions</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-10</span>
+      <div class="task-content"><strong>Build Schedule/Calendar View</strong>
+        <ul><li>Week view: 7-day grid showing tasks per day</li><li>Day view: timeline layout showing tasks by time</li><li>Color-coded by goal</li><li>Drag-to-reschedule (desktop)</li><li>Tap-to-reschedule (mobile)</li></ul>
+      </div>
+    </div>
+
+    <h4 style="color:var(--lavender);">3C. Task Interaction</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-11</span>
+      <div class="task-content"><strong>Build <code class="code-inline">TaskCard</code> component</strong>
+        <ul><li>Goal color accent on left border</li><li>Task title, scheduled time, duration</li><li>Goal name link</li><li>Actions: Complete ✓ | Skip ✗ (with reason capture)</li><li>Completion animation: card lifts, green glow, particle burst</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-12</span>
+      <div class="task-content"><strong>Build task completion flow</strong>
+        <ul><li>Mark task complete → calculate points (with streak multiplier)</li><li>Update <code class="code-inline">user_stats</code> in real-time</li><li>Check badge criteria</li><li>Show points earned toast notification</li><li>Trigger <code class="code-inline">ParticleAscend</code> animation</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-13</span>
+      <div class="task-content"><strong>Build skip reason capture flow</strong>
+        <ul><li>When user taps "Skip" → modal appears</li><li>Pre-built reasons: "Ran out of time", "Not feeling it", "Something came up", "Too difficult", "Wrong time of day"</li><li>Free-text option</li><li>Store reason in <code class="code-inline">tasks.skip_reason</code></li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(168,85,247,0.2);color:var(--lavender);">P3-14</span>
+      <div class="task-content"><strong>Build quick-add task inline form</strong>
+        <ul><li>Add one-off tasks without going through wizard</li><li>Link to existing goal (required)</li></ul>
+      </div>
+    </div>
+
+    <div class="deliverable">Full database deployed. Goal builder working end-to-end: create goal → AI generates schedule → tasks appear on calendar → complete/skip tasks → points accumulate.</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== PHASE 4 ===== -->
+  <div id="p4">
+    <div class="phase-header" style="background:linear-gradient(135deg, #64FFDA, #0d9488);">
+      <h3 style="color:#0A192F;">Phase 4 — AI Coach Engine</h3>
+      <div class="phase-meta" style="color:rgba(0,0,0,0.7);">
+        <span>⏱️ Duration: ~6 hours</span>
+        <span>🎯 Goal: The brain of Ascend — honest, data-driven AI coaching</span>
+        <span>🔗 Dependencies: Phase 3 (needs goals + tasks data)</span>
+      </div>
+    </div>
+
+    <h4 style="color:var(--mint);">4A. AI Service Layer</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-01</span>
+      <div class="task-content"><strong>Build Gemini service (<code class="code-inline">lib/ai/gemini.ts</code>)</strong>
+        <ul><li>Initialize with API key</li><li>Chat completion with streaming support</li><li>Error handling and retry logic</li><li>Token usage tracking</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-02</span>
+      <div class="task-content"><strong>Build Groq service (<code class="code-inline">lib/ai/groq.ts</code>)</strong>
+        <ul><li>Initialize with API key</li><li>Ultra-fast completions for quick checks</li><li>Fallback handler</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-03</span>
+      <div class="task-content"><strong>Build Coach service (<code class="code-inline">lib/ai/coach.ts</code>)</strong>
+        <ul><li>Primary: Gemini (for analysis, summaries, detailed coaching)</li><li>Fallback: Groq (if Gemini times out or errors)</li><li>Automatic failover with retry logic:</li></ul>
+        <pre>Try Gemini (timeout: 30s)
+  → Success: return response
+  → Failure: try Groq (timeout: 10s)
+    → Success: return response
+    → Failure: return error message</pre>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-04</span><div class="task-content"><strong>Build prompt library (<code class="code-inline">lib/ai/prompts.ts</code>)</strong><ul><li>See Section 8 for full prompt specifications</li></ul></div></div>
+
+    <h4 style="color:var(--mint);">4B. Coaching Chat Interface</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-05</span>
+      <div class="task-content"><strong>Build chat API route (<code class="code-inline">/api/ai/chat</code>)</strong>
+        <ul><li>Rate limited: 30 messages per hour per user</li><li>Accepts: user message + context (goals, stats, recent tasks)</li><li>Returns: streamed AI response</li><li>Stores messages in <code class="code-inline">coach_messages</code> table</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-06</span>
+      <div class="task-content"><strong>Build <code class="code-inline">ChatInterface</code> component</strong>
+        <ul>
+          <li>Chat bubble UI: user (right, blue glass) vs. coach (left, mint glass)</li>
+          <li>Streaming text display with typing indicator</li><li>Scroll-to-bottom on new messages</li>
+          <li>Input with send button + Enter to send</li><li>Message history loaded from database</li>
+          <li>Context-aware: coach knows your goals, stats, patterns</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-07</span>
+      <div class="task-content"><strong>Build <code class="code-inline">MessageBubble</code> component</strong>
+        <ul><li>Markdown rendering (coach can use bold, lists, etc.)</li><li>Timestamp display</li><li>Copy message action</li></ul>
+      </div>
+    </div>
+
+    <h4 style="color:var(--mint);">4C. Skip Pattern Detection</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-08</span>
+      <div class="task-content"><strong>Build pattern detection logic</strong>
+        <ul>
+          <li>Aggregate skip reasons per task/time-slot over 7 days</li>
+          <li>Detect: same task skipped 3+ times → pattern alert</li>
+          <li>Detect: same time-slot skipped 3+ times → time-slot issue</li>
+          <li>Detect: same reason used 3+ times → systemic issue</li>
+          <li>Use Groq for fast pattern matching (&lt; 2s response)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-09</span>
+      <div class="task-content"><strong>Build <code class="code-inline">SkipReasonModal</code> with AI follow-up</strong>
+        <ul><li>After user provides skip reason, AI may ask a follow-up: "This is the third time this week you've skipped this. Is the time slot the problem?"</li><li>Contextual — only asks when pattern is detected</li></ul>
+      </div>
+    </div>
+
+    <h4 style="color:var(--mint);">4D. Timetable Adjustment Proposals</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-10</span>
+      <div class="task-content"><strong>Build adjustment proposal generation</strong>
+        <ul><li>AI analyzes weekly patterns → generates revised schedule</li><li>Proposal includes: What changed and why, Which tasks moved to different slots, Expected improvement</li><li>Generated by Gemini with full week context</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-11</span>
+      <div class="task-content"><strong>Build <code class="code-inline">AdjustmentProposal</code> component</strong>
+        <ul><li>Side-by-side: current schedule vs. proposed schedule</li><li>Clear rationale for each change</li><li>Accept / Modify / Reject buttons</li><li>On accept: update task schedules in database</li></ul>
+      </div>
+    </div>
+
+    <h4 style="color:var(--mint);">4E. Daily &amp; Weekly Summaries</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-12</span>
+      <div class="task-content"><strong>Build daily summary generation (<code class="code-inline">/api/ai/daily-summary</code>)</strong>
+        <ul>
+          <li>Triggered at user's configured end-of-day time</li>
+          <li>Input context: all tasks for the day + outcomes + skip reasons + goal data</li>
+          <li>Output: honest narrative summary — Tasks completed vs. planned, Skip reasons aggregated, Points earned + streak status, "Did today actually move your goals forward?" assessment</li>
+          <li>Store in <code class="code-inline">summaries</code> table</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-13</span>
+      <div class="task-content"><strong>Build weekly summary generation (<code class="code-inline">/api/ai/weekly-summary</code>)</strong>
+        <ul>
+          <li>Triggered every Sunday/Monday</li>
+          <li>Input: roll-up of all daily summaries + full week task data</li>
+          <li>Output: comprehensive weekly review — Overall consistency score per goal, Drift detection: doing tasks but not progressing?, Pattern analysis: what kept slipping and why, Timetable adjustment proposal (if patterns detected)</li>
+          <li>Store in <code class="code-inline">summaries</code> table</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-14</span>
+      <div class="task-content"><strong>Build <code class="code-inline">SummaryCard</code> component</strong>
+        <ul><li>Daily summary card with stats visualization</li><li>Weekly summary card with heatmap</li><li>Expandable/collapsible sections</li><li>Links to relevant goals and tasks</li></ul>
+      </div>
+    </div>
+
+    <h4 style="color:var(--mint);">4F. AI API Routes</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(100,255,218,0.2);color:var(--mint);">P4-15</span>
+      <div class="task-content"><strong>Build all AI API routes with rate limiting</strong>
+        <div class="glass" style="margin-top:8px;overflow-x:auto;">
+          <table>
+            <thead><tr style="background:linear-gradient(135deg, var(--mint), #0d9488);"><th style="color:#0A192F;">Route</th><th style="color:#0A192F;">Purpose</th><th style="color:#0A192F;">Rate Limit</th></tr></thead>
+            <tbody>
+              <tr><td><code>POST /api/ai/chat</code></td><td>Coach conversation</td><td>30/hour/user</td></tr>
+              <tr><td><code>POST /api/ai/generate-plan</code></td><td>Goal → schedule breakdown</td><td>10/hour/user</td></tr>
+              <tr><td><code>POST /api/ai/daily-summary</code></td><td>Trigger daily summary</td><td>2/day/user</td></tr>
+              <tr><td><code>POST /api/ai/weekly-summary</code></td><td>Trigger weekly summary</td><td>1/week/user</td></tr>
+              <tr><td><code>POST /api/ai/suggest-adjustment</code></td><td>Timetable proposal</td><td>5/day/user</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="deliverable">AI coach is live. Users can chat with an honest, context-aware coach. Daily and weekly summaries generate automatically. Skip patterns are detected and schedule adjustments are proposed.</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== PHASE 5 ===== -->
+  <div id="p5">
+    <div class="phase-header" style="background:linear-gradient(135deg, #FFD93D, #F59E0B);">
+      <h3 style="color:#0A0A1A;">Phase 5 — Dashboard &amp; Progress System</h3>
+      <div class="phase-meta" style="color:rgba(0,0,0,0.7);">
+        <span>⏱️ Duration: ~5 hours</span>
+        <span>🎯 Goal: Where users spend 90% of their time — make it beautiful and useful</span>
+        <span>🔗 Dependencies: Phase 3 + Phase 4</span>
+      </div>
+    </div>
+
+    <h4 style="color:var(--gold);">5A. Main Dashboard</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,217,61,0.2);color:#D97706;">P5-01</span>
+      <div class="task-content"><strong>Build Today's View (default dashboard landing)</strong>
+        <ul><li>3D <code class="code-inline">ProgressRing3D</code> showing today's completion percentage (large, centered)</li><li>Task cards for today, sorted by scheduled time</li><li>Current streak counter with <code class="code-inline">StreakFlame</code> animation</li><li>Level + XP progress bar</li><li>Quick-add task button (floating action button)</li><li>AI coach teaser: one-liner from latest coaching insight</li><li>"How's your day?" quick mood check (optional)</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,217,61,0.2);color:#D97706;">P5-02</span>
+      <div class="task-content"><strong>Build Week View</strong>
+        <ul><li>7-day grid layout</li><li>Each day: colored fill showing completion percentage</li><li>Heatmap-style intensity: grey (0%) → green (50%) → gold (100%)</li><li>Click/tap day to expand and see tasks</li><li>Drag tasks between days to reschedule (desktop)</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,217,61,0.2);color:#D97706;">P5-03</span>
+      <div class="task-content"><strong>Build Stats Panel (sidebar on desktop, collapsible on mobile)</strong>
+        <ul><li>Level badge with current level name</li><li>XP progress bar to next level</li><li>Total points + weekly points (with <code class="code-inline">AnimatedCounter</code>)</li><li>Current streak + longest streak</li><li>Active goals count</li><li>Badges earned (show recent 3, link to full page)</li><li>Weekly consistency percentage</li></ul>
+      </div>
+    </div>
+
+    <h4 style="color:var(--gold);">5B. 3D Progress Visualizations</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,217,61,0.2);color:#D97706;">P5-04</span><div class="task-content"><strong>Integrate <code class="code-inline">ProgressRing3D</code> on dashboard — dynamic based on today's data</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,217,61,0.2);color:#D97706;">P5-05</span><div class="task-content"><strong>Integrate <code class="code-inline">StreakFlame</code> — scales with streak length</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,217,61,0.2);color:#D97706;">P5-06</span><div class="task-content"><strong>Build <code class="code-inline">LevelUpBlast</code> trigger — fires when user crosses level threshold</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,217,61,0.2);color:#D97706;">P5-07</span><div class="task-content"><strong>Build <code class="code-inline">BadgeExplosion</code> trigger — fires on badge unlock</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,217,61,0.2);color:#D97706;">P5-08</span>
+      <div class="task-content"><strong>Build weekly heatmap visualization</strong>
+        <ul><li>3D bar chart with glowing columns</li><li>Color-coded per day: performance gradient</li><li>Tooltip on hover showing day stats</li></ul>
+      </div>
+    </div>
+
+    <h4 style="color:var(--gold);">5C. Badges &amp; Achievements Page</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,217,61,0.2);color:#D97706;">P5-09</span>
+      <div class="task-content"><strong>Build badges collection page (<code class="code-inline">/badges</code>)</strong>
+        <ul><li>Grid layout: earned badges shown in full color, locked as grey silhouettes</li><li>Filter by category: streak, completion, consistency, milestone, comeback, special</li><li>3D badge reveal animation on first view after earning</li>
+          <li>Rarity glow effects: Common: blue border, Rare: purple border + subtle pulse, Epic: orange border + particle drift, Legendary: gold border + continuous glow + particle sparkle</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,217,61,0.2);color:#D97706;">P5-10</span>
+      <div class="task-content"><strong>Build badge detail modal</strong>
+        <ul><li>Badge name, description, how it was earned</li><li>Date earned</li><li>Rarity indicator</li><li>Share button (optional, future)</li></ul>
+      </div>
+    </div>
+
+    <h4 style="color:var(--gold);">5D. In-App Notification System</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,217,61,0.2);color:#D97706;">P5-11</span>
+      <div class="task-content"><strong>Build <code class="code-inline">NotificationBell</code> component</strong>
+        <ul><li>Bell icon in navbar</li><li>Unread count badge (red dot with number)</li><li>Dropdown panel on click</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,217,61,0.2);color:#D97706;">P5-12</span>
+      <div class="task-content"><strong>Build notification dropdown</strong>
+        <ul><li>Grouped by type: reminders, achievements, coach, system</li><li>Mark as read (individual + all)</li><li>Clear all</li><li>Click notification → navigate to relevant page</li></ul>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(255,217,61,0.2);color:#D97706;">P5-13</span>
+      <div class="task-content"><strong>Set up Supabase Realtime subscription</strong>
+        <ul><li>Subscribe to <code class="code-inline">notifications</code> table changes for current user</li><li>Instant UI update when new notification arrives</li><li>Sound effect on new achievement notification (optional)</li></ul>
+      </div>
+    </div>
+
+    <div class="deliverable">Beautiful, data-rich dashboard with 3D visualizations. Users see their progress at a glance — streaks, levels, badges, weekly performance. Real-time notifications working.</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== PHASE 6 ===== -->
+  <div id="p6">
+    <div class="phase-header" style="background:linear-gradient(135deg, #F59E0B, #D97706);">
+      <h3 style="color:#0A0A1A;">Phase 6 — Push Notifications &amp; Background Jobs</h3>
+      <div class="phase-meta" style="color:rgba(0,0,0,0.7);">
+        <span>⏱️ Duration: ~4 hours</span>
+        <span>🎯 Goal: Keep users engaged even when they're not in the app</span>
+        <span>🔗 Dependencies: Phase 5</span>
+      </div>
+    </div>
+
+    <h4 style="color:var(--amber);">6A. Web Push Notification Setup</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-01</span>
+      <div class="task-content"><strong>Generate VAPID keys for Web Push</strong>
+        <pre>npx web-push generate-vapid-keys</pre>
+      </div>
+    </div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-02</span>
+      <div class="task-content"><strong>Create Service Worker (<code class="code-inline">/public/sw.js</code>)</strong>
+        <ul><li>Listen for <code class="code-inline">push</code> events</li><li>Display native browser notifications</li><li>Handle notification click → open app to relevant page</li></ul>
+      </div>
+    </div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-03</span>
+      <div class="task-content"><strong>Build push subscription flow</strong>
+        <ul><li>Request notification permission from user (during onboarding or settings)</li><li>Store subscription object in <code class="code-inline">push_subscriptions</code> table</li><li>Handle subscription updates/revocations</li></ul>
+      </div>
+    </div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-04</span>
+      <div class="task-content"><strong>Build push notification sender (<code class="code-inline">/api/notifications/send</code>)</strong>
+        <ul><li>Accept: user ID + notification content</li><li>Look up user's push subscriptions</li><li>Send via Web Push API with VAPID authentication</li><li>Mark <code class="code-inline">push_sent = true</code> in notifications table</li><li>Handle failed deliveries (expired subscriptions → cleanup)</li></ul>
+      </div>
+    </div>
+
+    <h4 style="color:var(--amber);">6B. Notification Types</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-05</span>
+      <div class="task-content"><strong>Implement all notification types</strong>
+        <div class="glass" style="margin-top:8px;overflow-x:auto;">
+          <table>
+            <thead><tr style="background:linear-gradient(135deg, var(--amber), #D97706);"><th style="color:#0A0A1A;">Type</th><th style="color:#0A0A1A;">Trigger</th><th style="color:#0A0A1A;">Example Message</th></tr></thead>
+            <tbody>
+              <tr><td>⏰ Task Reminder</td><td>15 min before scheduled task</td><td>"Time for 'Study Chapter 5'. This moves you toward 'Pass Certification Exam'."</td></tr>
+              <tr><td>🔔 Gentle Nudge</td><td>Task skipped for 2nd+ time</td><td>"You skipped 'Evening Study' yesterday too. Want to move it to a better time?"</td></tr>
+              <tr><td>🏆 Achievement</td><td>Badge earned</td><td>"You just earned '🔥 Week Warrior'! 7-day streak!"</td></tr>
+              <tr><td>📊 Summary Ready</td><td>Daily/weekly summary generated</td><td>"Your daily summary is ready. You hit 80% today."</td></tr>
+              <tr><td>🤖 Coach Check-In</td><td>No activity by midday</td><td>"Haven't seen you today. Everything okay?"</td></tr>
+              <tr><td>⚡ Streak Warning</td><td>End of day, incomplete tasks threatening streak</td><td>"You have 2 tasks left today. Complete 1 to keep your 12-day streak alive!"</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <h4 style="color:var(--amber);">6C. Background Cron Jobs</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-06</span><div class="task-content"><strong>Build task reminder cron (<code class="code-inline">/api/cron/task-reminder</code>)</strong><ul><li>Runs every 15 minutes (Vercel Cron)</li><li>Queries tasks scheduled within the next 15 minutes</li><li>Sends push notification for each</li><li>Respects user quiet hours</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-07</span><div class="task-content"><strong>Build daily summary cron (<code class="code-inline">/api/cron/daily-summary</code>)</strong><ul><li>Runs hourly — checks which users' EOD has passed</li><li>Generates summary for each qualifying user</li><li>Sends push notification: "Summary ready"</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-08</span><div class="task-content"><strong>Build weekly summary cron (<code class="code-inline">/api/cron/weekly-summary</code>)</strong><ul><li>Runs Sunday evening (based on user timezone)</li><li>Generates comprehensive weekly review</li><li>Includes timetable adjustment proposal if patterns detected</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-09</span><div class="task-content"><strong>Build streak checker cron (<code class="code-inline">/api/cron/streak-check</code>)</strong><ul><li>Runs at midnight for each timezone</li><li>Updates streaks: increment if day had completed tasks, reset if missed</li><li>Checks for streak-related badge criteria</li><li>Sends streak warning notifications before midnight</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-10</span><div class="task-content"><strong>Build missed task detector</strong><ul><li>Runs hourly</li><li>Tasks past their scheduled time window → mark as "missed"</li><li>Don't mark as missed during quiet hours (user might still do it)</li></ul></div></div>
+
+    <h4 style="color:var(--amber);">6D. Smart Nudge Intelligence</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-11</span>
+      <div class="task-content"><strong>Implement nudge escalation logic</strong>
+        <pre>Level 0: No nudge (task on time)
+Level 1: First miss → soft reminder next day
+Level 2: Second miss (same task) → "You've skipped this twice now"
+Level 3: Third miss (pattern) → coach-style nudge with suggestion
+Level 4: Multiple tasks pattern → full coaching intervention</pre>
+      </div>
+    </div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-12</span><div class="task-content"><strong>Implement quiet hours enforcement</strong><ul><li>Read from <code class="code-inline">profiles.notification_preferences.quiet_hours_start/end</code></li><li>Queue notifications during quiet hours → deliver when window opens</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-13</span><div class="task-content"><strong>Implement nudge frequency control</strong><ul><li>Aggressive: nudge on every miss</li><li>Normal: nudge on patterns (2+ misses)</li><li>Minimal: nudge only on weekly summary</li></ul></div></div>
+
+    <h4 style="color:var(--amber);">6E. Vercel Cron Configuration</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(245,158,11,0.2);color:var(--amber);">P6-14</span>
+      <div class="task-content"><strong>Configure <code class="code-inline">vercel.json</code> cron jobs</strong>
+        <pre>{
+  "crons": [
+    { "path": "/api/cron/task-reminder", "schedule": "*/15 * * * *" },
+    { "path": "/api/cron/daily-summary", "schedule": "0 * * * *" },
+    { "path": "/api/cron/weekly-summary", "schedule": "0 * * * 0" },
+    { "path": "/api/cron/streak-check", "schedule": "0 * * * *" }
+  ]
+}</pre>
+      </div>
+    </div>
+
+    <div class="deliverable">Users receive timely push notifications for tasks, achievements, and coach check-ins. Background jobs handle summaries, streaks, and missed task detection automatically.</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== PHASE 7 ===== -->
+  <div id="p7">
+    <div class="phase-header" style="background:linear-gradient(135deg, #10B981, #059669);">
+      <h3>Phase 7 — Settings, Onboarding &amp; Polish</h3>
+      <div class="phase-meta">
+        <span>⏱️ Duration: ~4 hours</span>
+        <span>🎯 Goal: Transform the prototype into a polished product</span>
+        <span>🔗 Dependencies: Phases 1–6</span>
+      </div>
+    </div>
+
+    <h4 style="color:var(--emerald);">7A. Onboarding Flow</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-01</span>
+      <div class="task-content"><strong>Build onboarding wizard (3 steps, 3D transitions)</strong>
+        <div class="glass" style="margin-top:12px;">
+          <h5 style="color:var(--emerald);">Step 1: Welcome</h5>
+          <ul><li>"Welcome to Ascend" with floating 3D shapes</li><li>Brief explanation of how it works (goals → schedule → coach)</li><li>User's name personalization</li></ul>
+          <h5 style="color:var(--emerald);">Step 2: Your First Goal</h5>
+          <ul><li>Guided goal creation (simplified wizard)</li><li>AI generates initial schedule</li><li>User reviews and approves</li></ul>
+          <h5 style="color:var(--emerald);">Step 3: Your Preferences</h5>
+          <ul><li>Timezone selector (auto-detected, user confirms)</li><li>Coaching tone: blunt ↔ balanced ↔ gentle (slider)</li><li>Notification opt-in (request permission)</li><li>"Let's go!" button → dashboard</li></ul>
+        </div>
+      </div>
+    </div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-02</span><div class="task-content"><strong>Track onboarding state in <code class="code-inline">profiles.onboarding_completed</code></strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-03</span><div class="task-content"><strong>Skip option for users who want to explore first</strong></div></div>
+
+    <h4 style="color:var(--emerald);">7B. Settings Page</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-04</span><div class="task-content"><strong>Build Profile section</strong><ul><li>Name (editable)</li><li>Avatar (from Google or upload)</li><li>Email (read-only)</li><li>Account creation date</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-05</span><div class="task-content"><strong>Build Preferences section</strong><ul><li>Timezone selector (searchable dropdown)</li><li>Coaching tone slider: Blunt ↔ Balanced ↔ Gentle — Preview: shows example coach message in selected tone</li><li>Daily summary time (when should the AI write your EOD summary?)</li><li>Week start day (Sunday or Monday)</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-06</span><div class="task-content"><strong>Build Notification section</strong><ul><li>Push notifications toggle (on/off)</li><li>Nudge frequency: Aggressive / Normal / Minimal</li><li>Quiet hours: start time + end time</li><li>Test notification button</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-07</span><div class="task-content"><strong>Build Account section</strong><ul><li>Change password (email users only)</li><li>Delete account — Confirmation modal with "type DELETE to confirm", Delete all user data from all tables, Revoke sessions, Redirect to landing page</li><li>Export my data (JSON download — GDPR compliance)</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-08</span><div class="task-content"><strong>Build Connected Accounts section</strong><ul><li>Google account link/unlink status</li><li>Link additional accounts (future)</li></ul></div></div>
+
+    <h4 style="color:var(--emerald);">7C. Mobile Responsiveness</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-09</span>
+      <div class="task-content"><strong>Define and implement responsive breakpoints</strong>
+        <div class="glass" style="margin-top:8px;overflow-x:auto;">
+          <table><thead><tr style="background:linear-gradient(135deg, var(--emerald), #059669);"><th>Breakpoint</th><th>Width</th><th>Layout</th></tr></thead>
+          <tbody>
+            <tr><td>Mobile S</td><td>320px</td><td>Single column, stacked</td></tr>
+            <tr><td>Mobile L</td><td>375px</td><td>Single column, slightly wider</td></tr>
+            <tr><td>Tablet</td><td>768px</td><td>Two-column possible</td></tr>
+            <tr><td>Desktop</td><td>1024px</td><td>Full sidebar layout</td></tr>
+            <tr><td>Wide</td><td>1440px+</td><td>Centered max-width container</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-10</span><div class="task-content"><strong>Build mobile bottom navigation bar</strong><ul><li>5 tabs: Home, Goals, Coach, Progress, Settings</li><li>Active state: filled icon + label</li><li>Badge on Coach tab for unread messages</li><li>Smooth transition between tabs</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-11</span><div class="task-content"><strong>Make task cards touch-friendly</strong><ul><li>Swipe right → complete (green reveal)</li><li>Swipe left → skip (red reveal with reason prompt)</li><li>Minimum tap target: 44px × 44px</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-12</span><div class="task-content"><strong>Optimize 3D for mobile</strong><ul><li>Reduce particle counts by 60% on screens &lt; 768px</li><li>Disable post-processing effects on mobile</li><li>Use lower-resolution video backgrounds</li><li>Respect <code class="code-inline">prefers-reduced-motion</code> — static fallbacks</li><li>GPU detection: further reduce on low-end devices</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-13</span><div class="task-content"><strong>Test on target devices</strong><ul><li>iPhone SE (375px — smallest modern iPhone)</li><li>iPhone 15 Pro (393px)</li><li>Pixel 8 (412px)</li><li>iPad (768px / 1024px)</li><li>Desktop 1080p + 1440p</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-14</span><div class="task-content"><strong>Add PWA manifest</strong><ul><li><code class="code-inline">manifest.json</code> with app name, icons, theme color</li><li>"Add to Home Screen" capability</li><li>Splash screen configuration</li><li>Standalone display mode</li></ul></div></div>
+
+    <h4 style="color:var(--emerald);">7D. Performance Optimization</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-15</span><div class="task-content"><strong>Lazy-load all 3D scenes</strong><ul><li>Dynamic <code class="code-inline">import()</code> for Three.js components</li><li>Show skeleton/placeholder while loading</li><li>Code-split per page</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-16</span><div class="task-content"><strong>Optimize video loading</strong><ul><li>Poster frames shown immediately</li><li>Videos lazy-loaded on viewport intersection</li><li><code class="code-inline">prefers-reduced-motion</code> → show poster only, no video</li><li>Adaptive quality: lower resolution on slow connections</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-17</span><div class="task-content"><strong>Next.js Image optimization</strong><ul><li>All images through <code class="code-inline">&lt;Image&gt;</code> component</li><li>WebP/AVIF format auto-conversion</li><li>Responsive <code class="code-inline">srcSet</code> for different screen sizes</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-18</span><div class="task-content"><strong>Bundle analysis and optimization</strong><ul><li>Run <code class="code-inline">pnpm build</code> and analyze bundle</li><li>Tree-shake unused Three.js modules</li><li>Ensure code-splitting per route</li><li>Target: &lt; 200KB initial JS (excluding 3D)</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-19</span><div class="task-content"><strong>Database query optimization</strong><ul><li>Supabase connection pooling</li><li>Compound indexes for common queries</li><li>Pagination for task/message lists</li><li>Cache frequently-read data (user stats, badge definitions)</li></ul></div></div>
+
+    <h4 style="color:var(--emerald);">7E. UI Polish</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-20</span><div class="task-content"><strong>Add loading skeletons for all data sections</strong><ul><li>Dashboard cards, task lists, stats panel</li><li>Animated pulse shimmer effect</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-21</span><div class="task-content"><strong>Create empty state designs</strong><ul><li>No goals yet → "Create your first goal" with illustration</li><li>No tasks today → "All clear! Enjoy your day 🎉"</li><li>No badges yet → "Complete tasks to earn your first badge"</li><li>No coach messages → "Say hi to your coach!"</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-22</span><div class="task-content"><strong>Add error boundaries</strong><ul><li>Per-section error boundaries (one crash doesn't break the whole page)</li><li>Friendly error message + "Try again" button</li><li>Report error link</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-23</span><div class="task-content"><strong>Toast notifications for all user actions</strong><ul><li>"Task completed! +15 points" (green)</li><li>"Goal created!" (purple)</li><li>"Settings saved" (blue)</li><li>"Something went wrong" (red)</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-24</span><div class="task-content"><strong>Smooth page transitions between all routes</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(16,185,129,0.2);color:var(--emerald);">P7-25</span>
+      <div class="task-content"><strong>Keyboard shortcuts for power users</strong>
+        <div class="glass" style="margin-top:8px;overflow-x:auto;">
+          <table><thead><tr style="background:linear-gradient(135deg, var(--emerald), #059669);"><th>Shortcut</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td><code>J</code> / <code>K</code></td><td>Navigate between tasks</td></tr>
+            <tr><td><code>Enter</code></td><td>Complete focused task</td></tr>
+            <tr><td><code>S</code></td><td>Skip focused task</td></tr>
+            <tr><td><code>N</code></td><td>Quick-add new task</td></tr>
+            <tr><td><code>G</code></td><td>Go to goals page</td></tr>
+            <tr><td><code>C</code></td><td>Open coach chat</td></tr>
+            <tr><td><code>?</code></td><td>Show shortcuts help</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="deliverable">Polished, mobile-responsive, performant app with smooth onboarding. Keyboard shortcuts for power users. PWA-ready. Feels like a finished product.</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== PHASE 8 ===== -->
+  <div id="p8">
+    <div class="phase-header" style="background:linear-gradient(135deg, #EF4444, #DC2626);">
+      <h3>Phase 8 — Deployment &amp; Production Readiness</h3>
+      <div class="phase-meta">
+        <span>⏱️ Duration: ~3 hours</span>
+        <span>🎯 Goal: Go live — secure, monitored, and production-ready</span>
+        <span>🔗 Dependencies: All previous phases</span>
+      </div>
+    </div>
+
+    <h4 style="color:var(--rose);">8A. Security Hardening</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-01</span><div class="task-content"><strong>Verify all RLS policies</strong><ul><li>Test with Supabase's policy checker</li><li>Attempt cross-user data access (should fail)</li><li>Test all CRUD operations per table</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-02</span><div class="task-content"><strong>Secure all API routes</strong><ul><li>Verify auth token on every protected route</li><li>Rate limiting active on all public endpoints</li><li>Input validation (Zod) on all request bodies</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-03</span>
+      <div class="task-content"><strong>Configure security headers</strong>
+        <pre><span style="color:#6A9955;">// next.config.js headers</span>
+Content-Security-Policy: default-src 'self'; ...
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()</pre>
+      </div>
+    </div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-04</span><div class="task-content"><strong>Environment variable audit</strong><ul><li>No secrets in client-side code</li><li>All <code class="code-inline">NEXT_PUBLIC_*</code> variables are truly public-safe</li><li>Service role key only used in server-side code</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-05</span><div class="task-content"><strong>CORS configuration</strong><ul><li>Allow only the production domain</li><li>Block cross-origin API access from unknown origins</li></ul></div></div>
+
+    <h4 style="color:var(--rose);">8B. Vercel Deployment</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-06</span><div class="task-content"><strong>Connect GitHub repository to Vercel</strong></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-07</span><div class="task-content"><strong>Configure build settings</strong><ul><li>Framework preset: Next.js</li><li>Build command: <code class="code-inline">pnpm build</code></li><li>Output directory: <code class="code-inline">.next</code></li><li>Node.js version: 22.x</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-08</span><div class="task-content"><strong>Set all environment variables in Vercel dashboard</strong><ul><li>Supabase URL + keys</li><li>Gemini API key</li><li>Groq API key</li><li>VAPID keys</li><li>App URL (production domain)</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-09</span><div class="task-content"><strong>Configure custom domain (if ready)</strong><ul><li>DNS setup</li><li>SSL certificate (automatic via Vercel)</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-10</span><div class="task-content"><strong>Enable Vercel features</strong><ul><li>Analytics (page views, web vitals)</li><li>Speed Insights (real user monitoring)</li><li>Preview deployments on pull requests</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-11</span><div class="task-content"><strong>Configure Vercel Cron jobs (see Phase 6E)</strong></div></div>
+
+    <h4 style="color:var(--rose);">8C. Supabase Production Setup</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-12</span><div class="task-content"><strong>Enable Supabase auth rate limiting</strong><ul><li>Configure in Supabase dashboard → Auth → Rate Limits</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-13</span><div class="task-content"><strong>Seed production database</strong><ul><li>All badge definitions</li><li>Level thresholds</li><li>Default notification templates</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-14</span><div class="task-content"><strong>Enable database backups</strong><ul><li>Supabase Pro plan includes automatic daily backups</li><li>Configure point-in-time recovery (if available)</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-15</span><div class="task-content"><strong>Configure custom SMTP (optional)</strong><ul><li>Custom email domain for auth emails</li><li>Branded email templates</li></ul></div></div>
+
+    <h4 style="color:var(--rose);">8D. Monitoring &amp; Error Tracking</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-16</span><div class="task-content"><strong>Set up error logging</strong><ul><li>Vercel's built-in error logging</li><li>Optional: Sentry free tier for detailed stack traces</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-17</span><div class="task-content"><strong>Set up uptime monitoring</strong><ul><li>UptimeRobot (free) or Vercel Status</li><li>Alert on downtime via email/Slack</li></ul></div></div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-18</span><div class="task-content"><strong>Create monitoring dashboard</strong><ul><li>Supabase dashboard for database metrics</li><li>Vercel Analytics for frontend performance</li><li>API route error rates</li></ul></div></div>
+
+    <h4 style="color:var(--rose);">8E. Pre-Launch Checklist</h4>
+
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-19</span>
+      <div class="task-content"><strong>Functional testing</strong>
+        <ul>
+          <li>☐ Google OAuth login/signup works end-to-end</li><li>☐ Email/password login/signup works end-to-end</li>
+          <li>☐ Password reset flow works</li><li>☐ Rate limiting blocks excess attempts</li>
+          <li>☐ Goal creation → AI schedule → tasks appear</li><li>☐ Task completion → points + streak update</li>
+          <li>☐ Task skip → reason capture → pattern detection</li><li>☐ AI coach chat responds with context</li>
+          <li>☐ Daily summary generates correctly</li><li>☐ Weekly summary generates correctly</li>
+          <li>☐ Timetable adjustment proposal works</li><li>☐ Push notifications deliver</li>
+          <li>☐ Badges unlock at correct thresholds</li><li>☐ Level-up triggers at correct point thresholds</li>
+          <li>☐ Settings save and persist</li><li>☐ Account deletion works completely</li>
+          <li>☐ Data export produces valid JSON</li>
+        </ul>
+      </div>
+    </div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-20</span>
+      <div class="task-content"><strong>Performance testing</strong>
+        <ul><li>☐ Page load &lt; 3s on 3G connection (core content visible)</li><li>☐ 3D scenes don't cause frame drops below 30fps</li><li>☐ Videos load progressively (poster → low-res → full)</li><li>☐ Lighthouse: 90+ performance, 100 accessibility</li><li>☐ No memory leaks in 3D scenes (disposal tested)</li></ul>
+      </div>
+    </div>
+    <div class="task-item"><input type="checkbox"><span class="task-id" style="background:rgba(244,63,94,0.2);color:var(--rose);">P8-21</span>
+      <div class="task-content"><strong>SEO &amp; Meta</strong>
+        <ul><li>☐ Title and description meta tags on all pages</li><li>☐ Open Graph images for social sharing</li><li>☐ <code class="code-inline">sitemap.xml</code> generated</li><li>☐ <code class="code-inline">robots.txt</code> configured</li><li>☐ Structured data (JSON-LD) for landing page</li></ul>
+      </div>
+    </div>
+
+    <div class="deliverable" style="background:linear-gradient(135deg, rgba(16,185,129,0.15), rgba(108,99,255,0.1)); border-color:var(--emerald); font-size:16px; font-weight:600;">
+      <strong>ASCEND is deployed on Vercel, production-ready, secure, monitored, and ready for real users.</strong> 🚀</div>
+  </div>
+</div><!-- end section 6 -->
+
+<div class="divider"></div>
+
+<!-- ============ SECTION 7: DATABASE SCHEMA ============ -->
+<div class="section page-break" id="s7">
+  <div class="section-header" style="border-color:var(--indigo);">
+    <div class="section-num" style="background:linear-gradient(135deg, var(--indigo), var(--violet));">7</div>
+    <h2 style="color:var(--indigo);">Database Schema</h2>
+  </div>
+
+  <h3 style="color:var(--indigo);">Complete Entity-Relationship Diagram</h3>
+
+  <div class="glass glow-violet" style="overflow-x:auto;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px,1fr)); gap:16px;">
+
+      <div style="background:rgba(108,99,255,0.1); border:1px solid rgba(108,99,255,0.3); border-radius:12px; padding:16px;">
+        <h5 style="color:var(--violet); margin:0 0 10px;">📋 PROFILES</h5>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text2);">
+          <div><span style="color:var(--gold);">PK</span> uuid id</div>
+          <div>text full_name</div><div>text avatar_url</div><div>text timezone</div>
+          <div>text coaching_tone</div><div>jsonb notification_preferences</div>
+          <div>boolean onboarding_completed</div><div>timestamptz created_at</div><div>timestamptz updated_at</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.3); border-radius:12px; padding:16px;">
+        <h5 style="color:var(--lavender); margin:0 0 10px;">🎯 GOALS</h5>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text2);">
+          <div><span style="color:var(--gold);">PK</span> uuid id</div>
+          <div><span style="color:var(--cyan);">FK</span> uuid user_id</div>
+          <div>text title</div><div>text description</div><div>text category</div>
+          <div>text color</div><div>text icon</div><div>date target_date</div>
+          <div>text status</div><div>numeric progress_pct</div><div>jsonb ai_generated_plan</div>
+          <div>timestamptz created_at</div><div>timestamptz updated_at</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(0,212,255,0.1); border:1px solid rgba(0,212,255,0.3); border-radius:12px; padding:16px;">
+        <h5 style="color:var(--cyan); margin:0 0 10px;">✅ TASKS</h5>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text2);">
+          <div><span style="color:var(--gold);">PK</span> uuid id</div>
+          <div><span style="color:var(--cyan);">FK</span> uuid user_id</div>
+          <div><span style="color:var(--cyan);">FK</span> uuid goal_id</div>
+          <div>text title</div><div>text description</div><div>date scheduled_date</div>
+          <div>time scheduled_time</div><div>integer duration_minutes</div><div>text recurrence</div>
+          <div>jsonb recurrence_config</div><div>text status</div><div>text skip_reason</div>
+          <div>timestamptz completed_at</div><div>integer points_earned</div><div>timestamptz created_at</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(255,217,61,0.1); border:1px solid rgba(255,217,61,0.3); border-radius:12px; padding:16px;">
+        <h5 style="color:var(--gold); margin:0 0 10px;">📊 USER_STATS</h5>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text2);">
+          <div><span style="color:var(--gold);">PK</span> uuid user_id</div>
+          <div>integer total_points</div><div>integer current_level</div><div>integer current_streak</div>
+          <div>integer longest_streak</div><div>integer tasks_completed</div><div>integer tasks_total</div>
+          <div>integer weekly_points</div><div>date last_active_date</div><div>timestamptz updated_at</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); border-radius:12px; padding:16px;">
+        <h5 style="color:var(--amber); margin:0 0 10px;">🏆 BADGES</h5>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text2);">
+          <div><span style="color:var(--gold);">PK</span> uuid id</div>
+          <div>text name</div><div>text description</div><div>text icon</div>
+          <div>text category</div><div>jsonb requirement</div><div>integer points_value</div><div>text rarity</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(255,107,107,0.1); border:1px solid rgba(255,107,107,0.3); border-radius:12px; padding:16px;">
+        <h5 style="color:var(--coral); margin:0 0 10px;">🎖️ USER_BADGES</h5>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text2);">
+          <div><span style="color:var(--gold);">PK</span> uuid id</div>
+          <div><span style="color:var(--cyan);">FK</span> uuid user_id</div>
+          <div><span style="color:var(--cyan);">FK</span> uuid badge_id</div>
+          <div>timestamptz earned_at</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(100,255,218,0.1); border:1px solid rgba(100,255,218,0.3); border-radius:12px; padding:16px;">
+        <h5 style="color:var(--mint); margin:0 0 10px;">💬 COACH_MESSAGES</h5>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text2);">
+          <div><span style="color:var(--gold);">PK</span> uuid id</div>
+          <div><span style="color:var(--cyan);">FK</span> uuid user_id</div>
+          <div>text role</div><div>text content</div><div>jsonb context</div><div>timestamptz created_at</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); border-radius:12px; padding:16px;">
+        <h5 style="color:var(--emerald); margin:0 0 10px;">📝 SUMMARIES</h5>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text2);">
+          <div><span style="color:var(--gold);">PK</span> uuid id</div>
+          <div><span style="color:var(--cyan);">FK</span> uuid user_id</div>
+          <div>text type</div><div>date period_start</div><div>date period_end</div>
+          <div>text content</div><div>jsonb stats</div><div>jsonb suggestions</div><div>timestamptz created_at</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(255,121,198,0.1); border:1px solid rgba(255,121,198,0.3); border-radius:12px; padding:16px;">
+        <h5 style="color:var(--pink); margin:0 0 10px;">🔔 NOTIFICATIONS</h5>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text2);">
+          <div><span style="color:var(--gold);">PK</span> uuid id</div>
+          <div><span style="color:var(--cyan);">FK</span> uuid user_id</div>
+          <div>text type</div><div>text title</div><div>text body</div><div>jsonb data</div>
+          <div>boolean read</div><div>boolean push_sent</div><div>timestamptz created_at</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(99,102,241,0.1); border:1px solid rgba(99,102,241,0.3); border-radius:12px; padding:16px;">
+        <h5 style="color:var(--indigo); margin:0 0 10px;">📱 PUSH_SUBSCRIPTIONS</h5>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text2);">
+          <div><span style="color:var(--gold);">PK</span> uuid id</div>
+          <div><span style="color:var(--cyan);">FK</span> uuid user_id</div>
+          <div>jsonb subscription</div><div>timestamptz created_at</div>
+        </div>
+      </div>
+    </div>
+
+    <p style="margin-top:16px; color:var(--text2); font-size:13px;"><strong>Relationships:</strong> PROFILES ||--o{ GOALS : creates · PROFILES ||--o{ TASKS : owns · PROFILES ||--|{ USER_STATS : has · PROFILES ||--o{ COACH_MESSAGES : sends · PROFILES ||--o{ SUMMARIES : receives · PROFILES ||--o{ NOTIFICATIONS : receives · PROFILES ||--o{ PUSH_SUBSCRIPTIONS : registers · PROFILES ||--o{ USER_BADGES : earns · GOALS ||--o{ TASKS : contains · BADGES ||--o{ USER_BADGES : awarded_as</p>
+  </div>
+
+  <h3 style="color:var(--indigo);">Full SQL (Reference)</h3>
+  <blockquote class="bq-violet">The complete SQL for all tables, triggers, functions, indexes, and RLS policies is specified inline within Phase 3A above.</blockquote>
+</div>
+
+<div class="divider"></div>
+
+<!-- ============ SECTION 8: AI COACH ARCHITECTURE ============ -->
+<div class="section page-break" id="s8">
+  <div class="section-header" style="border-color:var(--mint);">
+    <div class="section-num" style="background:linear-gradient(135deg, var(--mint), #0d9488);">8</div>
+    <h2 style="color:var(--mint);">AI Coach Architecture</h2>
+  </div>
+
+  <h3 style="color:var(--mint);">8.1 Model Routing Strategy</h3>
+  <pre style="border-color:rgba(100,255,218,0.3); color:var(--mint);">
+┌─────────────────────────────────────────────────────────┐
+│                    INCOMING REQUEST                      │
+├─────────────────────────────────────────────────────────┤
+│                                                         │
+│  Is it a quick check?                                   │
+│  (streak status, simple nudge, pattern match)           │
+│      YES → Groq (fast, &lt; 2s response)                   │
+│      NO  ↓                                              │
+│                                                         │
+│  Is it a deep analysis?                                 │
+│  (coaching chat, summary, timetable adjustment)         │
+│      YES → Gemini (smart, longer context)               │
+│             ↓ timeout after 30s?                        │
+│             YES → Fallback to Groq                      │
+│             NO  → Return Gemini response                │
+│                                                         │
+└─────────────────────────────────────────────────────────┘</pre>
+
+  <h3 style="color:var(--mint);">8.2 System Prompts</h3>
+
+  <h4 style="color:var(--pink);">Coach Chat System Prompt</h4>
+  <pre style="border-color:rgba(255,121,198,0.3);">You are the AI coach for Ascend, a personal growth app. Your role is to compare 
+what the user SAID they wanted against what they've ACTUALLY been doing, and say 
+it straight.
+
+RULES:
+1. No flattery. No generic "you're doing great!" when the data says otherwise.
+2. No criticism for its own sake. Be honest, not harsh.
+3. When a task is missed, name the SPECIFIC pattern: "this is the second evening 
+   block you've dropped this week"
+4. Always ground feedback in the user's OWN data — numbers, dates, reasons.
+5. When the user is genuinely struggling, stay honest rather than switching to 
+   empty cheerleading. Tough-love, not harsh.
+6. Coaching tone setting: {user.coaching_tone}
+   - "blunt": Direct, no sugar-coating, challenge the user
+   - "balanced": Honest but warm, acknowledge effort, push gently
+   - "gentle": Encouraging, focus on positives, softer nudges
+
+CONTEXT (updated each message):
+- Active goals: {goals}
+- Today's tasks: {todaysTasks}
+- This week's stats: {weekStats}
+- Current streak: {streak} days
+- Recent skip patterns: {skipPatterns}
+- Level: {level} ({levelName})</pre>
+
+  <h4 style="color:var(--pink);">Daily Summary System Prompt</h4>
+  <pre style="border-color:rgba(255,121,198,0.3);">Generate a daily summary for the user. Be honest about what happened today.
+
+INCLUDE:
+1. Tasks completed vs planned (with specific names)
+2. Tasks missed/skipped with reasons given
+3. Points earned today + streak status
+4. Per-goal assessment: did today's tasks actually move this goal forward?
+5. One sentence of honest encouragement OR honest pushback
+
+TONE: Match user's coaching tone setting ({coaching_tone})
+FORMAT: Short paragraphs, not bullet points. Conversational but data-grounded.
+
+TODAY'S DATA:
+{dayData}</pre>
+
+  <h4 style="color:var(--pink);">Weekly Summary System Prompt</h4>
+  <pre style="border-color:rgba(255,121,198,0.3);">Generate a weekly summary. This is the big-picture view.
+
+INCLUDE:
+1. Overall consistency score (% of planned tasks completed)
+2. Per-goal progress assessment
+3. Pattern analysis: what kept slipping? Why? (use skip reasons)
+4. Drift detection: are tasks being completed but goals not progressing?
+5. Specific timetable adjustment suggestions (if patterns detected)
+6. Honest week-over-week comparison (if previous week data exists)
+
+TONE: Match {coaching_tone}. This is the moment for real talk.
+
+THIS WEEK'S DATA:
+{weekData}</pre>
+
+  <h3 style="color:var(--mint);">8.3 Rate Limits per AI Endpoint</h3>
+  <div class="glass glow-mint" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--mint), #0d9488);"><th style="color:#0A192F;">Endpoint</th><th style="color:#0A192F;">Per-User Limit</th><th style="color:#0A192F;">Reasoning</th></tr></thead>
+      <tbody>
+        <tr><td>Chat messages</td><td>30 / hour</td><td>Conversational — needs headroom</td></tr>
+        <tr><td>Plan generation</td><td>10 / hour</td><td>Expensive — one per goal creation</td></tr>
+        <tr><td>Daily summary</td><td>2 / day</td><td>Normally auto-triggered once</td></tr>
+        <tr><td>Weekly summary</td><td>1 / week</td><td>Auto-triggered once</td></tr>
+        <tr><td>Adjustment proposal</td><td>5 / day</td><td>May iterate on proposals</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ============ SECTION 9: POINTS, LEVELS & BADGES ============ -->
+<div class="section page-break" id="s9">
+  <div class="section-header" style="border-color:var(--amber);">
+    <div class="section-num" style="background:linear-gradient(135deg, var(--amber), var(--gold));">9</div>
+    <h2 style="color:var(--amber);">Points, Levels &amp; Badges System</h2>
+  </div>
+
+  <h3 style="color:var(--gold);">9.1 Points Formula</h3>
+  <div class="glass glow-gold" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--gold), var(--amber));"><th style="color:#0A0A1A;">Action</th><th style="color:#0A0A1A;">Base Points</th><th style="color:#0A0A1A;">Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Task completed</td><td>10</td><td>Base for every task</td></tr>
+        <tr><td>Streak multiplier</td><td>× (1.0 + streak × 0.1)</td><td>Capped at 3.0× (at 20-day streak)</td></tr>
+        <tr><td>Daily consistency bonus</td><td>+5</td><td>If ≥70% of day's tasks completed</td></tr>
+        <tr><td>Goal completed</td><td>+100</td><td>One-time bonus per goal</td></tr>
+        <tr><td>Badge earned</td><td>+badge.points_value</td><td>Varies by badge rarity</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="glass" style="margin-top:16px;">
+    <h5 style="color:var(--gold);">Example calculation:</h5>
+    <ul>
+      <li>User completes a task on day 5 of streak:
+        <ul><li>Base: 10 pts</li><li>Streak multiplier: 1.0 + (5 × 0.1) = 1.5×</li><li>Points earned: 10 × 1.5 = <strong style="color:var(--gold);">15 points</strong></li></ul>
+      </li>
+      <li>If they completed 4/5 tasks today (80% ≥ 70%):
+        <ul><li>Consistency bonus: <strong style="color:var(--gold);">+5 points</strong></li></ul>
+      </li>
+      <li>Total for this task: <strong style="color:var(--gold);">20 points</strong></li>
+    </ul>
+  </div>
+
+  <h3 style="color:var(--gold);">9.2 Level Thresholds</h3>
+  <div class="glass glow-gold" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--gold), var(--amber));"><th style="color:#0A0A1A;">Level</th><th style="color:#0A0A1A;">Points Required</th><th style="color:#0A0A1A;">Cumulative</th><th style="color:#0A0A1A;">Name</th><th style="color:#0A0A1A;">Color</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>0</td><td>0</td><td>Beginner</td><td><span class="swatch" style="background:#94A3B8;"></span><code>#94A3B8</code> Grey</td></tr>
+        <tr><td>2</td><td>100</td><td>100</td><td>Getting Started</td><td><span class="swatch" style="background:#3B82F6;"></span><code>#3B82F6</code> Blue</td></tr>
+        <tr><td>3</td><td>200</td><td>300</td><td>Building Momentum</td><td><span class="swatch" style="background:#6366F1;"></span><code>#6366F1</code> Indigo</td></tr>
+        <tr><td>4</td><td>300</td><td>600</td><td>On a Roll</td><td><span class="swatch" style="background:#8B5CF6;"></span><code>#8B5CF6</code> Violet</td></tr>
+        <tr><td>5</td><td>400</td><td>1,000</td><td>Consistent</td><td><span class="swatch" style="background:#A855F7;"></span><code>#A855F7</code> Purple</td></tr>
+        <tr><td>6</td><td>500</td><td>1,500</td><td>Dedicated</td><td><span class="swatch" style="background:#F59E0B;"></span><code>#F59E0B</code> Amber</td></tr>
+        <tr><td>7</td><td>700</td><td>2,200</td><td>Unstoppable</td><td><span class="swatch" style="background:#EF4444;"></span><code>#EF4444</code> Red</td></tr>
+        <tr><td>8</td><td>800</td><td>3,000</td><td>Master</td><td><span class="swatch" style="background:#F97316;"></span><code>#F97316</code> Orange</td></tr>
+        <tr><td>9</td><td>1,000</td><td>4,000</td><td>Legend</td><td><span class="swatch" style="background:#FFD700;"></span><code>#FFD700</code> Gold</td></tr>
+        <tr><td>10</td><td>1,500</td><td>5,500</td><td>Ascended ✨</td><td><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:linear-gradient(90deg,#FF6B6B,#FFD700,#6C63FF,#00D4FF);vertical-align:middle;margin-right:6px;"></span>Rainbow gradient</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="color:var(--gold);">9.3 Badge Definitions</h3>
+  <div class="glass glow-gold" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--gold), var(--amber));"><th style="color:#0A0A1A;">Badge</th><th style="color:#0A0A1A;">Icon</th><th style="color:#0A0A1A;">Category</th><th style="color:#0A0A1A;">Requirement</th><th style="color:#0A0A1A;">Rarity</th><th style="color:#0A0A1A;">Points</th></tr></thead>
+      <tbody>
+        <tr><td>First Step</td><td>👣</td><td>milestone</td><td>Complete first task</td><td><span style="color:#3B82F6;">Common</span></td><td>10</td></tr>
+        <tr><td>First Flame</td><td>🔥</td><td>streak</td><td>3-day streak</td><td><span style="color:#3B82F6;">Common</span></td><td>25</td></tr>
+        <tr><td>Goal Setter</td><td>🎯</td><td>milestone</td><td>Create first goal</td><td><span style="color:#3B82F6;">Common</span></td><td>10</td></tr>
+        <tr><td>Week Warrior</td><td>⚡</td><td>streak</td><td>7-day streak</td><td><span style="color:#8B5CF6;">Rare</span></td><td>50</td></tr>
+        <tr><td>Perfect Day</td><td>⭐</td><td>consistency</td><td>100% of tasks in a day</td><td><span style="color:#3B82F6;">Common</span></td><td>30</td></tr>
+        <tr><td>Perfect Week</td><td>🌟</td><td>consistency</td><td>100% of tasks for a full week</td><td><span style="color:#F59E0B;">Epic</span></td><td>100</td></tr>
+        <tr><td>Goal Getter</td><td>🏆</td><td>completion</td><td>Complete first goal</td><td><span style="color:#8B5CF6;">Rare</span></td><td>75</td></tr>
+        <tr><td>Comeback Kid</td><td>💪</td><td>comeback</td><td>Resume after 3+ day break</td><td><span style="color:#8B5CF6;">Rare</span></td><td>50</td></tr>
+        <tr><td>Fortnight Fire</td><td>🔥🔥</td><td>streak</td><td>14-day streak</td><td><span style="color:#F59E0B;">Epic</span></td><td>100</td></tr>
+        <tr><td>Month Master</td><td>👑</td><td>streak</td><td>30-day streak</td><td><span style="color:#FFD700;">Legendary</span></td><td>200</td></tr>
+        <tr><td>Five-Goal Club</td><td>🖐️</td><td>milestone</td><td>5 goals completed</td><td><span style="color:#F59E0B;">Epic</span></td><td>150</td></tr>
+        <tr><td>Night Owl</td><td>🦉</td><td>special</td><td>Complete a task after 10 PM</td><td><span style="color:#3B82F6;">Common</span></td><td>15</td></tr>
+        <tr><td>Early Bird</td><td>🐦</td><td>special</td><td>Complete a task before 7 AM</td><td><span style="color:#3B82F6;">Common</span></td><td>15</td></tr>
+        <tr><td>Consistency King</td><td>📈</td><td>consistency</td><td>70%+ completion rate for 4 weeks straight</td><td><span style="color:#FFD700;">Legendary</span></td><td>250</td></tr>
+        <tr><td>The Ascended</td><td>✨</td><td>milestone</td><td>Reach Level 10</td><td><span style="color:#FFD700;">Legendary</span></td><td>500</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ============ SECTION 10: TIMELINE SUMMARY ============ -->
+<div class="section page-break" id="s10">
+  <div class="section-header" style="border-color:var(--coral);">
+    <div class="section-num" style="background:linear-gradient(135deg, var(--coral), var(--rose));">10</div>
+    <h2 style="color:var(--coral);">Timeline Summary</h2>
+  </div>
+
+  <div class="glass glow-coral" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--coral), var(--rose));"><th>Phase</th><th>Name</th><th>Est. Duration</th><th>Cumulative</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Phase 0</strong></td><td>Project Scaffolding &amp; Infrastructure</td><td>~2 hours</td><td>2 hours</td></tr>
+        <tr><td><strong>Phase 1</strong></td><td>Authentication System</td><td>~4 hours</td><td>6 hours</td></tr>
+        <tr><td><strong>Phase 2</strong></td><td>3D Visuals &amp; PixVerse Assets</td><td>~5 hours</td><td>11 hours</td></tr>
+        <tr><td><strong>Phase 3</strong></td><td>Core Data Model &amp; Goal Builder</td><td>~6 hours</td><td>17 hours</td></tr>
+        <tr><td><strong>Phase 4</strong></td><td>AI Coach Engine</td><td>~6 hours</td><td>23 hours</td></tr>
+        <tr><td><strong>Phase 5</strong></td><td>Dashboard &amp; Progress System</td><td>~5 hours</td><td>28 hours</td></tr>
+        <tr><td><strong>Phase 6</strong></td><td>Push Notifications &amp; Background Jobs</td><td>~4 hours</td><td>32 hours</td></tr>
+        <tr><td><strong>Phase 7</strong></td><td>Settings, Onboarding &amp; Polish</td><td>~4 hours</td><td>36 hours</td></tr>
+        <tr><td><strong>Phase 8</strong></td><td>Deployment &amp; Production Readiness</td><td>~3 hours</td><td>39 hours</td></tr>
+        <tr style="background:rgba(108,99,255,0.1);"><td></td><td><strong>Total Estimated Build Time</strong></td><td></td><td><strong style="color:var(--gold); font-size:18px;">~39 hours</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout note">
+    <span class="callout-icon">📝</span>
+    <div><strong>NOTE:</strong> These are <strong>AI-assisted build hours</strong> (working together with the coding agent). Real calendar time depends on session frequency and duration. Estimated 5–8 working sessions.</div>
+  </div>
+
+  <h3 style="color:var(--coral);">Phase Dependencies</h3>
+  <div class="glass" style="text-align:center;">
+    <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; align-items:center;">
+      <span style="background:var(--violet); color:#fff; padding:8px 16px; border-radius:10px; font-weight:600; font-size:13px;">Phase 0<br>Scaffolding</span>
+      <span style="font-size:20px; color:var(--text2);">→</span>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <span style="background:var(--coral); color:#fff; padding:8px 16px; border-radius:10px; font-weight:600; font-size:13px;">Phase 1<br>Auth</span>
+        <span style="background:var(--cyan); color:#000; padding:8px 16px; border-radius:10px; font-weight:600; font-size:13px;">Phase 2<br>3D Visuals</span>
+      </div>
+      <span style="font-size:20px; color:var(--text2);">→</span>
+      <span style="background:var(--lavender); color:#fff; padding:8px 16px; border-radius:10px; font-weight:600; font-size:13px;">Phase 3<br>Goals &amp; Data</span>
+      <span style="font-size:20px; color:var(--text2);">→</span>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <span style="background:var(--mint); color:#000; padding:8px 16px; border-radius:10px; font-weight:600; font-size:13px;">Phase 4<br>AI Coach</span>
+        <span style="background:var(--gold); color:#000; padding:8px 16px; border-radius:10px; font-weight:600; font-size:13px;">Phase 5<br>Dashboard</span>
+      </div>
+      <span style="font-size:20px; color:var(--text2);">→</span>
+      <span style="background:var(--amber); color:#000; padding:8px 16px; border-radius:10px; font-weight:600; font-size:13px;">Phase 6<br>Notifications</span>
+      <span style="font-size:20px; color:var(--text2);">→</span>
+      <span style="background:var(--emerald); color:#fff; padding:8px 16px; border-radius:10px; font-weight:600; font-size:13px;">Phase 7<br>Polish</span>
+      <span style="font-size:20px; color:var(--text2);">→</span>
+      <span style="background:#EF4444; color:#fff; padding:8px 16px; border-radius:10px; font-weight:600; font-size:13px;">Phase 8<br>Deploy</span>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div><strong>TIP:</strong> <strong>Phase 0 + Phase 2 can run in parallel</strong> since 3D visuals don't depend on auth. We'll generate PixVerse videos early while setting up infrastructure.</div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ============ SECTION 11: POST-LAUNCH ROADMAP ============ -->
+<div class="section page-break" id="s11">
+  <div class="section-header" style="border-color:var(--emerald);">
+    <div class="section-num" style="background:linear-gradient(135deg, var(--emerald), var(--mint));">11</div>
+    <h2 style="color:var(--emerald);">Post-Launch Roadmap</h2>
+  </div>
+
+  <div class="glass glow-emerald" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--emerald), #059669);"><th>Priority</th><th>Feature</th><th>Description</th><th>Est. Effort</th></tr></thead>
+      <tbody>
+        <tr><td>🔴 High</td><td><strong>Shared Goals &amp; Accountability Partners</strong></td><td>Invite friends to share goals, see each other's progress, compete or collaborate</td><td>8–12 hrs</td></tr>
+        <tr><td>🔴 High</td><td><strong>Native Mobile App (React Native)</strong></td><td>Full native mobile experience (or enhanced PWA)</td><td>20–30 hrs</td></tr>
+        <tr><td>🟡 Medium</td><td><strong>Coaching Tone Dial</strong></td><td>Granular personality adjustment: drill sergeant ↔ gentle friend</td><td>2–3 hrs</td></tr>
+        <tr><td>🟡 Medium</td><td><strong>Goal Templates Library</strong></td><td>Pre-built goal + schedule templates ("Learn to code in 90 days", "Run a 5K in 8 weeks")</td><td>4–5 hrs</td></tr>
+        <tr><td>🟡 Medium</td><td><strong>Social Feed</strong></td><td>Optional public streak sharing, milestone celebrations, community motivation</td><td>6–8 hrs</td></tr>
+        <tr><td>🟡 Medium</td><td><strong>Analytics Dashboard</strong></td><td>Detailed charts: points over time, completion trends, per-goal analytics</td><td>4–5 hrs</td></tr>
+        <tr><td>🟢 Nice</td><td><strong>Voice Coach</strong></td><td>AI coach speaks to you via TTS (PixVerse audio generation or Gemini TTS)</td><td>3–4 hrs</td></tr>
+        <tr><td>🟢 Nice</td><td><strong>Calendar Integrations</strong></td><td>Google Calendar sync, Apple Calendar</td><td>4–6 hrs</td></tr>
+        <tr><td>🟢 Nice</td><td><strong>Health Integrations</strong></td><td>Apple Health, Google Fit, Fitbit — auto-complete fitness tasks</td><td>6–8 hrs</td></tr>
+        <tr><td>🟢 Nice</td><td><strong>Leaderboards</strong></td><td>Optional competitive mode among friends or public</td><td>3–4 hrs</td></tr>
+        <tr><td>🟢 Nice</td><td><strong>Dark/Light Theme Toggle</strong></td><td>Light theme option for daytime/accessibility preference</td><td>2–3 hrs</td></tr>
+        <tr><td>🟢 Nice</td><td><strong>Multi-Language Support</strong></td><td>i18n for global audience</td><td>4–6 hrs</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ============ SECTION 12: API KEYS ============ -->
+<div class="section page-break" id="s12">
+  <div class="section-header" style="border-color:var(--rose);">
+    <div class="section-num" style="background:linear-gradient(135deg, var(--rose), #DC2626);">12</div>
+    <h2 style="color:var(--rose);">API Keys &amp; Accounts Required</h2>
+  </div>
+
+  <div class="callout important">
+    <span class="callout-icon">⚠️</span>
+    <div><strong>IMPORTANT:</strong> All keys confirmed as ready by the project owner.</div>
+  </div>
+
+  <div class="glass glow-rose" style="overflow-x:auto;">
+    <table>
+      <thead><tr style="background:linear-gradient(135deg, var(--rose), #DC2626);"><th>Service</th><th>What's Needed</th><th>Where to Get</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Supabase</strong></td><td>Project URL, Anon Key, Service Role Key</td><td><a href="https://supabase.com" style="color:var(--cyan);">supabase.com</a> → Project Settings → API</td></tr>
+        <tr><td><strong>Google Cloud</strong></td><td>OAuth Client ID + Secret (for Google Login)</td><td><a href="https://console.cloud.google.com" style="color:var(--cyan);">console.cloud.google.com</a> → Credentials</td></tr>
+        <tr><td><strong>Google Gemini</strong></td><td>API Key</td><td><a href="https://aistudio.google.com" style="color:var(--cyan);">aistudio.google.com</a> → API Keys</td></tr>
+        <tr><td><strong>Groq</strong></td><td>API Key</td><td><a href="https://console.groq.com" style="color:var(--cyan);">console.groq.com</a> → API Keys</td></tr>
+        <tr><td><strong>PixVerse</strong></td><td>CLI authenticated (already done ✅)</td><td><code class="code-inline">pixverse auth login</code></td></tr>
+        <tr><td><strong>Vercel</strong></td><td>Account + project created</td><td><a href="https://vercel.com" style="color:var(--cyan);">vercel.com</a></td></tr>
+        <tr><td><strong>VAPID Keys</strong></td><td>Generated locally for Web Push</td><td><code class="code-inline">npx web-push generate-vapid-keys</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ============ FOOTER ============ -->
+<div style="text-align:center; padding:40px 0; color:var(--text2); font-size:14px;">
+  <p><strong>Document Version:</strong> 1.0</p>
+  <p><strong>Last Updated:</strong> September 5, 2026</p>
+  <p><strong>Status:</strong> 📋 Awaiting Review &amp; Approval</p>
+  <p style="color:var(--gold); font-weight:600; margin-top:16px;"><strong>Next Step:</strong> Approve → Begin Phase 0 + Phase 2 (parallel start)</p>
+  <p style="margin-top:30px; font-size:12px; color:rgba(148,163,184,0.5);">ASCEND — Turn Goals into Action. Level Up Your Life. ✨</p>
+</div>
+
+</div><!-- end container -->
+</body>
+</html>

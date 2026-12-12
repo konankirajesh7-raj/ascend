@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCEND — Complete Build Plan</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root {
+    --bg-deep: #0A0A1A;
+    --bg-card: #12122A;
+    --bg-surface: #1A1A35;
+    --violet: #6C63FF;
+    --cyan: #00D4FF;
+    --coral: #FF6B6B;
+    --gold: #FFD93D;
+    --mint: #64FFDA;
+    --emerald: #10B981;
+    --amber: #F59E0B;
+    --lavender: #A855F7;
+    --pink: #FF79C6;
+    --rose: #F43F5E;
+    --blue: #3B82F6;
+    --indigo: #6366F1;
+    --text-primary: #FFFFFF;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+    --border: rgba(255,255,255,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-size: 10pt;
+    line-height: 1.6;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* ===== COVER PAGE ===== */
+  .cover {
+    width: 100%;
+    height: 100vh;
+    min-height: 1120px;
+    background: linear-gradient(135deg, #0A0A1A 0%, #1A0A2E 30%, #0A192F 60%, #0D1117 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+  }
+
+  .cover::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at 30% 40%, rgba(108,99,255,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 70% 60%, rgba(0,212,255,0.1) 0%, transparent 50%),
+                radial-gradient(circle at 50% 80%, rgba(168,85,247,0.08) 0%, transparent 40%);
+  }
+
+  .cover-content { position: relative; z-index: 1; padding: 40px; }
+
+  .cover-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    color: white;
+    padding: 6px 20px;
+    border-radius: 50px;
+    font-size: 10pt;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 30px;
+  }
+
+  .cover h1 {
+    font-size: 64pt;
+    font-weight: 900;
+    background: linear-gradient(135deg, #FFFFFF 0%, var(--violet) 40%, var(--cyan) 70%, var(--mint) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -2px;
+    margin-bottom: 20px;
+  }
+
+  .cover-subtitle {
+    font-size: 16pt;
+    color: var(--text-secondary);
+    max-width: 600px;
+    margin: 0 auto 50px;
+    font-weight: 300;
+    font-style: italic;
+    line-height: 1.8;
+  }
+
+  .cover-meta {
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+    margin-top: 40px;
+  }
+
+  .cover-meta-item {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px 25px;
+    backdrop-filter: blur(10px);
+  }
+
+  .cover-meta-label { font-size: 8pt; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+  .cover-meta-value { font-size: 12pt; font-weight: 600; color: var(--cyan); margin-top: 4px; }
+
+  .cover-line {
+    width: 80px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--violet), var(--cyan));
+    border-radius: 2px;
+    margin: 30px auto;
+  }
+
+  /* ===== PAGE STYLES ===== */
+  .page {
+    padding: 50px 55px;
+    page-break-after: always;
+    min-height: 100vh;
+    background: var(--bg-deep);
+    position: relative;
+  }
+
+  .page::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--violet), var(--cyan), var(--mint), var(--gold));
+  }
+
+  /* ===== SECTION HEADERS ===== */
+  .section-header {
+    margin-bottom: 30px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-number {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    color: white;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    text-align: center;
+    line-height: 36px;
+    font-weight: 800;
+    font-size: 14pt;
+    margin-right: 12px;
+    vertical-align: middle;
+  }
+
+  .section-title {
+    font-size: 24pt;
+    font-weight: 800;
+    display: inline;
+    vertical-align: middle;
+  }
+
+  .section-subtitle {
+    font-size: 10pt;
+    color: var(--text-secondary);
+    margin-top: 8px;
+    margin-left: 48px;
+  }
+
+  /* ===== TOC ===== */
+  .toc-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    margin-bottom: 4px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .toc-item:nth-child(odd) { background: rgba(108,99,255,0.05); }
+
+  .toc-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 11pt;
+    color: white;
+    margin-right: 15px;
+    flex-shrink: 0;
+  }
+
+  .toc-text { font-size: 12pt; font-weight: 500; flex: 1; }
+  .toc-dots { flex: 1; border-bottom: 1px dotted var(--text-muted); margin: 0 10px; height: 1px; align-self: center; }
+  .toc-page { font-size: 10pt; color: var(--text-muted); font-weight: 600; }
+
+  /* ===== PHASE CARDS ===== */
+  .phase-card {
+    border-radius: 16px;
+    padding: 25px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .phase-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 5px;
+    height: 100%;
+  }
+
+  .phase-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 15px;
+    gap: 12px;
+  }
+
+  .phase-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20pt;
+  }
+
+  .phase-title { font-size: 16pt; font-weight: 800; }
+  .phase-meta { font-size: 9pt; color: var(--text-muted); }
+
+  .phase-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 50px;
+    font-size: 8pt;
+    font-weight: 600;
+    margin-left: auto;
+  }
+
+  /* ===== SUB-SECTIONS ===== */
+  .subsection {
+    margin: 18px 0;
+    padding: 15px 18px;
+    background: rgba(255,255,255,0.02);
+    border-radius: 10px;
+    border-left: 3px solid var(--violet);
+  }
+
+  .subsection-title {
+    font-size: 11pt;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: var(--cyan);
+  }
+
+  /* ===== TASK LIST ===== */
+  .task-list { list-style: none; padding: 0; }
+
+  .task-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 6px 0;
+    font-size: 9.5pt;
+    line-height: 1.5;
+    gap: 8px;
+  }
+
+  .task-id {
+    background: rgba(108,99,255,0.15);
+    color: var(--violet);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 7.5pt;
+    font-weight: 600;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .task-check {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--text-muted);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* ===== TABLES ===== */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+    font-size: 9pt;
+  }
+
+  thead th {
+    background: linear-gradient(135deg, rgba(108,99,255,0.2), rgba(0,212,255,0.1));
+    color: var(--text-primary);
+    padding: 10px 12px;
+    text-align: left;
+    font-weight: 700;
+    font-size: 8.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid var(--violet);
+  }
+
+  thead th:first-child { border-radius: 8px 0 0 0; }
+  thead th:last-child { border-radius: 0 8px 0 0; }
+
+  tbody td {
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: var(--text-secondary);
+  }
+
+  tbody tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+  tbody tr:hover { background: rgba(108,99,255,0.05); }
+
+  /* ===== COLORED PILLS ===== */
+  .pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 50px;
+    font-size: 8pt;
+    font-weight: 600;
+  }
+
+  .pill-violet { background: rgba(108,99,255,0.2); color: var(--violet); }
+  .pill-cyan { background: rgba(0,212,255,0.2); color: var(--cyan); }
+  .pill-coral { background: rgba(255,107,107,0.2); color: var(--coral); }
+  .pill-gold { background: rgba(255,217,61,0.2); color: var(--gold); }
+  .pill-mint { background: rgba(100,255,218,0.2); color: var(--mint); }
+  .pill-emerald { background: rgba(16,185,129,0.2); color: var(--emerald); }
+  .pill-amber { background: rgba(245,158,11,0.2); color: var(--amber); }
+  .pill-rose { background: rgba(244,63,94,0.2); color: var(--rose); }
+  .pill-blue { background: rgba(59,130,246,0.2); color: var(--blue); }
+  .pill-lavender { background: rgba(168,85,247,0.2); color: var(--lavender); }
+  .pill-pink { background: rgba(255,121,198,0.2); color: var(--pink); }
+
+  /* ===== HIGHLIGHT BOXES ===== */
+  .highlight-box {
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin: 15px 0;
+    border-left: 4px solid;
+  }
+
+  .highlight-note { background: rgba(59,130,246,0.08); border-color: var(--blue); }
+  .highlight-tip { background: rgba(16,185,129,0.08); border-color: var(--emerald); }
+  .highlight-important { background: rgba(168,85,247,0.08); border-color: var(--lavender); }
+  .highlight-warning { background: rgba(245,158,11,0.08); border-color: var(--amber); }
+
+  .highlight-label {
+    font-size: 8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  /* ===== COLOR SWATCH ===== */
+  .color-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+
+  .color-swatch {
+    width: 140px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .color-preview { height: 40px; }
+  .color-info { padding: 8px 10px; background: var(--bg-card); }
+  .color-name { font-size: 8pt; font-weight: 600; color: var(--text-primary); }
+  .color-hex { font-size: 7.5pt; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+  /* ===== LEVEL PROGRESS ===== */
+  .level-bar {
+    display: flex;
+    align-items: center;
+    padding: 8px 0;
+    gap: 10px;
+  }
+
+  .level-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 10pt;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .level-name { font-weight: 600; font-size: 10pt; width: 140px; }
+  .level-pts { font-size: 8pt; color: var(--text-muted); width: 70px; font-family: 'JetBrains Mono', monospace; }
+
+  .level-track {
+    flex: 1;
+    height: 8px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .level-fill { height: 100%; border-radius: 4px; }
+
+  /* ===== BADGE CARDS ===== */
+  .badge-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .badge-card {
+    width: 170px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    font-size: 8.5pt;
+  }
+
+  .badge-icon { font-size: 18pt; margin-bottom: 4px; }
+  .badge-name { font-weight: 700; font-size: 9pt; margin-bottom: 2px; }
+  .badge-desc { color: var(--text-muted); font-size: 7.5pt; line-height: 1.4; }
+  .badge-rarity { margin-top: 5px; }
+
+  /* ===== TIMELINE ===== */
+  .timeline-row {
+    display: flex;
+    align-items: center;
+    padding: 10px 15px;
+    margin-bottom: 5px;
+    border-radius: 10px;
+    gap: 12px;
+  }
+
+  .timeline-phase {
+    width: 80px;
+    font-weight: 800;
+    font-size: 10pt;
+    flex-shrink: 0;
+  }
+
+  .timeline-name { flex: 1; font-weight: 500; font-size: 10pt; }
+
+  .timeline-bar {
+    width: 120px;
+    height: 10px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .timeline-fill { height: 100%; border-radius: 5px; }
+  .timeline-hours { width: 50px; text-align: right; font-weight: 600; font-size: 9pt; color: var(--text-muted); }
+
+  /* ===== CODE BLOCKS ===== */
+  .code-block {
+    background: #0D1117;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 8px;
+    padding: 12px 15px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8pt;
+    line-height: 1.7;
+    overflow-x: auto;
+    color: var(--text-secondary);
+    margin: 10px 0;
+  }
+
+  .code-keyword { color: var(--violet); }
+  .code-string { color: var(--emerald); }
+  .code-comment { color: var(--text-muted); font-style: italic; }
+  .code-type { color: var(--cyan); }
+
+  /* ===== ARCHITECTURE BOX ===== */
+  .arch-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 15px 0;
+  }
+
+  .arch-box {
+    flex: 1;
+    min-width: 140px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .arch-box-title { font-weight: 700; font-size: 9pt; margin-bottom: 6px; }
+  .arch-box-items { font-size: 8pt; color: var(--text-muted); line-height: 1.6; }
+
+  /* ===== FLOW ARROW ===== */
+  .flow-container { display: flex; align-items: center; gap: 8px; margin: 15px 0; flex-wrap: wrap; }
+
+  .flow-step {
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 8.5pt;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .flow-arrow { color: var(--text-muted); font-size: 14pt; }
+
+  /* ===== CHECKLIST ===== */
+  .checklist { list-style: none; padding: 0; }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    padding: 5px 0;
+    font-size: 9pt;
+    gap: 8px;
+  }
+  .check-icon { color: var(--emerald); flex-shrink: 0; font-size: 10pt; }
+
+  /* ===== PRIORITY PILLS ===== */
+  .priority-high { background: rgba(244,63,94,0.15); color: var(--rose); }
+  .priority-medium { background: rgba(245,158,11,0.15); color: var(--amber); }
+  .priority-nice { background: rgba(16,185,129,0.15); color: var(--emerald); }
+
+  /* ===== GENERAL ===== */
+  h2 { font-size: 16pt; font-weight: 800; margin: 25px 0 12px; }
+  h3 { font-size: 12pt; font-weight: 700; margin: 18px 0 8px; color: var(--cyan); }
+  h4 { font-size: 10pt; font-weight: 600; margin: 12px 0 6px; color: var(--lavender); }
+  p { margin: 8px 0; color: var(--text-secondary); font-size: 9.5pt; line-height: 1.7; }
+  strong { color: var(--text-primary); }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 8.5pt; }
+  .text-violet { color: var(--violet); }
+  .text-cyan { color: var(--cyan); }
+  .text-coral { color: var(--coral); }
+  .text-gold { color: var(--gold); }
+  .text-mint { color: var(--mint); }
+  .text-emerald { color: var(--emerald); }
+  .text-amber { color: var(--amber); }
+  .mt-10 { margin-top: 10px; }
+  .mb-10 { margin-bottom: 10px; }
+  .mb-20 { margin-bottom: 20px; }
+  .page-break { page-break-before: always; }
+  .no-break { page-break-inside: avoid; }
+
+  .footer-line {
+    position: absolute;
+    bottom: 20px;
+    left: 55px;
+    right: 55px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 7pt;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== COVER PAGE ==================== -->
+<div class="cover">
+  <div class="cover-content">
+    <div class="cover-badge">✦ Project Build Plan ✦</div>
+    <h1>ASCEND</h1>
+    <div class="cover-line"></div>
+    <p class="cover-subtitle">A personal growth companion that turns your goals into daily action, keeps you accountable with points and levels, and has an AI coach that won't let you slack off.</p>
+    <div class="cover-meta">
+      <div class="cover-meta-item">
+        <div class="cover-meta-label">Version</div>
+        <div class="cover-meta-value">1.0</div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="cover-meta-label">Date</div>
+        <div class="cover-meta-value">September 5, 2026</div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="cover-meta-label">Status</div>
+        <div class="cover-meta-value">Ready for Review</div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="cover-meta-label">Build Time</div>
+        <div class="cover-meta-value">~39 Hours</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TABLE OF CONTENTS ==================== -->
+<div class="page">
+  <div class="section-header">
+    <span class="section-number">📑</span>
+    <h1 class="section-title">Table of Contents</h1>
+  </div>
+
+  <div style="margin-top: 30px;">
+    <div class="toc-item"><div class="toc-num" style="background:linear-gradient(135deg,#6C63FF,#00D4FF);">1</div><div class="toc-text">Executive Summary</div><div class="toc-dots"></div><div class="toc-page">3</div></div>
+    <div class="toc-item"><div class="toc-num" style="background:linear-gradient(135deg,#FF6B6B,#FFD93D);">2</div><div class="toc-text">Product Vision</div><div class="toc-dots"></div><div class="toc-page">4</div></div>
+    <div class="toc-item"><div class="toc-num" style="background:linear-gradient(135deg,#A855F7,#34D399);">3</div><div class="toc-text">System Architecture</div><div class="toc-dots"></div><div class="toc-page">5</div></div>
+    <div class="toc-item"><div class="toc-num" style="background:linear-gradient(135deg,#64FFDA,#FF79C6);">4</div><div class="toc-text">Tech Stack</div><div class="toc-dots"></div><div class="toc-page">6</div></div>
+    <div class="toc-item"><div class="toc-num" style="background:linear-gradient(135deg,#F59E0B,#10B981);">5</div><div class="toc-text">Design System &amp; Color Palette</div><div class="toc-dots"></div><div class="toc-page">7</div></div>
+    <div class="toc-item"><div class="toc-num" style="background:linear-gradient(135deg,#6C63FF,#FF6B6B);">6</div><div class="toc-text">Build Phases (0–8)</div><div class="toc-dots"></div><div class="toc-page">8</div></div>
+    <div class="toc-item" style="margin-left:40px;"><div class="toc-text" style="font-size:10pt;color:var(--text-muted);">Phase 0 — Scaffolding</div><div class="toc-dots"></div><div class="toc-page">8</div></div>
+    <div class="toc-item" style="margin-left:40px;"><div class="toc-text" style="font-size:10pt;color:var(--text-muted);">Phase 1 — Authentication</div><div class="toc-dots"></div><div class="toc-page">9</div></div>
+    <div class="toc-item" style="margin-left:40px;"><div class="toc-text" style="font-size:10pt;color:var(--text-muted);">Phase 2 — 3D Visuals &amp; PixVerse</div><div class="toc-dots"></div><div class="toc-page">10</div></div>
+    <div class="toc-item" style="margin-left:40px;"><div class="toc-text" style="font-size:10pt;color:var(--text-muted);">Phase 3 — Core Data &amp; Goals</div><div class="toc-dots"></div><div class="toc-page">12</div></div>
+    <div class="toc-item" style="margin-left:40px;"><div class="toc-text" style="font-size:10pt;color:var(--text-muted);">Phase 4 — AI Coach Engine</div><div class="toc-dots"></div><div class="toc-page">14</div></div>
+    <div class="toc-item" style="margin-left:40px;"><div class="toc-text" style="font-size:10pt;color:var(--text-muted);">Phase 5 — Dashboard &amp; Progress</div><div class="toc-dots"></div><div class="toc-page">16</div></div>
+    <div class="toc-item" style="margin-left:40px;"><div class="toc-text" style="font-size:10pt;color:var(--text-muted);">Phase 6 — Notifications &amp; Jobs</div><div class="toc-dots"></div><div class="toc-page">17</div></div>
+    <div class="toc-item" style="margin-left:40px;"><div class="toc-text" style="font-size:10pt;color:var(--text-muted);">Phase 7 — Polish &amp; Mobile</div><div class="toc-dots"></div><div class="toc-page">18</div></div>
+    <div class="toc-item" style="margin-left:40px;"><div class="toc-text" style="font-size:10pt;color:var(--text-muted);">Phase 8 — Deployment</div><div class="toc-dots"></div><div class="toc-page">20</div></div>
+    <div class="toc-item"><div class="toc-num" style="background:linear-gradient(135deg,#3B82F6,#6366F1);">7</div><div class="toc-text">Database Schema</div><div class="toc-dots"></div><div class="toc-page">21</div></div>
+    <div class="toc-item"><div class="toc-num" style="background:linear-gradient(135deg,#64FFDA,#A855F7);">8</div><div class="toc-text">AI Coach Architecture</div><div class="toc-dots"></div><div class="toc-page">22</div></div>
+    <div class="toc-item"><div class="toc-num" style="background:linear-gradient(135deg,#FFD93D,#FF6B6B);">9</div><div class="toc-text">Points, Levels &amp; Badges</div><div class="toc-dots"></div><div class="toc-page">23</div></div>
+    <div class="toc-item"><div class="toc-num" style="background:linear-gradient(135deg,#10B981,#3B82F6);">10</div><div class="toc-text">Timeline Summary</div><div class="toc-dots"></div><div class="toc-page">25</div></div>
+    <div class="toc-item"><div class="toc-num" style="background:linear-gradient(135deg,#FF79C6,#FFD93D);">11</div><div class="toc-text">Post-Launch Roadmap</div><div class="toc-dots"></div><div class="toc-page">26</div></div>
+    <div class="toc-item"><div class="toc-num" style="background:linear-gradient(135deg,#EF4444,#F59E0B);">12</div><div class="toc-text">API Keys &amp; Accounts</div><div class="toc-dots"></div><div class="toc-page">27</div></div>
+  </div>
+</div>
+
+<!-- ==================== 1. EXECUTIVE SUMMARY ==================== -->
+<div class="page">
+  <div class="section-header">
+    <span class="section-number">1</span>
+    <h1 class="section-title">Executive Summary</h1>
+  </div>
+
+  <p><strong>ASCEND</strong> is a personal growth companion web application that turns big goals into daily action, rewards consistency with a points-and-levels gamification system, and pairs everything with an AI coach that gives honest, data-grounded feedback when users are falling behind.</p>
+
+  <div class="highlight-box highlight-important" style="margin-top:20px;">
+    <div class="highlight-label" style="color:var(--lavender);">🎯 One-Line Pitch</div>
+    <p style="color:var(--text-primary);font-size:11pt;font-weight:500;">Ascend turns your goals into daily and weekly action, rewards consistency with points, levels, and badges, and pairs it all with an AI coach that gives it to you straight when you're falling behind.</p>
+  </div>
+
+  <h3>Key Differentiators</h3>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;">
+    <div class="arch-box" style="background:rgba(108,99,255,0.08);border-color:rgba(108,99,255,0.2);">
+      <div class="arch-box-title" style="color:var(--violet);">🤖 Honest AI Coach</div>
+      <div class="arch-box-items">Compares what users <em>said</em> they wanted vs what they <em>actually did</em> — and says it straight</div>
+    </div>
+    <div class="arch-box" style="background:rgba(0,212,255,0.08);border-color:rgba(0,212,255,0.2);">
+      <div class="arch-box-title" style="color:var(--cyan);">🏗️ Three-Layer Architecture</div>
+      <div class="arch-box-items">Goals → Schedules → Feedback Loop — every task stays linked to its "why"</div>
+    </div>
+    <div class="arch-box" style="background:rgba(100,255,218,0.08);border-color:rgba(100,255,218,0.2);">
+      <div class="arch-box-title" style="color:var(--mint);">📅 Adaptive Timetable</div>
+      <div class="arch-box-items">AI proposes schedule changes based on actual skip patterns, not repeating broken plans</div>
+    </div>
+    <div class="arch-box" style="background:rgba(255,107,107,0.08);border-color:rgba(255,107,107,0.2);">
+      <div class="arch-box-title" style="color:var(--coral);">✨ Immersive 3D</div>
+      <div class="arch-box-items">Full Three.js visuals, glassmorphic design, PixVerse AI-generated video backgrounds</div>
+    </div>
+  </div>
+
+  <h3>Target Users</h3>
+  <p>Students, working professionals, fitness-focused people, side-project builders — anyone trying to build habits, hit personal goals, or stay consistent. Built for the general public, not power users. <strong>Usable on day one with zero setup.</strong></p>
+
+  <h3>The Problem</h3>
+  <p>Most people don't fail at their goals because the goals are wrong — they fail because there's <strong>no bridge</strong> between "I want to get fit / learn a skill / build a habit" and "what do I actually do today." Habit trackers show streaks. Task apps show checklists. Almost none tell you, honestly, whether you're actually moving toward what you said you wanted — and almost none push back when you start drifting.</p>
+
+  <h3>Core Concept — Three Layers</h3>
+  <div class="flow-container" style="justify-content:center;margin:20px 0;">
+    <div class="flow-step" style="background:rgba(108,99,255,0.15);border-color:var(--violet);color:var(--violet);min-width:180px;"><strong>GOALS</strong><br><span style="font-size:7.5pt;color:var(--text-muted);">"Get exam-ready", "Run a 10K"</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(0,212,255,0.15);border-color:var(--cyan);color:var(--cyan);min-width:180px;"><strong>SCHEDULES</strong><br><span style="font-size:7.5pt;color:var(--text-muted);">Weekly &amp; daily tasks</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(100,255,218,0.15);border-color:var(--mint);color:var(--mint);min-width:180px;"><strong>FEEDBACK LOOP</strong><br><span style="font-size:7.5pt;color:var(--text-muted);">Points, badges, AI coach</span></div>
+  </div>
+</div>
+
+<!-- ==================== 2. PRODUCT VISION ==================== -->
+<div class="page">
+  <div class="section-header">
+    <span class="section-number">2</span>
+    <h1 class="section-title">Product Vision — A Day in the Life</h1>
+  </div>
+
+  <div class="highlight-box highlight-tip" style="margin:15px 0;">
+    <div class="highlight-label" style="color:var(--emerald);">📖 User Story — Priya</div>
+    <p style="color:var(--text-primary);">Priya sets a goal to prep for a certification exam. Ascend turns that into a weekly study schedule and daily blocks. She completes her morning block and earns points; a badge pops for a five-day streak. She skips her evening block — the AI coach asks why, right then, and she taps "ran out of time."</p>
+    <p style="color:var(--text-primary);margin-top:8px;">That night, her daily summary lands: one block done, one missed (reason: ran out of time), a modest points day, but still moving her exam-prep goal forward.</p>
+    <p style="color:var(--text-primary);margin-top:8px;">By Sunday, the weekly summary makes the pattern obvious — evening blocks have slipped three times this week, always for the same reason — and the coach doesn't let it pass quietly: <strong>"Evenings aren't working for you. Want to shift this block earlier instead of writing it off again next week?"</strong></p>
+    <p style="color:var(--text-primary);margin-top:8px;">Priya approves the change, and next week's timetable moves that block to the afternoon instead of repeating a slot that clearly wasn't working.</p>
+  </div>
+
+  <h3>Key Features</h3>
+  <table>
+    <thead><tr><th>Feature</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><strong style="color:var(--violet);">Goal &amp; Schedule Builder</strong></td><td>Set goals, build weekly/daily task schedules. Tasks visibly linked to goals — the "why" is never lost.</td></tr>
+      <tr><td><strong style="color:var(--cyan);">Reminders &amp; Nudges</strong></td><td>Time-based + context-based nudges. Repeated skips are a pattern, not just a miss.</td></tr>
+      <tr><td><strong style="color:var(--coral);">Points, Levels &amp; Badges</strong></td><td>Consistency weighted higher than bursts. 10 levels, 15+ badges. 70% week still counts.</td></tr>
+      <tr><td><strong style="color:var(--mint);">AI Coach</strong></td><td>Compares goals vs actions. No flattery. Names specific patterns. Tough-love, grounded in data.</td></tr>
+      <tr><td><strong style="color:var(--gold);">Progress Dashboard</strong></td><td>3D visualizations. Am I on track? Not just "did I open the app?"</td></tr>
+      <tr><td><strong style="color:var(--lavender);">Daily &amp; Weekly Summaries</strong></td><td>AI writes what happened, maps to goal progress. True progress, not raw completion %.</td></tr>
+      <tr><td><strong style="color:var(--emerald);">Timetable Adjustments</strong></td><td>AI proposes revised schedule based on slip patterns. User approves before changes apply.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>What Makes It Different</h3>
+  <p>Most goal apps either gamify (points, streaks) <em>or</em> coach (reminders, check-ins) — rarely both, and almost never with a coach willing to be blunt or a schedule that actually adapts. The combination of specific, honest feedback, a levels-and-badges system, and week-over-week timetable adjustments grounded in the real reasons behind what's slipping is the core differentiator.</p>
+
+  <h3>Where It Could Grow</h3>
+  <ul style="list-style:none;padding:0;">
+    <li class="task-item">🤝 <strong>Shared goals or accountability partners</strong></li>
+    <li class="task-item">🎚️ <strong>Coaching tone</strong> the user can dial between blunt and gentle over time</li>
+    <li class="task-item">🗣️ <strong>Voice coaching</strong> via AI text-to-speech</li>
+    <li class="task-item">📱 <strong>Native mobile app</strong> (React Native or enhanced PWA)</li>
+  </ul>
+</div>
+
+<!-- ==================== 3. SYSTEM ARCHITECTURE ==================== -->
+<div class="page">
+  <div class="section-header">
+    <span class="section-number">3</span>
+    <h1 class="section-title">System Architecture</h1>
+  </div>
+
+  <div class="arch-grid">
+    <div class="arch-box" style="background:linear-gradient(135deg,rgba(108,99,255,0.1),rgba(0,212,255,0.05));border-color:rgba(108,99,255,0.3);">
+      <div class="arch-box-title" style="color:var(--violet);">🖥️ Frontend</div>
+      <div class="arch-box-items">Next.js 15 (App Router)<br>React 19 + TypeScript<br>Landing • Auth • Dashboard<br>Goals • Coach • Settings</div>
+    </div>
+    <div class="arch-box" style="background:linear-gradient(135deg,rgba(0,212,255,0.1),rgba(100,255,218,0.05));border-color:rgba(0,212,255,0.3);">
+      <div class="arch-box-title" style="color:var(--cyan);">🎨 3D Layer</div>
+      <div class="arch-box-items">React Three Fiber + Drei<br>Three.js Scenes<br>Particle Systems<br>Glassmorphism + Shaders</div>
+    </div>
+    <div class="arch-box" style="background:linear-gradient(135deg,rgba(16,185,129,0.1),rgba(59,130,246,0.05));border-color:rgba(16,185,129,0.3);">
+      <div class="arch-box-title" style="color:var(--emerald);">⚙️ Backend</div>
+      <div class="arch-box-items">Supabase (PostgreSQL)<br>Auth • Realtime • RLS<br>Edge Functions<br>Storage</div>
+    </div>
+    <div class="arch-box" style="background:linear-gradient(135deg,rgba(168,85,247,0.1),rgba(255,121,198,0.05));border-color:rgba(168,85,247,0.3);">
+      <div class="arch-box-title" style="color:var(--lavender);">🤖 AI Layer</div>
+      <div class="arch-box-items">Gemini API (Primary)<br>Groq API (Fast Fallback)<br>Coach • Summaries<br>Pattern Detection</div>
+    </div>
+  </div>
+
+  <div class="arch-grid">
+    <div class="arch-box" style="background:linear-gradient(135deg,rgba(255,107,107,0.1),rgba(255,217,61,0.05));border-color:rgba(255,107,107,0.3);">
+      <div class="arch-box-title" style="color:var(--coral);">🎬 Media</div>
+      <div class="arch-box-items">PixVerse CLI<br>AI Video Generation<br>Hero Videos<br>Background Loops</div>
+    </div>
+    <div class="arch-box" style="background:linear-gradient(135deg,rgba(245,158,11,0.1),rgba(239,68,68,0.05));border-color:rgba(245,158,11,0.3);">
+      <div class="arch-box-title" style="color:var(--amber);">🔔 Notifications</div>
+      <div class="arch-box-items">Service Workers<br>Web Push API<br>VAPID Auth<br>Smart Nudges</div>
+    </div>
+    <div class="arch-box" style="background:linear-gradient(135deg,rgba(59,130,246,0.1),rgba(99,102,241,0.05));border-color:rgba(59,130,246,0.3);">
+      <div class="arch-box-title" style="color:var(--blue);">🚀 Deploy</div>
+      <div class="arch-box-items">Vercel<br>Edge Network + CDN<br>Serverless Functions<br>Analytics</div>
+    </div>
+  </div>
+
+  <h3>Data Flow</h3>
+  <div class="flow-container" style="margin:15px 0;">
+    <div class="flow-step" style="background:rgba(108,99,255,0.1);color:var(--violet);">👤 User creates goal</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(168,85,247,0.1);color:var(--lavender);">🤖 AI generates schedule</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(16,185,129,0.1);color:var(--emerald);">✅ User approves</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(0,212,255,0.1);color:var(--cyan);">📋 Tasks go live</div>
+  </div>
+  <div class="flow-container" style="margin:0 0 15px;">
+    <div class="flow-step" style="background:rgba(255,217,61,0.1);color:var(--gold);">✓ Complete task</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(255,107,107,0.1);color:var(--coral);">🎯 Points + streak</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(100,255,218,0.1);color:var(--mint);">🏆 Badge check</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(245,158,11,0.1);color:var(--amber);">📊 EOD Summary</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(255,121,198,0.1);color:var(--pink);">📅 Weekly review</div>
+  </div>
+</div>
+
+<!-- ==================== 4. TECH STACK ==================== -->
+<div class="page">
+  <div class="section-header">
+    <span class="section-number">4</span>
+    <h1 class="section-title">Tech Stack</h1>
+    <p class="section-subtitle">Every technology locked in with justification</p>
+  </div>
+
+  <table>
+    <thead><tr><th>Layer</th><th>Technology</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill pill-violet">Framework</span></td><td><strong>Next.js 15 (App Router)</strong></td><td>Server components, server actions, API routes, Vercel-native</td></tr>
+      <tr><td><span class="pill pill-cyan">Language</span></td><td><strong>TypeScript</strong></td><td>Full type safety across frontend + backend</td></tr>
+      <tr><td><span class="pill pill-coral">3D Engine</span></td><td><strong>React Three Fiber + Drei</strong></td><td>Three.js in React — declarative, full 3D control</td></tr>
+      <tr><td><span class="pill pill-gold">Animations</span></td><td><strong>Framer Motion + GSAP</strong></td><td>Smooth page transitions + complex timelines</td></tr>
+      <tr><td><span class="pill pill-pink">Styling</span></td><td><strong>Tailwind CSS 4</strong></td><td>Utility-first + CSS variable theming</td></tr>
+      <tr><td><span class="pill pill-mint">State Mgmt</span></td><td><strong>Zustand</strong></td><td>Minimal boilerplate, performant stores</td></tr>
+      <tr><td><span class="pill pill-emerald">Auth</span></td><td><strong>Supabase Auth</strong></td><td>Google OAuth + email/password + session management</td></tr>
+      <tr><td><span class="pill pill-blue">Database</span></td><td><strong>Supabase PostgreSQL</strong></td><td>RLS, realtime subscriptions, edge functions</td></tr>
+      <tr><td><span class="pill pill-lavender">AI Primary</span></td><td><strong>Google Gemini API</strong></td><td>Long context window, strong reasoning for coaching</td></tr>
+      <tr><td><span class="pill pill-amber">AI Fallback</span></td><td><strong>Groq API</strong></td><td>Ultra-fast inference for quick pattern checks</td></tr>
+      <tr><td><span class="pill pill-rose">3D Videos</span></td><td><strong>PixVerse CLI</strong></td><td>AI-generated hero videos, background loops</td></tr>
+      <tr><td><span class="pill pill-coral">Push Notifs</span></td><td><strong>Web Push API + SW</strong></td><td>Browser-native push notifications</td></tr>
+      <tr><td><span class="pill pill-cyan">Icons</span></td><td><strong>Lucide React</strong></td><td>Clean, consistent icon set</td></tr>
+      <tr><td><span class="pill pill-violet">Validation</span></td><td><strong>Zod</strong></td><td>Runtime schema validation for forms + API</td></tr>
+      <tr><td><span class="pill pill-gold">Dates</span></td><td><strong>date-fns</strong></td><td>Lightweight date manipulation</td></tr>
+      <tr><td><span class="pill pill-mint">Toasts</span></td><td><strong>Sonner</strong></td><td>Beautiful notification toasts</td></tr>
+      <tr><td><span class="pill pill-blue">Deployment</span></td><td><strong>Vercel</strong></td><td>Edge network, preview deploys, analytics</td></tr>
+      <tr><td><span class="pill pill-emerald">Package Mgr</span></td><td><strong>pnpm</strong></td><td>Fast, disk-efficient</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ==================== 5. DESIGN SYSTEM ==================== -->
+<div class="page">
+  <div class="section-header">
+    <span class="section-number">5</span>
+    <h1 class="section-title">Design System &amp; Color Palette</h1>
+    <p class="section-subtitle">Each section of the app has its own color personality — a journey as users navigate</p>
+  </div>
+
+  <h3>Zone 1 — Landing &amp; Auth</h3>
+  <div class="color-grid">
+    <div class="color-swatch"><div class="color-preview" style="background:#0A0A1A;"></div><div class="color-info"><div class="color-name">Deep Space</div><div class="color-hex">#0A0A1A</div></div></div>
+    <div class="color-swatch"><div class="color-preview" style="background:#6C63FF;"></div><div class="color-info"><div class="color-name">Electric Violet</div><div class="color-hex">#6C63FF</div></div></div>
+    <div class="color-swatch"><div class="color-preview" style="background:#00D4FF;"></div><div class="color-info"><div class="color-name">Cyan Pulse</div><div class="color-hex">#00D4FF</div></div></div>
+  </div>
+
+  <h3>Zone 2 — Dashboard</h3>
+  <div class="color-grid">
+    <div class="color-swatch"><div class="color-preview" style="background:#0D1117;"></div><div class="color-info"><div class="color-name">Dark Carbon</div><div class="color-hex">#0D1117</div></div></div>
+    <div class="color-swatch"><div class="color-preview" style="background:#FF6B6B;"></div><div class="color-info"><div class="color-name">Coral Fire</div><div class="color-hex">#FF6B6B</div></div></div>
+    <div class="color-swatch"><div class="color-preview" style="background:#FFD93D;"></div><div class="color-info"><div class="color-name">Gold Spark</div><div class="color-hex">#FFD93D</div></div></div>
+  </div>
+
+  <h3>Zone 3 — Goal Builder</h3>
+  <div class="color-grid">
+    <div class="color-swatch"><div class="color-preview" style="background:#1A0A2E;"></div><div class="color-info"><div class="color-name">Deep Purple</div><div class="color-hex">#1A0A2E</div></div></div>
+    <div class="color-swatch"><div class="color-preview" style="background:#A855F7;"></div><div class="color-info"><div class="color-name">Lavender</div><div class="color-hex">#A855F7</div></div></div>
+    <div class="color-swatch"><div class="color-preview" style="background:#34D399;"></div><div class="color-info"><div class="color-name">Emerald Growth</div><div class="color-hex">#34D399</div></div></div>
+  </div>
+
+  <h3>Zone 4 — AI Coach</h3>
+  <div class="color-grid">
+    <div class="color-swatch"><div class="color-preview" style="background:#0A192F;"></div><div class="color-info"><div class="color-name">Navy Depth</div><div class="color-hex">#0A192F</div></div></div>
+    <div class="color-swatch"><div class="color-preview" style="background:#64FFDA;"></div><div class="color-info"><div class="color-name">Mint Glow</div><div class="color-hex">#64FFDA</div></div></div>
+    <div class="color-swatch"><div class="color-preview" style="background:#FF79C6;"></div><div class="color-info"><div class="color-name">Pink Soft</div><div class="color-hex">#FF79C6</div></div></div>
+  </div>
+
+  <h3>Zone 5 — Progress &amp; Stats</h3>
+  <div class="color-grid">
+    <div class="color-swatch"><div class="color-preview" style="background:#0F172A;"></div><div class="color-info"><div class="color-name">Slate Dark</div><div class="color-hex">#0F172A</div></div></div>
+    <div class="color-swatch"><div class="color-preview" style="background:#F59E0B;"></div><div class="color-info"><div class="color-name">Amber</div><div class="color-hex">#F59E0B</div></div></div>
+    <div class="color-swatch"><div class="color-preview" style="background:#10B981;"></div><div class="color-info"><div class="color-name">Success Green</div><div class="color-hex">#10B981</div></div></div>
+  </div>
+
+  <h3>Badge Rarity Colors</h3>
+  <div class="color-grid">
+    <div class="color-swatch"><div class="color-preview" style="background:linear-gradient(135deg,#3B82F6,#6366F1);"></div><div class="color-info"><div class="color-name">Common</div><div class="color-hex">Blue → Indigo</div></div></div>
+    <div class="color-swatch"><div class="color-preview" style="background:linear-gradient(135deg,#8B5CF6,#A855F7);"></div><div class="color-info"><div class="color-name">Rare</div><div class="color-hex">Violet → Purple</div></div></div>
+    <div class="color-swatch"><div class="color-preview" style="background:linear-gradient(135deg,#F59E0B,#EF4444);"></div><div class="color-info"><div class="color-name">Epic</div><div class="color-hex">Amber → Red</div></div></div>
+    <div class="color-swatch"><div class="color-preview" style="background:linear-gradient(135deg,#FFD700,#FF6B6B,#A855F7);"></div><div class="color-info"><div class="color-name">Legendary</div><div class="color-hex">Gold→Coral→Purple</div></div></div>
+  </div>
+
+  <h3>3D Visual Elements</h3>
+  <table>
+    <thead><tr><th>Element</th><th>Location</th><th>Description</th><th>GPU Load</th></tr></thead>
+    <tbody>
+      <tr><td>🔮 Floating Orbs</td><td>Landing, Auth</td><td>Translucent spheres orbiting slowly, color-coded</td><td><span class="pill pill-emerald">Low</span></td></tr>
+      <tr><td>✨ Particle Ascend</td><td>Task completion</td><td>Particles stream upward — "ascending" metaphor</td><td><span class="pill pill-amber">Medium</span></td></tr>
+      <tr><td>🪟 Glassmorphic Cards</td><td>Everywhere</td><td>Frosted glass with backdrop-blur, border glow</td><td><span class="pill pill-emerald">CSS only</span></td></tr>
+      <tr><td>🔄 3D Progress Ring</td><td>Dashboard</td><td>Rotating torus filling with gradient color</td><td><span class="pill pill-amber">Medium</span></td></tr>
+      <tr><td>🌌 Aurora Mesh</td><td>Backgrounds</td><td>Animated gradient mesh, shifts per section</td><td><span class="pill pill-emerald">Low</span></td></tr>
+      <tr><td>💥 Badge Explosions</td><td>Achievement</td><td>100+ colored particles burst from center</td><td><span class="pill pill-rose">High (brief)</span></td></tr>
+      <tr><td>🔥 Streak Flame</td><td>Dashboard</td><td>Animated fire, grows with streak length</td><td><span class="pill pill-amber">Medium</span></td></tr>
+      <tr><td>⚡ Level-Up Blast</td><td>Full-screen</td><td>3-second celebration with particle shower</td><td><span class="pill pill-rose">High (brief)</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ==================== 6. BUILD PHASES ==================== -->
+
+<!-- PHASE 0 -->
+<div class="page">
+  <div class="section-header">
+    <span class="section-number">6</span>
+    <h1 class="section-title">Build Phases</h1>
+    <p class="section-subtitle">9 phases from zero to production-deployed application</p>
+  </div>
+
+  <div class="phase-card" style="background:linear-gradient(135deg,rgba(108,99,255,0.08),rgba(0,212,255,0.04));border-color:rgba(108,99,255,0.2);">
+    <div style="position:absolute;top:0;left:0;width:5px;height:100%;background:linear-gradient(180deg,var(--violet),var(--cyan));border-radius:16px 0 0 16px;"></div>
+    <div class="phase-header">
+      <div class="phase-icon" style="background:linear-gradient(135deg,var(--violet),var(--cyan));">📦</div>
+      <div>
+        <div class="phase-title">Phase 0 — Project Scaffolding</div>
+        <div class="phase-meta">~2 hours • No user-facing features</div>
+      </div>
+      <div class="phase-badge" style="background:rgba(108,99,255,0.2);color:var(--violet);">Foundation</div>
+    </div>
+    <ul class="task-list">
+      <li class="task-item"><span class="task-id">P0-01</span><div class="task-check"></div>Initialize Next.js 15 with TypeScript, Tailwind CSS 4, App Router</li>
+      <li class="task-item"><span class="task-id">P0-02</span><div class="task-check"></div>Install all core dependencies (Three.js, Framer Motion, Supabase, AI SDKs, UI utils)</li>
+      <li class="task-item"><span class="task-id">P0-03</span><div class="task-check"></div>Configure environment variables (.env.local) — Supabase, Gemini, Groq, VAPID</li>
+      <li class="task-item"><span class="task-id">P0-04</span><div class="task-check"></div>Set up complete folder structure (app routes, components, lib, stores, types)</li>
+      <li class="task-item"><span class="task-id">P0-05</span><div class="task-check"></div>Configure Tailwind CSS with custom color palette and CSS variables</li>
+      <li class="task-item"><span class="task-id">P0-06</span><div class="task-check"></div>Set up Supabase client helpers (browser + server + middleware)</li>
+      <li class="task-item"><span class="task-id">P0-07</span><div class="task-check"></div>Configure ESLint + Prettier</li>
+      <li class="task-item"><span class="task-id">P0-08</span><div class="task-check"></div>Initialize Git repository with proper .gitignore</li>
+      <li class="task-item"><span class="task-id">P0-09</span><div class="task-check"></div>Create Supabase project and link CLI</li>
+      <li class="task-item"><span class="task-id">P0-10</span><div class="task-check"></div>Create Vercel project and link to repo</li>
+    </ul>
+    <div class="highlight-box highlight-tip" style="margin-top:12px;padding:10px 15px;">
+      <p style="margin:0;font-size:9pt;"><strong>Deliverable:</strong> Running localhost:3000, all dependencies installed, Supabase connected, Vercel linked.</p>
+    </div>
+  </div>
+
+  <!-- PHASE 1 -->
+  <div class="phase-card" style="background:linear-gradient(135deg,rgba(255,107,107,0.08),rgba(255,217,61,0.04));border-color:rgba(255,107,107,0.2);">
+    <div style="position:absolute;top:0;left:0;width:5px;height:100%;background:linear-gradient(180deg,var(--coral),var(--gold));border-radius:16px 0 0 16px;"></div>
+    <div class="phase-header">
+      <div class="phase-icon" style="background:linear-gradient(135deg,var(--coral),var(--gold));">🔒</div>
+      <div>
+        <div class="phase-title">Phase 1 — Authentication System</div>
+        <div class="phase-meta">~4 hours • Unlocks: User identity across the entire app</div>
+      </div>
+      <div class="phase-badge" style="background:rgba(255,107,107,0.2);color:var(--coral);">Security</div>
+    </div>
+
+    <div class="subsection" style="border-color:var(--coral);">
+      <div class="subsection-title" style="color:var(--coral);">1A. Supabase Auth Setup</div>
+      <ul class="task-list">
+        <li class="task-item"><span class="task-id">P1-01</span><div class="task-check"></div>Configure Google OAuth (Google Cloud Console + Supabase dashboard)</li>
+        <li class="task-item"><span class="task-id">P1-02</span><div class="task-check"></div>Enable Email/Password provider with email confirmation</li>
+        <li class="task-item"><span class="task-id">P1-03</span><div class="task-check"></div>Create profiles table with auto-creation trigger on signup</li>
+        <li class="task-item"><span class="task-id">P1-04</span><div class="task-check"></div>Enable Row Level Security — users can only view/update own profile</li>
+      </ul>
+    </div>
+
+    <div class="subsection" style="border-color:var(--gold);">
+      <div class="subsection-title" style="color:var(--gold);">1B. Rate Limiting</div>
+      <ul class="task-list">
+        <li class="task-item"><span class="task-id">P1-05</span><div class="task-check"></div>Sliding-window rate limiter (Login: 5/min, Signup: 3/min, Reset: 2/10min)</li>
+        <li class="task-item"><span class="task-id">P1-06</span><div class="task-check"></div>Edge-compatible rate limit middleware for Vercel</li>
+        <li class="task-item"><span class="task-id">P1-07</span><div class="task-check"></div>CAPTCHA trigger (Cloudflare Turnstile) after 3 failed logins</li>
+      </ul>
+    </div>
+
+    <div class="subsection" style="border-color:var(--coral);">
+      <div class="subsection-title" style="color:var(--coral);">1C. Auth UI Pages (3D Themed)</div>
+      <ul class="task-list">
+        <li class="task-item"><span class="task-id">P1-08</span><div class="task-check"></div>Login page — 3D floating orbs, glassmorphic card, Google + email form</li>
+        <li class="task-item"><span class="task-id">P1-09</span><div class="task-check"></div>Signup page — 3D background (cyan), password strength indicator</li>
+        <li class="task-item"><span class="task-id">P1-10</span><div class="task-check"></div>Auth callback handler for OAuth + email confirmations</li>
+        <li class="task-item"><span class="task-id">P1-11</span><div class="task-check"></div>Password reset page (request + set new password)</li>
+        <li class="task-item"><span class="task-id">P1-12</span><div class="task-check"></div>Auth error page with friendly messages</li>
+      </ul>
+    </div>
+
+    <div class="subsection" style="border-color:var(--gold);">
+      <div class="subsection-title" style="color:var(--gold);">1D. Middleware &amp; Route Protection</div>
+      <ul class="task-list">
+        <li class="task-item"><span class="task-id">P1-13</span><div class="task-check"></div>Supabase auth middleware — protect /dashboard/*, redirect logic</li>
+        <li class="task-item"><span class="task-id">P1-14</span><div class="task-check"></div>useUser hook for client-side auth state</li>
+        <li class="task-item"><span class="task-id">P1-15</span><div class="task-check"></div>Sign-out flow with session cleanup</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- PHASE 2 -->
+<div class="page">
+  <div class="phase-card" style="background:linear-gradient(135deg,rgba(0,212,255,0.08),rgba(100,255,218,0.04));border-color:rgba(0,212,255,0.2);">
+    <div style="position:absolute;top:0;left:0;width:5px;height:100%;background:linear-gradient(180deg,var(--cyan),var(--mint));border-radius:16px 0 0 16px;"></div>
+    <div class="phase-header">
+      <div class="phase-icon" style="background:linear-gradient(135deg,var(--cyan),var(--mint));">🎬</div>
+      <div>
+        <div class="phase-title">Phase 2 — 3D Visuals &amp; PixVerse</div>
+        <div class="phase-meta">~5 hours • Unlocks: The "wow factor"</div>
+      </div>
+      <div class="phase-badge" style="background:rgba(0,212,255,0.2);color:var(--cyan);">Visual</div>
+    </div>
+
+    <div class="subsection" style="border-color:var(--cyan);">
+      <div class="subsection-title" style="color:var(--cyan);">2A. PixVerse AI Video Generation (6 tasks)</div>
+      <ul class="task-list">
+        <li class="task-item"><span class="task-id">P2-01</span><div class="task-check"></div>Hero video — cosmic particles ascending, purple/cyan gradients (1080p, 10s)</li>
+        <li class="task-item"><span class="task-id">P2-02</span><div class="task-check"></div>Dashboard ambient — neural network nodes, blue/gold pulses (720p, 8s)</li>
+        <li class="task-item"><span class="task-id">P2-03</span><div class="task-check"></div>Achievement celebration — particle explosion from golden orb (720p, 5s)</li>
+        <li class="task-item"><span class="task-id">P2-04</span><div class="task-check"></div>AI coach ambient — liquid mercury with mint/pink reflections (720p, 8s)</li>
+        <li class="task-item"><span class="task-id">P2-05</span><div class="task-check"></div>Post-process: compress FFmpeg, convert WebM, generate poster frames</li>
+        <li class="task-item"><span class="task-id">P2-06</span><div class="task-check"></div>Store in /public/videos/ with lazy loading strategy</li>
+      </ul>
+    </div>
+
+    <div class="subsection" style="border-color:var(--mint);">
+      <div class="subsection-title" style="color:var(--mint);">2B. Three.js 3D Scenes (8 components)</div>
+      <ul class="task-list">
+        <li class="task-item"><span class="task-id">P2-07</span><div class="task-check"></div>HeroScene — floating shapes, particle field, mouse parallax</li>
+        <li class="task-item"><span class="task-id">P2-08</span><div class="task-check"></div>AuthBackground — bokeh spheres, depth of field, color shift</li>
+        <li class="task-item"><span class="task-id">P2-09</span><div class="task-check"></div>DashboardAmbient — subtle dot grid, scroll-reactive</li>
+        <li class="task-item"><span class="task-id">P2-10</span><div class="task-check"></div>ProgressRing3D — torus filling with gradient color</li>
+        <li class="task-item"><span class="task-id">P2-11</span><div class="task-check"></div>ParticleAscend — upward particles on task completion</li>
+        <li class="task-item"><span class="task-id">P2-12</span><div class="task-check"></div>BadgeExplosion — 100+ particles burst on badge unlock</li>
+        <li class="task-item"><span class="task-id">P2-13</span><div class="task-check"></div>StreakFlame — fire effect scaling with streak length</li>
+        <li class="task-item"><span class="task-id">P2-14</span><div class="task-check"></div>LevelUpBlast — full-screen 3D celebration</li>
+      </ul>
+    </div>
+
+    <div class="subsection" style="border-color:var(--cyan);">
+      <div class="subsection-title" style="color:var(--cyan);">2C. Shared Components (6) + 2D. Landing Page (5)</div>
+      <ul class="task-list">
+        <li class="task-item"><span class="task-id">P2-15→20</span><div class="task-check"></div>GlassCard, GradientText, AuroraBackground, GlowButton, AnimatedCounter, PageTransition</li>
+        <li class="task-item"><span class="task-id">P2-21→25</span><div class="task-check"></div>Full-screen hero + Feature showcase + Social proof + CTA + Footer</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- PHASE 3 -->
+  <div class="phase-card" style="background:linear-gradient(135deg,rgba(168,85,247,0.08),rgba(52,211,153,0.04));border-color:rgba(168,85,247,0.2);">
+    <div style="position:absolute;top:0;left:0;width:5px;height:100%;background:linear-gradient(180deg,var(--lavender),var(--emerald));border-radius:16px 0 0 16px;"></div>
+    <div class="phase-header">
+      <div class="phase-icon" style="background:linear-gradient(135deg,var(--lavender),var(--emerald));">🎯</div>
+      <div>
+        <div class="phase-title">Phase 3 — Core Data &amp; Goal Builder</div>
+        <div class="phase-meta">~6 hours • The heart of the product</div>
+      </div>
+      <div class="phase-badge" style="background:rgba(168,85,247,0.2);color:var(--lavender);">Core</div>
+    </div>
+
+    <div class="subsection" style="border-color:var(--lavender);">
+      <div class="subsection-title" style="color:var(--lavender);">3A. Database (10 tables, RLS, indexes, triggers)</div>
+      <ul class="task-list">
+        <li class="task-item"><span class="task-id">P3-01</span><div class="task-check"></div>Create all tables: goals, tasks, user_stats, badges, user_badges, coach_messages, summaries, notifications, push_subscriptions</li>
+        <li class="task-item"><span class="task-id">P3-02</span><div class="task-check"></div>Apply RLS policies (auth.uid() = user_id pattern for all tables)</li>
+        <li class="task-item"><span class="task-id">P3-03</span><div class="task-check"></div>Create 7 performance indexes</li>
+        <li class="task-item"><span class="task-id">P3-04</span><div class="task-check"></div>Database functions: calculate_points, update_streak, check_badges, update_goal_progress</li>
+        <li class="task-item"><span class="task-id">P3-05</span><div class="task-check"></div>Seed 15 badge definitions</li>
+        <li class="task-item"><span class="task-id">P3-06</span><div class="task-check"></div>Generate TypeScript types from schema</li>
+      </ul>
+    </div>
+
+    <div class="subsection" style="border-color:var(--emerald);">
+      <div class="subsection-title" style="color:var(--emerald);">3B. Goal Builder + 3C. Task Interaction</div>
+      <ul class="task-list">
+        <li class="task-item"><span class="task-id">P3-07</span><div class="task-check"></div>Goal Creation Wizard (3-step: Define → AI Schedule → Review &amp; Launch)</li>
+        <li class="task-item"><span class="task-id">P3-08</span><div class="task-check"></div>Goal List page (grid, filters, sorting)</li>
+        <li class="task-item"><span class="task-id">P3-09</span><div class="task-check"></div>Goal Detail page (3D progress ring, tasks, AI insights)</li>
+        <li class="task-item"><span class="task-id">P3-10</span><div class="task-check"></div>Schedule/Calendar View (week + day, drag-to-reschedule)</li>
+        <li class="task-item"><span class="task-id">P3-11</span><div class="task-check"></div>TaskCard (goal color, complete/skip actions, animations)</li>
+        <li class="task-item"><span class="task-id">P3-12</span><div class="task-check"></div>Task completion flow (points + streak + badge check + particles)</li>
+        <li class="task-item"><span class="task-id">P3-13</span><div class="task-check"></div>Skip reason capture (pre-built reasons + free text)</li>
+        <li class="task-item"><span class="task-id">P3-14</span><div class="task-check"></div>Quick-add task inline form</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- PHASE 4 + 5 -->
+<div class="page">
+  <div class="phase-card" style="background:linear-gradient(135deg,rgba(100,255,218,0.08),rgba(255,121,198,0.04));border-color:rgba(100,255,218,0.2);">
+    <div style="position:absolute;top:0;left:0;width:5px;height:100%;background:linear-gradient(180deg,var(--mint),var(--pink));border-radius:16px 0 0 16px;"></div>
+    <div class="phase-header">
+      <div class="phase-icon" style="background:linear-gradient(135deg,var(--mint),var(--pink));">🤖</div>
+      <div>
+        <div class="phase-title">Phase 4 — AI Coach Engine</div>
+        <div class="phase-meta">~6 hours • The differentiator — what makes Ascend special</div>
+      </div>
+      <div class="phase-badge" style="background:rgba(100,255,218,0.2);color:var(--mint);">AI Brain</div>
+    </div>
+    <ul class="task-list">
+      <li class="task-item"><span class="task-id">P4-01→03</span><div class="task-check"></div>AI service layer: Gemini (primary) + Groq (fallback) + Coach orchestrator (30s timeout failover)</li>
+      <li class="task-item"><span class="task-id">P4-04</span><div class="task-check"></div>Prompt library: coach chat, daily summary, weekly summary system prompts</li>
+      <li class="task-item"><span class="task-id">P4-05→07</span><div class="task-check"></div>Chat interface: streaming API route (30/hr), bubbles UI, markdown, history</li>
+      <li class="task-item"><span class="task-id">P4-08→09</span><div class="task-check"></div>Skip pattern detection: 3+ same task/time/reason → alert with AI follow-up</li>
+      <li class="task-item"><span class="task-id">P4-10→11</span><div class="task-check"></div>Timetable adjustments: AI proposes changes, side-by-side UI, accept/reject</li>
+      <li class="task-item"><span class="task-id">P4-12→14</span><div class="task-check"></div>Daily &amp; weekly summaries: auto-generated, honest assessment, SummaryCard component</li>
+      <li class="task-item"><span class="task-id">P4-15</span><div class="task-check"></div>5 AI API routes with per-user rate limiting</li>
+    </ul>
+  </div>
+
+  <div class="phase-card" style="background:linear-gradient(135deg,rgba(255,217,61,0.08),rgba(245,158,11,0.04));border-color:rgba(255,217,61,0.2);">
+    <div style="position:absolute;top:0;left:0;width:5px;height:100%;background:linear-gradient(180deg,var(--gold),var(--amber));border-radius:16px 0 0 16px;"></div>
+    <div class="phase-header">
+      <div class="phase-icon" style="background:linear-gradient(135deg,var(--gold),var(--amber));">📊</div>
+      <div>
+        <div class="phase-title">Phase 5 — Dashboard &amp; Progress</div>
+        <div class="phase-meta">~5 hours • Where users spend 90% of their time</div>
+      </div>
+      <div class="phase-badge" style="background:rgba(255,217,61,0.2);color:var(--gold);">UX Core</div>
+    </div>
+    <ul class="task-list">
+      <li class="task-item"><span class="task-id">P5-01</span><div class="task-check"></div>Today's View: 3D progress ring, task cards, streak flame, level bar, coach teaser</li>
+      <li class="task-item"><span class="task-id">P5-02</span><div class="task-check"></div>Week View: 7-day grid, completion heatmap, drag tasks between days</li>
+      <li class="task-item"><span class="task-id">P5-03</span><div class="task-check"></div>Stats Panel: level, XP bar, points, streak, goals count, recent badges</li>
+      <li class="task-item"><span class="task-id">P5-04→08</span><div class="task-check"></div>3D integrations: ProgressRing, StreakFlame, LevelUpBlast, BadgeExplosion, Heatmap</li>
+      <li class="task-item"><span class="task-id">P5-09→10</span><div class="task-check"></div>Badges page: collection grid, rarity effects, detail modal</li>
+      <li class="task-item"><span class="task-id">P5-11→13</span><div class="task-check"></div>Notifications: bell with count, dropdown, Supabase Realtime subscriptions</li>
+    </ul>
+  </div>
+
+  <!-- PHASE 6 -->
+  <div class="phase-card" style="background:linear-gradient(135deg,rgba(245,158,11,0.08),rgba(239,68,68,0.04));border-color:rgba(245,158,11,0.2);">
+    <div style="position:absolute;top:0;left:0;width:5px;height:100%;background:linear-gradient(180deg,var(--amber),var(--rose));border-radius:16px 0 0 16px;"></div>
+    <div class="phase-header">
+      <div class="phase-icon" style="background:linear-gradient(135deg,var(--amber),var(--rose));">🔔</div>
+      <div>
+        <div class="phase-title">Phase 6 — Push Notifications &amp; Jobs</div>
+        <div class="phase-meta">~4 hours • Engagement outside the app</div>
+      </div>
+      <div class="phase-badge" style="background:rgba(245,158,11,0.2);color:var(--amber);">Engagement</div>
+    </div>
+    <ul class="task-list">
+      <li class="task-item"><span class="task-id">P6-01→04</span><div class="task-check"></div>Web Push setup: VAPID keys, Service Worker, subscription flow, sender API</li>
+      <li class="task-item"><span class="task-id">P6-05</span><div class="task-check"></div>6 notification types: reminder, nudge, achievement, summary, coach check-in, streak warning</li>
+      <li class="task-item"><span class="task-id">P6-06→10</span><div class="task-check"></div>5 cron jobs: task reminder (15min), daily summary, weekly summary, streak check, missed task detector</li>
+      <li class="task-item"><span class="task-id">P6-11→13</span><div class="task-check"></div>Smart nudge intelligence: 4-level escalation, quiet hours, frequency control</li>
+      <li class="task-item"><span class="task-id">P6-14</span><div class="task-check"></div>Vercel cron configuration (vercel.json)</li>
+    </ul>
+  </div>
+</div>
+
+<!-- PHASE 7 + 8 -->
+<div class="page">
+  <div class="phase-card" style="background:linear-gradient(135deg,rgba(16,185,129,0.08),rgba(59,130,246,0.04));border-color:rgba(16,185,129,0.2);">
+    <div style="position:absolute;top:0;left:0;width:5px;height:100%;background:linear-gradient(180deg,var(--emerald),var(--blue));border-radius:16px 0 0 16px;"></div>
+    <div class="phase-header">
+      <div class="phase-icon" style="background:linear-gradient(135deg,var(--emerald),var(--blue));">⚙️</div>
+      <div>
+        <div class="phase-title">Phase 7 — Settings, Onboarding &amp; Polish</div>
+        <div class="phase-meta">~4 hours • Prototype → Product</div>
+      </div>
+      <div class="phase-badge" style="background:rgba(16,185,129,0.2);color:var(--emerald);">Polish</div>
+    </div>
+    <ul class="task-list">
+      <li class="task-item"><span class="task-id">P7-01→03</span><div class="task-check"></div>Onboarding: 3-step wizard (Welcome → First Goal → Preferences)</li>
+      <li class="task-item"><span class="task-id">P7-04→08</span><div class="task-check"></div>Settings: Profile, Preferences, Notifications, Account (delete + export), Connected Accounts</li>
+      <li class="task-item"><span class="task-id">P7-09→14</span><div class="task-check"></div>Mobile: 5 breakpoints, bottom nav, swipe gestures, 3D optimization, device testing, PWA manifest</li>
+      <li class="task-item"><span class="task-id">P7-15→19</span><div class="task-check"></div>Performance: lazy-load 3D, video optimization, Image component, bundle analysis, DB query optimization</li>
+      <li class="task-item"><span class="task-id">P7-20→25</span><div class="task-check"></div>UI polish: skeletons, empty states, error boundaries, toasts, transitions, keyboard shortcuts</li>
+    </ul>
+  </div>
+
+  <div class="phase-card" style="background:linear-gradient(135deg,rgba(239,68,68,0.08),rgba(249,115,22,0.04));border-color:rgba(239,68,68,0.2);">
+    <div style="position:absolute;top:0;left:0;width:5px;height:100%;background:linear-gradient(180deg,var(--rose),#F97316);border-radius:16px 0 0 16px;"></div>
+    <div class="phase-header">
+      <div class="phase-icon" style="background:linear-gradient(135deg,var(--rose),#F97316);">🚀</div>
+      <div>
+        <div class="phase-title">Phase 8 — Deployment &amp; Production</div>
+        <div class="phase-meta">~3 hours • Go Live!</div>
+      </div>
+      <div class="phase-badge" style="background:rgba(239,68,68,0.2);color:var(--rose);">Launch</div>
+    </div>
+    <ul class="task-list">
+      <li class="task-item"><span class="task-id">P8-01→05</span><div class="task-check"></div>Security: RLS verification, API auth, security headers, env audit, CORS</li>
+      <li class="task-item"><span class="task-id">P8-06→11</span><div class="task-check"></div>Vercel: GitHub connect, build config, env vars, custom domain, analytics, cron</li>
+      <li class="task-item"><span class="task-id">P8-12→15</span><div class="task-check"></div>Supabase prod: auth rate limits, seed data, backups, custom SMTP</li>
+      <li class="task-item"><span class="task-id">P8-16→18</span><div class="task-check"></div>Monitoring: error logging, uptime monitoring, metrics dashboard</li>
+      <li class="task-item"><span class="task-id">P8-19→21</span><div class="task-check"></div>Pre-launch checklist: 18 functional tests, performance tests, SEO checks</li>
+    </ul>
+    <div class="highlight-box highlight-important" style="margin-top:12px;padding:10px 15px;">
+      <p style="margin:0;font-size:10pt;"><strong>🎉 ASCEND is live on Vercel, production-ready for real users!</strong></p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 7. DATABASE SCHEMA ==================== -->
+<div class="page">
+  <div class="section-header">
+    <span class="section-number">7</span>
+    <h1 class="section-title">Database Schema</h1>
+    <p class="section-subtitle">10 PostgreSQL tables with Row Level Security, indexes, and triggers</p>
+  </div>
+
+  <table>
+    <thead><tr><th>Table</th><th>Key Columns</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><strong style="color:var(--violet);">profiles</strong></td><td>id, full_name, avatar_url, timezone, coaching_tone, notification_preferences</td><td>User profile, preferences</td></tr>
+      <tr><td><strong style="color:var(--cyan);">goals</strong></td><td>id, user_id, title, category, color, icon, status, progress_pct, ai_generated_plan</td><td>User goals with AI plans</td></tr>
+      <tr><td><strong style="color:var(--emerald);">tasks</strong></td><td>id, user_id, goal_id, title, scheduled_date/time, recurrence, status, skip_reason, points_earned</td><td>Daily/weekly scheduled items</td></tr>
+      <tr><td><strong style="color:var(--gold);">user_stats</strong></td><td>user_id, total_points, current_level, current_streak, longest_streak, weekly_points</td><td>Gamification stats</td></tr>
+      <tr><td><strong style="color:var(--coral);">badges</strong></td><td>id, name, description, icon, category, requirement, points_value, rarity</td><td>Achievement definitions</td></tr>
+      <tr><td><strong style="color:var(--pink);">user_badges</strong></td><td>id, user_id, badge_id, earned_at</td><td>Earned achievements</td></tr>
+      <tr><td><strong style="color:var(--mint);">coach_messages</strong></td><td>id, user_id, role, content, context</td><td>AI coach conversation history</td></tr>
+      <tr><td><strong style="color:var(--lavender);">summaries</strong></td><td>id, user_id, type, period_start/end, content, stats, suggestions</td><td>AI daily/weekly summaries</td></tr>
+      <tr><td><strong style="color:var(--amber);">notifications</strong></td><td>id, user_id, type, title, body, read, push_sent</td><td>In-app notifications</td></tr>
+      <tr><td><strong style="color:var(--blue);">push_subscriptions</strong></td><td>id, user_id, subscription (jsonb)</td><td>Web Push subscriptions</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Key Indexes</h3>
+  <div class="code-block">
+tasks(user_id, scheduled_date)     — Fast daily task lookup
+tasks(goal_id)                     — Goal → tasks relationship
+tasks(user_id, status)             — Status-filtered queries
+goals(user_id, status)             — Active goals list
+coach_messages(user_id, created_at DESC) — Chat history
+notifications(user_id, read, created_at DESC) — Unread notifications
+summaries(user_id, type, period_start)  — Summary lookup
+  </div>
+
+  <h3>Security: Row Level Security (RLS)</h3>
+  <p>Every table has RLS enabled. Pattern: <span class="mono" style="color:var(--mint);">auth.uid() = user_id</span> — users can only access their own data. The <span class="mono">badges</span> table is public-read, admin-only-write.</p>
+</div>
+
+<!-- ==================== 8. AI COACH ==================== -->
+<div class="page">
+  <div class="section-header">
+    <span class="section-number">8</span>
+    <h1 class="section-title">AI Coach Architecture</h1>
+    <p class="section-subtitle">Gemini primary + Groq fast fallback — honest, data-driven coaching</p>
+  </div>
+
+  <h3>Model Routing Strategy</h3>
+  <div class="flow-container" style="flex-direction:column;align-items:stretch;gap:5px;">
+    <div class="flow-step" style="background:rgba(108,99,255,0.1);color:var(--text-primary);text-align:left;width:100%;">
+      <strong style="color:var(--violet);">Quick Check?</strong> (streak status, nudge, pattern match) → <span style="color:var(--gold);">Groq</span> (fast, &lt; 2s)
+    </div>
+    <div class="flow-step" style="background:rgba(100,255,218,0.1);color:var(--text-primary);text-align:left;width:100%;">
+      <strong style="color:var(--mint);">Deep Analysis?</strong> (coaching, summaries, adjustments) → <span style="color:var(--cyan);">Gemini</span> (primary, 30s timeout) → <span style="color:var(--gold);">Groq</span> (fallback)
+    </div>
+  </div>
+
+  <h3>Coach Personality Rules</h3>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
+    <div class="arch-box" style="background:rgba(244,63,94,0.08);border-color:rgba(244,63,94,0.2);flex:1;min-width:140px;">
+      <div class="arch-box-title" style="color:var(--rose);">❌ Never</div>
+      <div class="arch-box-items">No flattery. No generic "you're doing great!" when data says otherwise.</div>
+    </div>
+    <div class="arch-box" style="background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.2);flex:1;min-width:140px;">
+      <div class="arch-box-title" style="color:var(--emerald);">✅ Always</div>
+      <div class="arch-box-items">Ground feedback in user's own data — numbers, dates, reasons.</div>
+    </div>
+    <div class="arch-box" style="background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.2);flex:1;min-width:140px;">
+      <div class="arch-box-title" style="color:var(--amber);">🎯 When Drifting</div>
+      <div class="arch-box-items">Name the specific pattern, don't guess. Ask what's going on.</div>
+    </div>
+  </div>
+
+  <h3>Coaching Tone Settings</h3>
+  <table>
+    <thead><tr><th>Tone</th><th>Style</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill pill-rose">Blunt</span></td><td>Direct, no sugar-coating, challenge</td><td>"You skipped 4 of 5 evening tasks. That's a pattern, not an accident."</td></tr>
+      <tr><td><span class="pill pill-amber">Balanced</span></td><td>Honest but warm, push gently</td><td>"Good effort this morning! But evenings are slipping — let's fix that."</td></tr>
+      <tr><td><span class="pill pill-emerald">Gentle</span></td><td>Encouraging, focus on positives</td><td>"You're making progress! Those evening blocks are tough — want to try a different time?"</td></tr>
+    </tbody>
+  </table>
+
+  <h3>AI Rate Limits</h3>
+  <table>
+    <thead><tr><th>Endpoint</th><th>Rate Limit</th><th>Reasoning</th></tr></thead>
+    <tbody>
+      <tr><td><span class="mono">/api/ai/chat</span></td><td>30 / hour / user</td><td>Conversational — needs headroom</td></tr>
+      <tr><td><span class="mono">/api/ai/generate-plan</span></td><td>10 / hour / user</td><td>Expensive — one per goal creation</td></tr>
+      <tr><td><span class="mono">/api/ai/daily-summary</span></td><td>2 / day / user</td><td>Normally auto-triggered once</td></tr>
+      <tr><td><span class="mono">/api/ai/weekly-summary</span></td><td>1 / week / user</td><td>Auto-triggered once per week</td></tr>
+      <tr><td><span class="mono">/api/ai/suggest-adjustment</span></td><td>5 / day / user</td><td>May iterate on proposals</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ==================== 9. POINTS & LEVELS ==================== -->
+<div class="page">
+  <div class="section-header">
+    <span class="section-number">9</span>
+    <h1 class="section-title">Points, Levels &amp; Badges</h1>
+    <p class="section-subtitle">The gamification engine that keeps users coming back</p>
+  </div>
+
+  <h3>Points Formula</h3>
+  <table>
+    <thead><tr><th>Action</th><th>Points</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Task completed</td><td><strong style="color:var(--emerald);">10 base</strong></td><td>Every completed task</td></tr>
+      <tr><td>Streak multiplier</td><td><strong style="color:var(--gold);">× (1.0 + streak × 0.1)</strong></td><td>Capped at 3.0× (20-day streak)</td></tr>
+      <tr><td>Consistency bonus</td><td><strong style="color:var(--cyan);">+5</strong></td><td>If ≥70% of day's tasks completed</td></tr>
+      <tr><td>Goal completed</td><td><strong style="color:var(--lavender);">+100</strong></td><td>One-time bonus per goal</td></tr>
+      <tr><td>Badge earned</td><td><strong style="color:var(--coral);">+badge value</strong></td><td>Varies by badge rarity</td></tr>
+    </tbody>
+  </table>
+
+  <div class="highlight-box highlight-note" style="margin:12px 0;">
+    <div class="highlight-label" style="color:var(--blue);">📝 Example Calculation</div>
+    <p>Day 5 of streak, complete a task, 80% daily rate (≥70%): <strong style="color:var(--emerald);">10</strong> × <strong style="color:var(--gold);">1.5</strong> + <strong style="color:var(--cyan);">5</strong> = <strong style="color:var(--text-primary);font-size:12pt;">20 points</strong></p>
+  </div>
+
+  <h3>10 Levels</h3>
+  <div style="margin:10px 0;">
+    <div class="level-bar"><div class="level-num" style="background:#94A3B8;">1</div><div class="level-name">Beginner</div><div class="level-pts">0 pts</div><div class="level-track"><div class="level-fill" style="width:5%;background:#94A3B8;"></div></div></div>
+    <div class="level-bar"><div class="level-num" style="background:#3B82F6;">2</div><div class="level-name">Getting Started</div><div class="level-pts">100 pts</div><div class="level-track"><div class="level-fill" style="width:10%;background:#3B82F6;"></div></div></div>
+    <div class="level-bar"><div class="level-num" style="background:#6366F1;">3</div><div class="level-name">Building Momentum</div><div class="level-pts">300 pts</div><div class="level-track"><div class="level-fill" style="width:18%;background:#6366F1;"></div></div></div>
+    <div class="level-bar"><div class="level-num" style="background:#8B5CF6;">4</div><div class="level-name">On a Roll</div><div class="level-pts">600 pts</div><div class="level-track"><div class="level-fill" style="width:27%;background:#8B5CF6;"></div></div></div>
+    <div class="level-bar"><div class="level-num" style="background:#A855F7;">5</div><div class="level-name">Consistent</div><div class="level-pts">1,000 pts</div><div class="level-track"><div class="level-fill" style="width:36%;background:#A855F7;"></div></div></div>
+    <div class="level-bar"><div class="level-num" style="background:#F59E0B;">6</div><div class="level-name">Dedicated</div><div class="level-pts">1,500 pts</div><div class="level-track"><div class="level-fill" style="width:50%;background:#F59E0B;"></div></div></div>
+    <div class="level-bar"><div class="level-num" style="background:#EF4444;">7</div><div class="level-name">Unstoppable</div><div class="level-pts">2,200 pts</div><div class="level-track"><div class="level-fill" style="width:64%;background:#EF4444;"></div></div></div>
+    <div class="level-bar"><div class="level-num" style="background:#F97316;">8</div><div class="level-name">Master</div><div class="level-pts">3,000 pts</div><div class="level-track"><div class="level-fill" style="width:77%;background:#F97316;"></div></div></div>
+    <div class="level-bar"><div class="level-num" style="background:#FFD700;">9</div><div class="level-name">Legend</div><div class="level-pts">4,000 pts</div><div class="level-track"><div class="level-fill" style="width:88%;background:linear-gradient(90deg,#FFD700,#F59E0B);"></div></div></div>
+    <div class="level-bar"><div class="level-num" style="background:linear-gradient(135deg,#FFD700,#FF6B6B,#A855F7);">✦</div><div class="level-name" style="color:var(--gold);">Ascended ✨</div><div class="level-pts">5,500 pts</div><div class="level-track"><div class="level-fill" style="width:100%;background:linear-gradient(90deg,#FFD700,#FF6B6B,#A855F7,#6C63FF);"></div></div></div>
+  </div>
+
+  <h3>15 Badges</h3>
+  <div class="badge-grid">
+    <div class="badge-card"><div class="badge-icon">👣</div><div class="badge-name">First Step</div><div class="badge-desc">Complete first task</div><div class="badge-rarity"><span class="pill pill-blue">Common • 10pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">🔥</div><div class="badge-name">First Flame</div><div class="badge-desc">3-day streak</div><div class="badge-rarity"><span class="pill pill-blue">Common • 25pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">🎯</div><div class="badge-name">Goal Setter</div><div class="badge-desc">Create first goal</div><div class="badge-rarity"><span class="pill pill-blue">Common • 10pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">⚡</div><div class="badge-name">Week Warrior</div><div class="badge-desc">7-day streak</div><div class="badge-rarity"><span class="pill pill-lavender">Rare • 50pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">⭐</div><div class="badge-name">Perfect Day</div><div class="badge-desc">100% tasks in a day</div><div class="badge-rarity"><span class="pill pill-blue">Common • 30pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">🌟</div><div class="badge-name">Perfect Week</div><div class="badge-desc">100% for full week</div><div class="badge-rarity"><span class="pill pill-amber">Epic • 100pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">🏆</div><div class="badge-name">Goal Getter</div><div class="badge-desc">Complete first goal</div><div class="badge-rarity"><span class="pill pill-lavender">Rare • 75pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">💪</div><div class="badge-name">Comeback Kid</div><div class="badge-desc">Resume after 3+ day break</div><div class="badge-rarity"><span class="pill pill-lavender">Rare • 50pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">🔥🔥</div><div class="badge-name">Fortnight Fire</div><div class="badge-desc">14-day streak</div><div class="badge-rarity"><span class="pill pill-amber">Epic • 100pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">👑</div><div class="badge-name">Month Master</div><div class="badge-desc">30-day streak</div><div class="badge-rarity"><span class="pill pill-coral">Legendary • 200pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">🖐️</div><div class="badge-name">Five-Goal Club</div><div class="badge-desc">5 goals completed</div><div class="badge-rarity"><span class="pill pill-amber">Epic • 150pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">🦉</div><div class="badge-name">Night Owl</div><div class="badge-desc">Task after 10 PM</div><div class="badge-rarity"><span class="pill pill-blue">Common • 15pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">🐦</div><div class="badge-name">Early Bird</div><div class="badge-desc">Task before 7 AM</div><div class="badge-rarity"><span class="pill pill-blue">Common • 15pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">📈</div><div class="badge-name">Consistency King</div><div class="badge-desc">70%+ for 4 weeks</div><div class="badge-rarity"><span class="pill pill-coral">Legendary • 250pts</span></div></div>
+    <div class="badge-card"><div class="badge-icon">✨</div><div class="badge-name">The Ascended</div><div class="badge-desc">Reach Level 10</div><div class="badge-rarity"><span class="pill pill-coral">Legendary • 500pts</span></div></div>
+  </div>
+</div>
+
+<!-- ==================== 10. TIMELINE ==================== -->
+<div class="page">
+  <div class="section-header">
+    <span class="section-number">10</span>
+    <h1 class="section-title">Timeline Summary</h1>
+    <p class="section-subtitle">~39 AI-assisted build hours across 9 phases</p>
+  </div>
+
+  <div style="margin:20px 0;">
+    <div class="timeline-row" style="background:rgba(108,99,255,0.08);"><div class="timeline-phase" style="color:var(--violet);">Phase 0</div><div class="timeline-name">Scaffolding &amp; Infrastructure</div><div class="timeline-bar"><div class="timeline-fill" style="width:15%;background:linear-gradient(90deg,var(--violet),var(--cyan));"></div></div><div class="timeline-hours">~2 hrs</div></div>
+    <div class="timeline-row" style="background:rgba(255,107,107,0.08);"><div class="timeline-phase" style="color:var(--coral);">Phase 1</div><div class="timeline-name">Authentication System</div><div class="timeline-bar"><div class="timeline-fill" style="width:28%;background:linear-gradient(90deg,var(--coral),var(--gold));"></div></div><div class="timeline-hours">~4 hrs</div></div>
+    <div class="timeline-row" style="background:rgba(0,212,255,0.08);"><div class="timeline-phase" style="color:var(--cyan);">Phase 2</div><div class="timeline-name">3D Visuals &amp; PixVerse</div><div class="timeline-bar"><div class="timeline-fill" style="width:36%;background:linear-gradient(90deg,var(--cyan),var(--mint));"></div></div><div class="timeline-hours">~5 hrs</div></div>
+    <div class="timeline-row" style="background:rgba(168,85,247,0.08);"><div class="timeline-phase" style="color:var(--lavender);">Phase 3</div><div class="timeline-name">Core Data &amp; Goal Builder</div><div class="timeline-bar"><div class="timeline-fill" style="width:43%;background:linear-gradient(90deg,var(--lavender),var(--emerald));"></div></div><div class="timeline-hours">~6 hrs</div></div>
+    <div class="timeline-row" style="background:rgba(100,255,218,0.08);"><div class="timeline-phase" style="color:var(--mint);">Phase 4</div><div class="timeline-name">AI Coach Engine</div><div class="timeline-bar"><div class="timeline-fill" style="width:43%;background:linear-gradient(90deg,var(--mint),var(--pink));"></div></div><div class="timeline-hours">~6 hrs</div></div>
+    <div class="timeline-row" style="background:rgba(255,217,61,0.08);"><div class="timeline-phase" style="color:var(--gold);">Phase 5</div><div class="timeline-name">Dashboard &amp; Progress</div><div class="timeline-bar"><div class="timeline-fill" style="width:36%;background:linear-gradient(90deg,var(--gold),var(--amber));"></div></div><div class="timeline-hours">~5 hrs</div></div>
+    <div class="timeline-row" style="background:rgba(245,158,11,0.08);"><div class="timeline-phase" style="color:var(--amber);">Phase 6</div><div class="timeline-name">Notifications &amp; Jobs</div><div class="timeline-bar"><div class="timeline-fill" style="width:28%;background:linear-gradient(90deg,var(--amber),var(--rose));"></div></div><div class="timeline-hours">~4 hrs</div></div>
+    <div class="timeline-row" style="background:rgba(16,185,129,0.08);"><div class="timeline-phase" style="color:var(--emerald);">Phase 7</div><div class="timeline-name">Settings, Onboarding &amp; Polish</div><div class="timeline-bar"><div class="timeline-fill" style="width:28%;background:linear-gradient(90deg,var(--emerald),var(--blue));"></div></div><div class="timeline-hours">~4 hrs</div></div>
+    <div class="timeline-row" style="background:rgba(239,68,68,0.08);"><div class="timeline-phase" style="color:var(--rose);">Phase 8</div><div class="timeline-name">Deployment &amp; Production</div><div class="timeline-bar"><div class="timeline-fill" style="width:21%;background:linear-gradient(90deg,var(--rose),#F97316);"></div></div><div class="timeline-hours">~3 hrs</div></div>
+  </div>
+
+  <div class="highlight-box highlight-important" style="margin:20px 0;text-align:center;">
+    <p style="font-size:16pt;font-weight:800;margin:0;color:var(--text-primary);">Total: ~39 Build Hours</p>
+    <p style="margin:5px 0 0;font-size:9pt;">AI-assisted development. Phase 0 + Phase 2 can run in parallel.</p>
+  </div>
+
+  <h3 style="margin-top:30px;">Phase Dependencies</h3>
+  <div class="flow-container" style="justify-content:center;margin-top:15px;">
+    <div class="flow-step" style="background:rgba(108,99,255,0.15);color:var(--violet);font-weight:700;">P0</div>
+    <div class="flow-arrow">→</div>
+    <div style="display:flex;flex-direction:column;gap:4px;">
+      <div class="flow-step" style="background:rgba(255,107,107,0.15);color:var(--coral);font-weight:700;font-size:8pt;">P1 Auth</div>
+      <div class="flow-step" style="background:rgba(0,212,255,0.15);color:var(--cyan);font-weight:700;font-size:8pt;">P2 3D ∥</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(168,85,247,0.15);color:var(--lavender);font-weight:700;">P3</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(100,255,218,0.15);color:var(--mint);font-weight:700;">P4</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(255,217,61,0.15);color:var(--gold);font-weight:700;">P5</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(245,158,11,0.15);color:var(--amber);font-weight:700;">P6</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(16,185,129,0.15);color:var(--emerald);font-weight:700;">P7</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:rgba(239,68,68,0.15);color:var(--rose);font-weight:700;">P8 🚀</div>
+  </div>
+</div>
+
+<!-- ==================== 11. ROADMAP ==================== -->
+<div class="page">
+  <div class="section-header">
+    <span class="section-number">11</span>
+    <h1 class="section-title">Post-Launch Roadmap</h1>
+    <p class="section-subtitle">Features to add after the initial launch</p>
+  </div>
+
+  <table>
+    <thead><tr><th>Priority</th><th>Feature</th><th>Description</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill priority-high">🔴 HIGH</span></td><td><strong>Shared Goals &amp; Accountability</strong></td><td>Invite friends, see each other's progress, collaborate</td><td>8–12 hrs</td></tr>
+      <tr><td><span class="pill priority-high">🔴 HIGH</span></td><td><strong>Native Mobile App</strong></td><td>React Native or enhanced PWA for full native experience</td><td>20–30 hrs</td></tr>
+      <tr><td><span class="pill priority-medium">🟡 MED</span></td><td><strong>Coaching Tone Dial</strong></td><td>Granular personality adjustment slider</td><td>2–3 hrs</td></tr>
+      <tr><td><span class="pill priority-medium">🟡 MED</span></td><td><strong>Goal Templates Library</strong></td><td>Pre-built plans: "Learn to code in 90 days", etc.</td><td>4–5 hrs</td></tr>
+      <tr><td><span class="pill priority-medium">🟡 MED</span></td><td><strong>Social Feed</strong></td><td>Public streak sharing, milestone celebrations</td><td>6–8 hrs</td></tr>
+      <tr><td><span class="pill priority-medium">🟡 MED</span></td><td><strong>Analytics Dashboard</strong></td><td>Detailed charts: points over time, completion trends</td><td>4–5 hrs</td></tr>
+      <tr><td><span class="pill priority-nice">🟢 NICE</span></td><td><strong>Voice Coach</strong></td><td>AI coach speaks via TTS</td><td>3–4 hrs</td></tr>
+      <tr><td><span class="pill priority-nice">🟢 NICE</span></td><td><strong>Calendar Integrations</strong></td><td>Google Calendar, Apple Calendar sync</td><td>4–6 hrs</td></tr>
+      <tr><td><span class="pill priority-nice">🟢 NICE</span></td><td><strong>Health Integrations</strong></td><td>Apple Health, Google Fit, Fitbit</td><td>6–8 hrs</td></tr>
+      <tr><td><span class="pill priority-nice">🟢 NICE</span></td><td><strong>Leaderboards</strong></td><td>Optional competitive mode among friends</td><td>3–4 hrs</td></tr>
+      <tr><td><span class="pill priority-nice">🟢 NICE</span></td><td><strong>Dark/Light Theme</strong></td><td>Light mode option for accessibility</td><td>2–3 hrs</td></tr>
+      <tr><td><span class="pill priority-nice">🟢 NICE</span></td><td><strong>Multi-Language</strong></td><td>i18n support for global audience</td><td>4–6 hrs</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ==================== 12. API KEYS ==================== -->
+<div class="page">
+  <div class="section-header">
+    <span class="section-number">12</span>
+    <h1 class="section-title">API Keys &amp; Accounts Required</h1>
+    <p class="section-subtitle">All confirmed ready by the project owner ✅</p>
+  </div>
+
+  <table>
+    <thead><tr><th>Service</th><th>What's Needed</th><th>Where to Get</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><strong style="color:var(--emerald);">Supabase</strong></td><td>Project URL + Anon Key + Service Role Key</td><td>supabase.com → Settings → API</td><td><span class="pill pill-emerald">✅ Ready</span></td></tr>
+      <tr><td><strong style="color:var(--blue);">Google Cloud</strong></td><td>OAuth Client ID + Secret</td><td>console.cloud.google.com → Credentials</td><td><span class="pill pill-emerald">✅ Ready</span></td></tr>
+      <tr><td><strong style="color:var(--violet);">Google Gemini</strong></td><td>API Key</td><td>aistudio.google.com → API Keys</td><td><span class="pill pill-emerald">✅ Ready</span></td></tr>
+      <tr><td><strong style="color:var(--gold);">Groq</strong></td><td>API Key</td><td>console.groq.com → API Keys</td><td><span class="pill pill-emerald">✅ Ready</span></td></tr>
+      <tr><td><strong style="color:var(--coral);">PixVerse</strong></td><td>CLI authenticated</td><td>pixverse auth login</td><td><span class="pill pill-emerald">✅ Ready</span></td></tr>
+      <tr><td><strong style="color:var(--cyan);">Vercel</strong></td><td>Account + project</td><td>vercel.com</td><td><span class="pill pill-emerald">✅ Ready</span></td></tr>
+      <tr><td><strong style="color:var(--amber);">VAPID Keys</strong></td><td>Generated locally</td><td>npx web-push generate-vapid-keys</td><td><span class="pill pill-amber">⏳ Generate</span></td></tr>
+    </tbody>
+  </table>
+
+  <div style="margin-top:60px;text-align:center;">
+    <div class="cover-line" style="margin:20px auto;"></div>
+    <p style="font-size:20pt;font-weight:900;background:linear-gradient(135deg,var(--violet),var(--cyan),var(--mint));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Ready to Build ASCEND</p>
+    <p style="color:var(--text-muted);font-size:10pt;margin-top:8px;">Approve this plan → Begin Phase 0 + Phase 2 (parallel start)</p>
+    <div class="cover-line" style="margin:20px auto;"></div>
+    <p style="font-size:8pt;color:var(--text-muted);margin-top:30px;">ASCEND Build Plan v1.0 • September 2026 • Confidential</p>
+  </div>
+</div>
+
+</body>
+</html>
